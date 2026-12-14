@@ -33,14 +33,14 @@ export async function isGoogleEnabled(): Promise<boolean> {
   return (await getGoogleRuntimeConfig()) !== null;
 }
 
-export async function buildGoogleAuthUrl(mode: OAuthMode, linkUserId?: string): Promise<URL> {
+export async function buildGoogleAuthUrl(mode: OAuthMode, linkUserId?: string, next?: string): Promise<URL> {
   const cfg = await config();
   const { redis } = ctx();
   const state = generateState();
   const codeVerifier = generateCodeVerifier();
   const nonce = randomBytes(16).toString("base64url");
 
-  await redis.set(`oauth:${state}`, JSON.stringify({ codeVerifier, nonce, mode, linkUserId }), "PX", 10 * 60_000);
+  await redis.set(`oauth:${state}`, JSON.stringify({ codeVerifier, nonce, mode, linkUserId, next }), "PX", 10 * 60_000);
   (await cookies()).set(stateCookie(), state, {
     httpOnly: true,
     secure: isHttpsOrigin(ctx().env),
@@ -62,7 +62,7 @@ export async function buildGoogleAuthUrl(mode: OAuthMode, linkUserId?: string): 
 export async function completeGoogleCallback(
   stateParam: string | null,
   code: string | null,
-): Promise<{ claims: GoogleClaims; mode: OAuthMode; linkUserId?: string }> {
+): Promise<{ claims: GoogleClaims; mode: OAuthMode; linkUserId?: string; next?: string }> {
   const cfg = await config();
   const { redis } = ctx();
   const jar = await cookies();
@@ -72,7 +72,7 @@ export async function completeGoogleCallback(
   if (!stateParam || !code || !cookieState || cookieState !== stateParam) throw new HttpError(400, "OAUTH_STATE_MISMATCH");
   const raw = await redis.getdel(`oauth:${stateParam}`);
   if (!raw) throw new HttpError(400, "OAUTH_STATE_EXPIRED");
-  const saved = JSON.parse(raw) as { codeVerifier: string; nonce: string; mode: OAuthMode; linkUserId?: string };
+  const saved = JSON.parse(raw) as { codeVerifier: string; nonce: string; mode: OAuthMode; linkUserId?: string; next?: string };
 
   const tokens = await new Google(cfg.clientId, cfg.clientSecret, cfg.redirectUri).validateAuthorizationCode(code, saved.codeVerifier);
   const { payload } = await jwtVerify(tokens.idToken(), GOOGLE_JWKS, {
@@ -91,6 +91,7 @@ export async function completeGoogleCallback(
       ...(typeof payload.hd === "string" ? { hd: payload.hd } : {}),
     },
     mode: saved.mode,
+    ...(saved.next ? { next: saved.next } : {}),
     ...(saved.linkUserId ? { linkUserId: saved.linkUserId } : {}),
   };
 }
