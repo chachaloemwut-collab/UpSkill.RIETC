@@ -13,7 +13,7 @@ import { formatDateTimeTh } from "@/lib/format";
 
 export const metadata: Metadata = { title: "รายงานผู้อบรม", robots: { index: false } };
 
-const PAGE_ROWS = 500;
+const PAGE_ROWS = 100;
 
 export default async function AdminReportsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireAdminPage();
@@ -23,11 +23,14 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
 async function ReportDetails({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const filter = parseReportFilter(sp);
-  const [courses, summary, rows] = await Promise.all([listReportCourses(), courseSummary(filter), listTrainees(filter, PAGE_ROWS + 1)]);
+  const page = /^[1-9][0-9]{0,5}$/.test(sp.page ?? "") ? Number(sp.page) : 1;
+  const offset = (page - 1) * PAGE_ROWS;
+  const [courses, summary, rows] = await Promise.all([listReportCourses(), courseSummary(filter), listTrainees(filter, PAGE_ROWS + 1, offset)]);
   const shown = rows.slice(0, PAGE_ROWS);
-  const cells = shown.map((r, i) => reportCells(r, i));
+  const cells = shown.map((r, i) => reportCells(r, offset + i));
 
   const qs = new URLSearchParams(Object.entries({ course: filter.courseId, status: filter.status, from: filter.from, to: filter.to, q: filter.q }).filter(([, v]) => v) as [string, string][]).toString();
+  const pageHref = (n: number) => `/admin/reports?${qs}${qs ? "&" : ""}page=${n}`;
   const courseName = filter.courseId ? courses.find((c) => c.id === filter.courseId)?.title ?? "หลักสูตรที่เลือก" : "ทุกหลักสูตร";
   const statusName = REPORT_STATUS_OPTIONS.find(([v]) => v === (filter.status ?? ""))?.[1] ?? "ทุกสถานะ";
   const subtitle = `${courseName} · ${statusName}${filter.from || filter.to ? ` · ลงทะเบียน ${filter.from ?? "…"} ถึง ${filter.to ?? "…"}` : ""} · ข้อมูล ณ ${formatDateTimeTh(new Date())}`;
@@ -78,6 +81,7 @@ async function ReportDetails({ searchParams }: { searchParams: Promise<Record<st
           <h2 className="flex items-center gap-2 font-semibold"><Users className="h-5 w-5" /> สรุปรายหลักสูตร</h2>
           <p className="text-sm text-muted-foreground">ลงทะเบียน {totals.enrolled} · เรียนจบ {totals.completed} · ได้รับวุฒิบัตร {totals.certified}</p>
         </div>
+        <p className="px-4 py-2 text-sm text-muted-foreground">นับตามรายการลงทะเบียนที่ตรงกับตัวกรอง รวมรายการที่ถูกเพิกถอน ยอดเรียนจบและวุฒิบัตรที่ไม่ถูกเพิกถอนอาจเป็นคนเดียวกัน จึงไม่ควรบวกยอดเข้าด้วยกัน</p>
         <div className="overflow-x-auto">
           <table className="w-full text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
             <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
@@ -106,7 +110,7 @@ async function ReportDetails({ searchParams }: { searchParams: Promise<Record<st
       <Card className="overflow-hidden">
         <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
           <div>
-            <h2 className="font-semibold">รายชื่อผู้อบรม ({rows.length > PAGE_ROWS ? `${PAGE_ROWS}+` : rows.length} รายการ)</h2>
+            <h2 className="font-semibold">รายชื่อผู้อบรม ({totals.enrolled} รายการ)</h2>
             <p className="text-xs text-muted-foreground">{subtitle}</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -120,9 +124,12 @@ async function ReportDetails({ searchParams }: { searchParams: Promise<Record<st
           <h1 className="text-lg font-semibold">รายงานผู้อบรม</h1>
           <p className="text-sm">{subtitle}</p>
         </div>
-        {rows.length > PAGE_ROWS && (
-          <p className="no-print border-b bg-warning/10 px-4 py-2 text-sm text-warning">แสดง {PAGE_ROWS} รายการแรก — ดาวน์โหลด Excel (CSV) เพื่อดูทั้งหมด หรือกรองให้แคบลง</p>
-        )}
+        <nav aria-label="หน้ารายชื่อผู้อบรม" className="flex flex-wrap items-center gap-4 border-b px-4 py-2 text-sm">
+          {page > 1 && <Link className="no-print underline" href={pageHref(page - 1)}>ก่อนหน้า</Link>}
+          <span>หน้า {page} · {shown.length} รายการ</span>
+          {rows.length > PAGE_ROWS && <Link className="no-print underline" href={pageHref(page + 1)}>ถัดไป</Link>}
+          {totals.enrolled > 20000 && <span>CSV รายชื่อรองรับ 20,000 รายการแรก กรุณากรองให้แคบลง</span>}
+        </nav>
         <div className="overflow-x-auto">
           <table className="w-full text-sm print:text-[9pt] [&_td]:whitespace-nowrap print:[&_td]:whitespace-normal">
             <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
@@ -134,7 +141,7 @@ async function ReportDetails({ searchParams }: { searchParams: Promise<Record<st
                 <tr key={shown[i]!.enrollment_id} className="hover:bg-muted/30">
                   {r.map((cell, j) => (
                     <td key={j} className={`px-3 py-2 align-top ${j === 1 ? "font-medium" : ""} ${j === 0 || j === 8 ? "tabular-nums" : ""}`}>
-                      {j === 1 ? <Link href={`/admin/users/${shown[i]!.user_id}`} className="hover:underline">{cell}</Link> : j === 11 && shown[i]!.certificate_code ? (
+                      {j === 1 ? <><Link href={`/admin/users/${shown[i]!.user_id}`} className="hover:underline">{cell}</Link> <Link className="no-print text-xs underline" href={`/admin/users/${shown[i]!.user_id}/activity`}>ประวัติ</Link></> : j === 11 && shown[i]!.certificate_code ? (
                         <a href={`/api/certificates/${encodeURIComponent(shown[i]!.certificate_code!)}/download?inline=1`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-primary hover:underline">{cell}</a>
                       ) : cell}
                     </td>
