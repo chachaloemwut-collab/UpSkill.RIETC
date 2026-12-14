@@ -15,46 +15,51 @@
 
 ## ทะเบียนเส้นทาง
 
-รายการอ้างอิงค้นจากข้อความเส้นทางในไฟล์ทดสอบ จึงต้องอ่านกรณีทดสอบแยกตามวิธีเรียก ชื่อไฟล์เพียงอย่างเดียวไม่ยืนยันว่าทดสอบครบทุกคำสั่ง เส้นทางที่ประกอบจากตัวแปรอาจไม่พบในรายการ
+ตรวจเส้นทางที่มีรหัสบัญชีและรหัสเซสชันจากคำขอที่ประกอบ URL ในชุดทดสอบด้วย ชื่อไฟล์ระบุหลักฐานบางกรณีของแต่ละเส้นทาง ขอบเขตของการทดสอบเพิ่มเติมมีดังนี้
+
+- บัญชีจำลองเพิ่มอีเมลและยืนยันผ่าน Mailpit ก่อนตั้งเป็นอีเมลหลัก เข้าระบบใหม่ด้วยที่อยู่ใหม่ ตรวจการป้องกันลบอีเมลหลัก ลบที่อยู่เดิมแล้วอ่านรายการซ้ำ
+- ผู้ดูแลยืนยันอีเมล แก้ไขและปลดล็อกชื่อ ตรวจค่าจากหน้ารายละเอียดผ่าน API ค้นหาและส่งออกข้อมูล ทดสอบการจำกัดสิทธิ์สมาชิกและเพิกถอนสองเซสชันพร้อมกัน
+- ทดสอบฟอร์ม HTML กลับหน้าหลักสูตรของฉัน และออกจากระบบ ส่วน Google callback ทดสอบเฉพาะการยกเลิก ยังต้องทดสอบการอนุญาตจริง
+- การขอส่งอีเมลซ้ำและกิจกรรมหน้าเว็บตรวจการตอบรับของ API เท่านั้น
 
 | เส้นทาง | วิธีเรียก | ไฟล์ที่อ้างถึง |
 |---|---|---|
 | `/api/auth/forgot-password` | POST | password-admin.e2e.ts, recovery-cases.e2e.ts, flow.e2e.ts |
-| `/api/auth/google/callback` | GET | ตรวจเพิ่มเติม |
+| `/api/auth/google/callback` | GET | account-acceptance.e2e.ts |
 | `/api/auth/google/register` | POST | google-signup-profile.e2e.ts |
 | `/api/auth/google` | GET | google-signup-profile.e2e.ts |
-| `/api/auth/login/form` | POST | ตรวจเพิ่มเติม |
+| `/api/auth/login/form` | POST | account-acceptance.e2e.ts |
 | `/api/auth/login` | POST | password-admin.e2e.ts, flow.e2e.ts |
-| `/api/auth/logout` | POST | ตรวจเพิ่มเติม |
+| `/api/auth/logout` | POST | account-acceptance.e2e.ts |
 | `/api/auth/register` | POST | password-admin.e2e.ts, partner-api.e2e.ts, flow.e2e.ts, profile.e2e.ts |
-| `/api/auth/resend-verification` | POST | ตรวจเพิ่มเติม |
+| `/api/auth/resend-verification` | POST | account-acceptance.e2e.ts |
 | `/api/auth/reset-password` | POST | password-admin.e2e.ts, flow.e2e.ts |
 | `/api/auth/verify-email` | POST | password-admin.e2e.ts, flow.e2e.ts |
-| `/api/user/activity` | POST | ตรวจเพิ่มเติม |
+| `/api/user/activity` | POST | account-acceptance.e2e.ts |
 | `/api/user/api-tokens` | POST, GET, DELETE | flow.e2e.ts |
 | `/api/user/data-export` | GET | flow.e2e.ts |
 | `/api/user/email-preferences` | GET, PATCH | flow.e2e.ts |
-| `/api/user/emails/[id]/primary` | POST | ตรวจเพิ่มเติม |
-| `/api/user/emails/[id]/resend` | POST | ตรวจเพิ่มเติม |
-| `/api/user/emails/[id]` | DELETE | ตรวจเพิ่มเติม |
-| `/api/user/emails` | GET, POST | flow.e2e.ts |
-| `/api/user/lock-legal-name` | POST | units.e2e.ts, flow.e2e.ts, profile.e2e.ts |
+| `/api/user/emails/[id]/primary` | POST | account-acceptance.e2e.ts |
+| `/api/user/emails/[id]/resend` | POST | account-acceptance.e2e.ts |
+| `/api/user/emails/[id]` | DELETE | account-acceptance.e2e.ts |
+| `/api/user/emails` | GET, POST | flow.e2e.ts, account-acceptance.e2e.ts |
+| `/api/user/lock-legal-name` | POST | units.e2e.ts, flow.e2e.ts, profile.e2e.ts, account-acceptance.e2e.ts |
 | `/api/user/me` | GET, DELETE | application-files.e2e.ts, applications.e2e.ts, programs.e2e.ts, flow.e2e.ts |
 | `/api/user/password/reset-link` | POST | password-admin.e2e.ts |
 | `/api/user/password` | POST | password-admin.e2e.ts |
 | `/api/user/profile` | GET, PUT, PATCH | google-signup-profile.e2e.ts, password-admin.e2e.ts, profile.e2e.ts |
-| `/api/user/registrations` | GET | ตรวจเพิ่มเติม |
-| `/api/user/sessions/[sessionId]` | DELETE | ตรวจเพิ่มเติม |
-| `/api/admin/users/[id]/legal-name` | PATCH | ตรวจเพิ่มเติม |
-| `/api/admin/users/[id]/reset-link` | POST | ตรวจเพิ่มเติม |
-| `/api/admin/users/[id]/reset-password` | POST | ตรวจเพิ่มเติม |
-| `/api/admin/users/[id]` | GET, PATCH | ตรวจเพิ่มเติม |
-| `/api/admin/users/[id]/sessions/[sessionId]` | DELETE | ตรวจเพิ่มเติม |
-| `/api/admin/users/[id]/sessions/revoke` | POST | ตรวจเพิ่มเติม |
-| `/api/admin/users/[id]/temporary-password` | POST | ตรวจเพิ่มเติม |
-| `/api/admin/users/[id]/unlock-legal-name` | POST | ตรวจเพิ่มเติม |
-| `/api/admin/users/[id]/unlock-login` | POST | ตรวจเพิ่มเติม |
-| `/api/admin/users/[id]/verify-email` | POST | ตรวจเพิ่มเติม |
-| `/api/admin/users/export` | GET | ตรวจเพิ่มเติม |
+| `/api/user/registrations` | GET | account-acceptance.e2e.ts |
+| `/api/user/sessions/[sessionId]` | DELETE | programs.e2e.ts |
+| `/api/admin/users/[id]/legal-name` | PATCH | account-acceptance.e2e.ts |
+| `/api/admin/users/[id]/reset-link` | POST | password-admin.e2e.ts |
+| `/api/admin/users/[id]/reset-password` | POST | password-admin.e2e.ts |
+| `/api/admin/users/[id]` | GET, PATCH | account-acceptance.e2e.ts |
+| `/api/admin/users/[id]/sessions/[sessionId]` | DELETE | programs.e2e.ts |
+| `/api/admin/users/[id]/sessions/revoke` | POST | account-acceptance.e2e.ts |
+| `/api/admin/users/[id]/temporary-password` | POST | password-admin.e2e.ts |
+| `/api/admin/users/[id]/unlock-legal-name` | POST | account-acceptance.e2e.ts |
+| `/api/admin/users/[id]/unlock-login` | POST | password-admin.e2e.ts |
+| `/api/admin/users/[id]/verify-email` | POST | account-acceptance.e2e.ts |
+| `/api/admin/users/export` | GET | account-acceptance.e2e.ts |
 | `/api/admin/users` | PATCH, GET | password-admin.e2e.ts, programs.e2e.ts, flow.e2e.ts |
-| `/api/admin/users/search` | GET | ตรวจเพิ่มเติม |
+| `/api/admin/users/search` | GET | account-acceptance.e2e.ts |
