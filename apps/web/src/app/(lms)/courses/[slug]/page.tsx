@@ -248,9 +248,9 @@ export default async function CoursePage({ params }: Props) {
                   </p>
                 </div>
               )}
-              {!enrolled && course.visibility === "archived" ? (
-                <Alert variant="warning" title="หลักสูตรสิ้นสุดแล้ว (Archived)">
-                  หลักสูตรนี้ปิดการเรียนการสอนหรือสิ้นสุดโครงการแล้ว ผู้เรียนเดิมที่จบหลักสูตรยังคงดูและดาวน์โหลดวุฒิบัตรได้ตลอดชีพ
+              {!enrolled && (course.visibility === "archived" || course.visibility === "enrollment_closed") ? (
+                <Alert variant="warning" title="ปิดรับผู้เรียนใหม่">
+                  ผู้เรียนเดิมเข้าสู่ระบบเพื่อเรียนและสอบต่อได้
                 </Alert>
               ) : !enrolled && data.programOnly ? (
                 <div className="grid gap-2">

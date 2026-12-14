@@ -210,6 +210,9 @@ describe("learning with the anti-cheat heartbeat", () => {
   it("enrolls and starts a learning session", async () => {
     expect((await learner.req(`/api/courses/${courseId}/enroll`, { method: "POST" })).status).toBe(200);
     expect((await learner.req(`/api/learning/lessons/${lessonId}/start-session`, { method: "POST" })).json.error).toBe("PRE_TEST_REQUIRED");
+    const publish = `/api/instructor/courses/${courseId}/publish`;
+    expect((await instructor.req(publish, { method: "PATCH", body: { visibility: "archived" } })).status).toBe(200);
+    expect((await admin.req(`/api/courses/${courseId}/enroll`, { method: "POST" })).status).toBe(404);
     const pre = await learner.req(`/api/courses/${courseId}/assessments/start`, { body: { kind: "pre" } });
     expect(pre.status).toBe(200);
     expect((await learner.req(`/api/courses/${courseId}/assessments/focus`, { body: { attempt_id: pre.json.attemptId, event_type: "hidden", elapsed_sec: 1 } })).json.focusEventCount).toBe(1);
@@ -220,6 +223,7 @@ describe("learning with the anti-cheat heartbeat", () => {
     expect(preResult.json.focusEventCount).toBe(1);
     const s = await learner.req(`/api/learning/lessons/${lessonId}/start-session`, { method: "POST" });
     expect(s.status).toBe(200);
+    expect((await instructor.req(publish, { method: "PATCH", body: { visibility: "published" } })).status).toBe(200);
     token = s.json.streamToken;
   });
 
