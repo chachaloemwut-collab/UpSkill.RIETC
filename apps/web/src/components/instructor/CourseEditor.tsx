@@ -248,20 +248,53 @@ export function CourseEditor({ data }: { data: EditorData }) {
 
       <aside className="lg:sticky lg:top-20 lg:self-start">
         <Button className="mb-3 w-full" variant="outline" onClick={() => setPreview(!preview)}>{preview ? "ปิดตัวอย่าง" : "ดูตัวอย่างลำดับการเรียน"}</Button>
-        {preview && <Card className="mb-3 grid gap-2 p-4 text-sm">
-          <h2 className="font-semibold">ตัวอย่างสำหรับผู้สอน</h2>
-          <p>ไม่มีการบันทึกเวลาเรียนหรือผลสอบ</p>
-          {questions.some(q => q.assessment_type === "pre") && <p>แบบทดสอบก่อนเรียน</p>}
-          <ol className="list-decimal pl-5">{lessons.map(l => <li key={l.id}>{l.title} · {formatDuration(l.duration_sec)}
-            {l.checkpoint_question && " · มีคำถามระหว่างเรียน"}
-            {questions.some(q => q.lesson_id === l.id && q.assessment_type === "lesson") && " · มีแบบทดสอบท้ายคลิป"}
-          </li>)}</ol>
-          <p>{course.completion_rule === "post_test" ? "สอบท้ายหลักสูตร" : "รวมคะแนนท้ายคลิป"} เกณฑ์ผ่าน {course.passing_quiz_score}%</p>
-        </Card>}
+        {preview && <CoursePreview data={data} />}
         <PublishSection base={base} course={course} checks={checks} openIssue={openIssue} />
       </aside>
     </div>
   );
+}
+
+/** Preview uses editor data only. No enrollment, assessment or progress endpoints. */
+function CoursePreview({ data: { course, lessons, questions } }: { data: EditorData }) {
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [video, setVideo] = useState("");
+  function question(id: string, title: string, options: Array<{ id: string; text: string }>, correct: string) {
+    return <fieldset key={id} className="my-2 grid gap-1 rounded-md border p-2">
+      <legend className="break-words font-medium">{title}</legend>
+      {options.map(option => <label key={option.id} className="flex min-h-10 items-center gap-2">
+        <input type="radio" name={`preview-${id}`} checked={answers[id] === option.id}
+          onChange={() => setAnswers(previous => ({ ...previous, [id]: option.id }))} />
+        {option.text}
+      </label>)}
+      {answers[id] && <p role="status">{answers[id] === correct ? "ตอบถูก" : "ยังไม่ถูก ลองตอบอีกครั้ง"}</p>}
+    </fieldset>;
+  }
+  function quiz(type: "pre" | "lesson" | "post", label: string, lessonId?: string) {
+    const items = questions.filter(q => q.assessment_type === type && (!lessonId || q.lesson_id === lessonId));
+    return items.length > 0 && <details>
+      <summary className="cursor-pointer py-2">{label} ({items.length} ข้อ)</summary>
+      {items.map(q => question(q.id, q.question_text, q.options, q.correct_option_id))}
+    </details>;
+  }
+  return <Card className="mb-3 grid max-h-[65vh] gap-2 overflow-y-auto p-4 text-sm">
+    <h2 className="font-semibold">ตัวอย่างสำหรับผู้สอน</h2>
+    <p>ไม่มีการบันทึกเวลาเรียนหรือผลสอบ</p>
+    {quiz("pre", "แบบทดสอบก่อนเรียน")}
+    {lessons.map((l, index) => <details key={l.id}>
+      <summary className="cursor-pointer py-2">{index + 1}. {l.title} · {formatDuration(l.duration_sec)}</summary>
+      <p className="whitespace-pre-line">{l.description}</p>
+      {l.video_status !== "active" ? <p>คลิปยังไม่พร้อมใช้งาน</p> : video === l.id
+        ? <iframe className="aspect-video w-full" title={l.title} src={`https://www.youtube-nocookie.com/embed/${l.youtube_video_id}`} allowFullScreen />
+        : <Button variant="outline" size="sm" onClick={() => setVideo(l.id)}>เปิดคลิปตัวอย่าง</Button>}
+      {l.checkpoint_question && Array.isArray(l.checkpoint_options) && question("checkpoint-" + l.id,
+        `คำถามที่ ${formatDuration(l.checkpoint_at_sec ?? 0)} · ${l.checkpoint_question}`,
+        l.checkpoint_options.map((text, i) => ({ id: String(i), text: String(text) })), String(l.checkpoint_correct_index))}
+      {quiz("lesson", "แบบทดสอบท้ายคลิป", l.id)}
+    </details>)}
+    {course.completion_rule === "post_test" && quiz("post", "แบบทดสอบท้ายหลักสูตร")}
+    <p>{course.completion_rule === "post_test" ? "สอบท้ายหลักสูตร" : "รวมคะแนนท้ายคลิป"} เกณฑ์ผ่าน {course.passing_quiz_score}%</p>
+  </Card>;
 }
 
 function PublishSection({
