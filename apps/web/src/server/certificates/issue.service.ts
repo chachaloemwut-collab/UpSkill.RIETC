@@ -1,3 +1,4 @@
+import { transferText } from "./transfer";
 /**
  * POST /api/courses/:id/certificate/issue (spec 5.4)
  * Idempotent: calling it again returns the existing certificate (UNIQUE enrollment_id).
@@ -85,7 +86,8 @@ export async function issueCertificate(input: {
   const expiresAt = data.credential_validity_days ? new Date(issuedAt.getTime() + data.credential_validity_days * 86_400_000) : null;
   // Every document is a วุฒิบัตร with the standard wording (owner decision 2026-11-21); per-course names are not used
   const documentName = input.locale === "en" && data.credential_name_en ? data.credential_name_en : CERTIFICATE_TITLE;
-  const achievementRaw = input.locale === "en" && data.credential_achievement_en ? data.credential_achievement_en : certificateAchievement(data.credential_type);
+  const transfer = input.locale === "en" ? "" : await transferText(`transfer_course:${input.courseId}`);
+  const achievementRaw = transfer ? `${certificateAchievement(data.credential_type)} · ${transfer}` : input.locale === "en" && data.credential_achievement_en ? data.credential_achievement_en : certificateAchievement(data.credential_type);
   const code = generateCertificateCode(issuedAt.getUTCFullYear());
   const recipientName = normalizeName(recipient);
   const courseTitle = normalizeName(data.title);
@@ -146,6 +148,11 @@ export async function issueCertificate(input: {
         })
         .returning("id")
         .executeTakeFirstOrThrow();
+      if (transfer && payload.achievement) {
+        await trx.insertInto("system_settings").values({
+          key: `transfer_issued:${payload.code}`, value: { text: payload.achievement },
+        }).execute();
+      }
       await addEmailToOutbox(
         trx,
         { template: "credential-requested", to: data.email, documentName: payload.documentName, courseTitle: payload.courseTitle, code: payload.code },

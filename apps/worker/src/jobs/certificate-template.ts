@@ -33,6 +33,7 @@ export interface CertificateView {
   signerTitle: string | null;
   /** As signed at issue; the printed sentence is the standard one (certificateAchievement) */
   achievement: string | null;
+  approvedTransfer?: boolean;
   studySec: number;
   /** Kept on the record (verification page); never printed — passing is what earns the document */
   quizScore: string | number;
@@ -185,7 +186,7 @@ export function buildCertificateHtml(c: CertificateView, a: CertificateAssets): 
   const showSigner = !!a.signatureDataUrl && !!c.signerName.trim();
   const issuer = c.display.issuer_name.trim();
   // Fixed วุฒิบัตร wording for every document (old snapshots may say ใบรับรอง/ประกาศนียบัตร or a custom achievement line)
-  const achievement = certificateAchievement(c.documentType);
+  const achievement = c.approvedTransfer && c.documentType !== "development_test" && c.achievement ? c.achievement : certificateAchievement(c.documentType);
   const nameSize = fit(c.recipientName, [[26, 33], [34, 29], [44, 25]], 21);
   const courseText = `หลักสูตร ${c.courseTitle}`;
   const courseSize = fit(courseText, [[50, 18], [70, 15.5], [95, 13.5]], 12);

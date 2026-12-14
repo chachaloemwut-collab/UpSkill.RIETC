@@ -1,3 +1,5 @@
+import { transferText } from "@/server/certificates/transfer";
+import { TransferApproval } from "@/components/instructor/TransferApproval";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
@@ -78,6 +80,7 @@ export default async function EditCoursePage({ params }: { params: Promise<{ id:
         </Link>
       </PageHeader>
       <CourseEditor data={editor} />
+      {user.isSystemOwner && <TransferApproval courseId={id} initial={await transferText(`transfer_course:${id}`)} />}
     </>
   );
 }

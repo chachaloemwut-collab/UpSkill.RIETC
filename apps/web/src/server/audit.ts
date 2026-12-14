@@ -73,6 +73,7 @@ export type AuditAction =
   | "certificate.issued"
   | "certificate.test_issued"
   | "certificate.revoked"
+  | "course.transfer_approval"
   | "certificate.pdf_retry"
   | "learning.session_superseded"
   | "learning.cheat_flag"
