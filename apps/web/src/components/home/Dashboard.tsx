@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import Link from "next/link";
-import { ArrowRight, Award, BookOpen, CheckCircle2, Clock, GraduationCap, Library, PlayCircle, Presentation, Sparkles } from "lucide-react";
+import { ArrowRight, Award, BookOpen, CheckCircle2, Clock, GraduationCap, Library, Presentation, Sparkles } from "lucide-react";
 import { Card, EmptyState, Progress, buttonClass } from "@/components/ui";
 import { PageHeader, SectionTitle } from "@/components/common/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
@@ -28,7 +28,7 @@ export function Dashboard({ viewer }: { viewer: Viewer }) {
 async function LearningOverview({ viewer }: { viewer: Viewer }) {
   const { enrollments, stats } = await learnerOverview(viewer.id);
   const inProgress = enrollments.filter((e) => e.status === "in_progress");
-  const nearCompletion = inProgress.filter((e) => e.progressPercent >= 75 || !e.next_lesson_id);
+  const nearCompletion = inProgress.filter((e) => e.progressPercent >= 75 && !["blocked", "review"].includes(e.action.reason));
   const otherInProgress = inProgress.slice(1, 5);
   const studyHours = Math.floor(stats.studySec / 3600);
   const studyMinutes = Math.round((stats.studySec % 3600) / 60);
@@ -125,17 +125,12 @@ async function LearningOverview({ viewer }: { viewer: Viewer }) {
                           <Sparkles className="h-3 w-3" /> เรียนต่อล่าสุด
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          เรียนแล้ว {inProgress[0].completed_lessons}/{inProgress[0].lesson_count} บท
+                          เรียนแล้ว {inProgress[0].action.finished}/{inProgress[0].lesson_count} บท
                         </span>
                       </div>
                       <Link href={`/courses/${inProgress[0].slug}`} className="text-lg font-bold tracking-tight hover:underline sm:text-xl">
                         {inProgress[0].title}
                       </Link>
-                      {inProgress[0].next_lesson_title && (
-                        <p className="mt-1 text-sm text-muted-foreground line-clamp-1">
-                          บทถัดไป: <span className="text-foreground font-medium">{inProgress[0].next_lesson_title}</span>
-                        </p>
-                      )}
                     </div>
 
                     <div className="grid gap-1.5">
@@ -152,21 +147,7 @@ async function LearningOverview({ viewer }: { viewer: Viewer }) {
                     </div>
 
                     <div>
-                      {inProgress[0].next_lesson_id ? (
-                        <Link
-                          href={`/courses/${inProgress[0].slug}/lessons/${inProgress[0].next_lesson_id}`}
-                          className={buttonClass("default", "lg", "h-10 px-5 shadow-sm gap-2")}
-                        >
-                          <PlayCircle className="h-4 w-4" /> เรียนต่อทันที
-                        </Link>
-                      ) : (
-                        <Link
-                          href={`/courses/${inProgress[0].slug}/quiz`}
-                          className={buttonClass("default", "lg", "h-10 px-5 shadow-sm gap-2")}
-                        >
-                          <Award className="h-4 w-4" /> ทำแบบทดสอบรับวุฒิบัตร
-                        </Link>
-                      )}
+                      <Link href={inProgress[0].action.href} className={buttonClass("default", "lg", "h-10 px-5 shadow-sm gap-2")}><ArrowRight className="h-4 w-4" /> {inProgress[0].action.label}</Link>
                     </div>
                   </div>
                 </div>
@@ -191,7 +172,7 @@ async function LearningOverview({ viewer }: { viewer: Viewer }) {
                           {e.title}
                         </Link>
                         <p className="mt-0.5 text-xs text-muted-foreground">
-                          เรียนแล้ว {e.completed_lessons}/{e.lesson_count} บท
+                          เรียนแล้ว {e.action.finished}/{e.lesson_count} บท
                         </p>
                       </div>
                       <div className="grid gap-1">
@@ -202,15 +183,7 @@ async function LearningOverview({ viewer }: { viewer: Viewer }) {
                         <Progress value={e.progressPercent} />
                       </div>
                       <div className="mt-auto pt-1">
-                        {e.next_lesson_id ? (
-                          <Link href={`/courses/${e.slug}/lessons/${e.next_lesson_id}`} className={buttonClass("default", "sm", "w-full justify-center")}>
-                            <PlayCircle className="h-3.5 w-3.5" /> <span className="truncate">เรียนต่อ</span>
-                          </Link>
-                        ) : (
-                          <Link href={`/courses/${e.slug}/quiz`} className={buttonClass("default", "sm", "w-full justify-center")}>
-                            ทำแบบทดสอบ <ArrowRight className="h-3.5 w-3.5" />
-                          </Link>
-                        )}
+                        <Link href={e.action.href} className={buttonClass("default", "sm", "w-full justify-center")}><ArrowRight className="h-4 w-4" /> {e.action.label}</Link>
                       </div>
                     </div>
                   </Card>
@@ -231,18 +204,18 @@ async function LearningOverview({ viewer }: { viewer: Viewer }) {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-success mb-1">
                     <Award className="h-4 w-4 shrink-0" />
-                    <span>{c.next_lesson_id ? "ความคืบหน้าใกล้สำเร็จ (≥ 75%)" : "พร้อมสอบ Post-test ทันที"}</span>
+                    <span>{c.progressPercent}%</span>
                   </div>
                   <p className="truncate font-semibold text-sm">{c.title}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    ความคืบหน้า {c.progressPercent}% ({c.completed_lessons}/{c.lesson_count} บท)
+                    ความคืบหน้า {c.progressPercent}% ({c.action.finished}/{c.lesson_count} บท)
                   </p>
                 </div>
                 <Link
-                  href={c.next_lesson_id ? `/courses/${c.slug}/lessons/${c.next_lesson_id}` : `/courses/${c.slug}/quiz`}
+                  href={c.action.href}
                   className={buttonClass("default", "sm", "shrink-0 gap-1.5 shadow-xs")}
                 >
-                  {c.next_lesson_id ? "เรียนจบคอร์ส" : "เข้าสอบทันที"} <ArrowRight className="h-3.5 w-3.5" />
+                  {c.action.label} <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </Card>
             ))}

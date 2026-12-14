@@ -7,7 +7,7 @@ import { HttpError } from "../http";
 import type { CurrentUser } from "../auth/session";
 import { programsForCourse } from "../programs/programs.service";
 import { assertProfileComplete } from "../auth/profile.service";
-import { asCourseType, lessonTestSatisfied, parseApplicationSettings, summarizeLessonTests } from "@upskill/core";
+import { learningAction, type LearningStep, asCourseType, lessonTestSatisfied, parseApplicationSettings, summarizeLessonTests } from "@upskill/core";
 import { asCompletionRule } from "./completion.service";
 import { asNavigationMode } from "../learning/heartbeat.service";
 
@@ -173,6 +173,7 @@ export async function getCourseForViewer(slug: string, user: CurrentUser | null)
     course,
     manager,
     enrollment: enrollment ?? null,
+    action: learningAction(course, enrollment?.status ?? "waiting", lessonViews, preTestCompleted, assessmentState.post_questions > 0, !!certificate),
     lessons: lessonViews,
     units: unitViews,
     completionRule,
@@ -268,19 +269,28 @@ export async function learnerOverview(userId: string) {
       sql<number>`(select count(*)::int from lesson_progress p where p.enrollment_id = e.id and p.is_completed)`.as("completed_lessons"),
       sql<number>`(select coalesce(sum(p.accumulated_valid_sec), 0)::int from lesson_progress p where p.enrollment_id = e.id)`.as("study_sec"),
       sql<string | null>`(select l.youtube_video_id from lessons l where l.course_id = c.id order by l.sequence_order limit 1)`.as("cover_video_id"),
-      sql<string | null>`(select l.id from lessons l left join lesson_progress p on p.lesson_id = l.id and p.enrollment_id = e.id
-        where l.course_id = c.id and l.video_status = 'active' and coalesce(p.is_completed, false) = false order by l.sequence_order limit 1)`.as("next_lesson_id"),
-      sql<string | null>`(select l.title from lessons l left join lesson_progress p on p.lesson_id = l.id and p.enrollment_id = e.id
-        where l.course_id = c.id and l.video_status = 'active' and coalesce(p.is_completed, false) = false order by l.sequence_order limit 1)`.as("next_lesson_title"),
+      "c.completion_rule", "c.passing_quiz_score", "c.is_sequential_locked", "c.credential_enabled", "c.credential_name_th",
+      sql<boolean>`not exists(select 1 from quiz_questions q where q.course_id=c.id and q.assessment_type='pre' and q.is_active)
+        or exists(select 1 from quiz_attempts a where a.enrollment_id=e.id and a.assessment_type='pre' and a.submitted_at is not null)`.as("pre_done"),
+      sql<boolean>`exists(select 1 from quiz_questions q where q.course_id=c.id and q.assessment_type='post' and q.is_active)`.as("has_post"),
+      sql<LearningStep[] | null>`(select jsonb_agg(jsonb_build_object(
+        'id', l.id, 'order', l.sequence_order, 'completed', coalesce(p.is_completed,false), 'broken', l.video_status <> 'active',
+        'watchedPercent', coalesce(floor(100.0 * cardinality(p.watched_chunks) / nullif(p.total_chunks_required,0)),0),
+        'checkpointPassed', l.checkpoint_question is null or exists(select 1 from checkpoint_attempts ca where ca.lesson_id=l.id and ca.user_id=e.user_id and ca.passed_at is not null),
+        'lessonTestQuestionCount', (select count(*) from quiz_questions q where q.lesson_id=l.id and q.assessment_type='lesson' and q.is_active),
+        'lessonTestPassed', exists(select 1 from quiz_attempts a where a.lesson_id=l.id and a.enrollment_id=e.id and a.assessment_type='lesson' and a.is_passed),
+        'lessonTestBestScore', (select max(a.score_percentage) from quiz_attempts a where a.lesson_id=l.id and a.enrollment_id=e.id and a.assessment_type='lesson' and a.submitted_at is not null)
+      ) order by l.sequence_order) from lessons l left join lesson_progress p on p.lesson_id=l.id and p.enrollment_id=e.id
+        where l.course_id=c.id)`.as("steps"),
     ])
     .where("e.user_id", "=", userId)
     .orderBy("e.enrolled_at", "desc")
     .execute();
 
-  const enrollments = rows.map((r) => ({
-    ...r,
-    progressPercent: r.lesson_count ? Math.round((r.completed_lessons / r.lesson_count) * 100) : 0,
-  }));
+  const enrollments = rows.map(({ steps, ...r }) => {
+    const action = learningAction(r, r.status, steps ?? [], r.pre_done, r.has_post, !!r.certificate_code);
+    return { ...r, action, progressPercent: action.percent };
+  });
   return {
     enrollments,
     stats: {
