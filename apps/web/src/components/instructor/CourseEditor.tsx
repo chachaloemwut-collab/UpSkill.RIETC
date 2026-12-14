@@ -128,7 +128,7 @@ export interface EditorData {
     lesson_id: string | null;
   }>;
   devManualDuration: boolean;
-  publishRules: { minTotalDurationSec: number; minQuestions: number };
+  checks: Array<{ id: string; ok: boolean; label: string }>;
   courseDefaults?: {
     min_watch_percentage: number;
     passing_quiz_score: number;
@@ -172,66 +172,51 @@ function useAction() {
 }
 
 export function CourseEditor({ data }: { data: EditorData }) {
-  const { course, lessons, questions, publishRules, units } = data;
-  const postQuestions = questions.filter((question) => question.assessment_type === "post");
-  const lessonQuestions = questions.filter((question) => question.assessment_type === "lesson");
-  const averageRule = course.completion_rule === "lesson_tests_average";
+  const { course, lessons, questions, units } = data;
+  const [preview, setPreview] = useState(false);
+  const [tab, setTab] = useState("lessons");
   const base = `/api/instructor/courses/${course.id}`;
-  const brokenLessons = lessons.filter((l) => l.video_status !== "active");
-  const checks: Array<{ ok: boolean; label: string; brokenLessons?: typeof brokenLessons }> = [
-    { ok: lessons.length > 0, label: "มีบทเรียนอย่างน้อย 1 บท" },
-    {
-      ok: course.total_duration_sec >= publishRules.minTotalDurationSec,
-      label: `ความยาวรวม ≥ ${Math.round(publishRules.minTotalDurationSec / 60)} นาที (ตอนนี้ ${formatDuration(course.total_duration_sec)})`,
-    },
-    averageRule
-      ? {
-          ok: lessonQuestions.length >= publishRules.minQuestions,
-          label: `ข้อสอบท้ายคลิปรวม ≥ ${publishRules.minQuestions} ข้อ (ตอนนี้ ${lessonQuestions.length})`,
-        }
-      : {
-          ok: postQuestions.length >= publishRules.minQuestions,
-          label: `Post-test ≥ ${publishRules.minQuestions} ข้อ (ตอนนี้ ${postQuestions.length})`,
-        },
-    {
-      ok: brokenLessons.length === 0,
-      label: "วิดีโอทุกบทใช้งานได้",
-      brokenLessons: brokenLessons.length > 0 ? brokenLessons : undefined,
-    },
-  ];
+  const checks = data.checks.map(check => ({
+    ...check, brokenLessons: check.id === "no_broken_lessons" ? lessons.filter(l => l.video_status !== "active") : [],
+  }));
+  function openIssue(id: string, lessonId?: string) {
+    setTab(id === "has_questions" ? "quiz" : "lessons");
+    requestAnimationFrame(() => document.getElementById(lessonId ? `lesson-${lessonId}` : "course-editor-tabs")?.scrollIntoView({ block: "center" }));
+  }
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <Tabs defaultValue="lessons" className="min-w-0">
-        <TabsList className="grid grid-cols-5 w-full">
+      <Tabs defaultValue="lessons" selection={{ value: tab, setValue: setTab }} className="min-w-0">
+        <div id="course-editor-tabs" />
+        <TabsList className="w-full">
           <TabsTrigger value="lessons">
             <span className="inline-flex items-center gap-1.5">
               <Video className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">บทเรียน</span> ({lessons.length})
+              <span className="inline">บทเรียน</span> ({lessons.length})
             </span>
           </TabsTrigger>
           <TabsTrigger value="quiz">
             <span className="inline-flex items-center gap-1.5">
               <FileQuestion className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">แบบทดสอบ</span> ({questions.length})
+              <span className="inline">แบบทดสอบ</span> ({questions.length})
             </span>
           </TabsTrigger>
           <TabsTrigger value="applications">
             <span className="inline-flex items-center gap-1.5">
               <ClipboardList className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">ใบสมัคร</span> ({data.applications.length})
+              <span className="inline">ใบสมัคร</span> ({data.applications.length})
             </span>
           </TabsTrigger>
           <TabsTrigger value="learners">
             <span className="inline-flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">ผู้เรียน</span>
+              <span className="inline">ผู้เรียน</span>
             </span>
           </TabsTrigger>
           <TabsTrigger value="settings">
             <span className="inline-flex items-center gap-1.5">
               <Settings className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">ตั้งค่า & วุฒิบัตร</span>
+              <span className="inline">ตั้งค่าและวุฒิบัตร</span>
             </span>
           </TabsTrigger>
         </TabsList>
@@ -262,7 +247,18 @@ export function CourseEditor({ data }: { data: EditorData }) {
       </Tabs>
 
       <aside className="lg:sticky lg:top-20 lg:self-start">
-        <PublishSection base={base} course={course} checks={checks} />
+        <Button className="mb-3 w-full" variant="outline" onClick={() => setPreview(!preview)}>{preview ? "ปิดตัวอย่าง" : "ดูตัวอย่างลำดับการเรียน"}</Button>
+        {preview && <Card className="mb-3 grid gap-2 p-4 text-sm">
+          <h2 className="font-semibold">ตัวอย่างสำหรับผู้สอน</h2>
+          <p>ไม่มีการบันทึกเวลาเรียนหรือผลสอบ</p>
+          {questions.some(q => q.assessment_type === "pre") && <p>แบบทดสอบก่อนเรียน</p>}
+          <ol className="list-decimal pl-5">{lessons.map(l => <li key={l.id}>{l.title} · {formatDuration(l.duration_sec)}
+            {l.checkpoint_question && " · มีคำถามระหว่างเรียน"}
+            {questions.some(q => q.lesson_id === l.id && q.assessment_type === "lesson") && " · มีแบบทดสอบท้ายคลิป"}
+          </li>)}</ol>
+          <p>{course.completion_rule === "post_test" ? "สอบท้ายหลักสูตร" : "รวมคะแนนท้ายคลิป"} เกณฑ์ผ่าน {course.passing_quiz_score}%</p>
+        </Card>}
+        <PublishSection base={base} course={course} checks={checks} openIssue={openIssue} />
       </aside>
     </div>
   );
@@ -272,10 +268,12 @@ function PublishSection({
   base,
   course,
   checks,
+  openIssue,
 }: {
+  openIssue: (id: string, lessonId?: string) => void;
   base: string;
   course: EditorData["course"];
-  checks: Array<{ ok: boolean; label: string; brokenLessons?: Array<{ id: string; title: string }> }>;
+  checks: Array<{ id: string; ok: boolean; label: string; brokenLessons?: Array<{ id: string; title: string }> }>;
 }) {
   const a = useAction();
   const set = (visibility: string) =>
@@ -311,12 +309,14 @@ function PublishSection({
             )}
             <span>
               {c.label}
+              {!c.ok && <button type="button" className="ml-2 text-primary underline" onClick={() => openIssue(c.id)}>ไปแก้ไข</button>}
               {!c.ok && c.brokenLessons && c.brokenLessons.length > 0 && (
                 <span className="mt-1 flex flex-col gap-0.5">
                   {c.brokenLessons.map((l) => (
                     <a
                       key={l.id}
                       href={`#lesson-${l.id}`}
+                      onClick={event => { event.preventDefault(); openIssue(c.id, l.id); }}
                       className="text-xs text-destructive underline underline-offset-2 hover:text-destructive/80"
                     >
                       {l.title}

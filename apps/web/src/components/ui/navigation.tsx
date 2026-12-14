@@ -6,10 +6,10 @@ import { Indicator, useIndicator } from "./motion";
 /* ---------- Tabs ---------- */
 const TabsCtx = React.createContext<{ value: string; setValue: (v: string) => void }>({ value: "", setValue: () => {} });
 
-export function Tabs({ defaultValue, children, className }: { defaultValue: string; children: React.ReactNode; className?: string }) {
+export function Tabs({ defaultValue, children, className, selection }: { selection?: { value: string; setValue: (value: string) => void }; defaultValue: string; children: React.ReactNode; className?: string }) {
   const [value, setValue] = React.useState(defaultValue);
   return (
-    <TabsCtx.Provider value={{ value, setValue }}>
+    <TabsCtx.Provider value={selection ?? { value, setValue }}>
       <div className={className}>{children}</div>
     </TabsCtx.Provider>
   );
