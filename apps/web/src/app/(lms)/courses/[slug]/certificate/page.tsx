@@ -1,3 +1,4 @@
+import { PdfStatus, RefreshPendingPdf } from "@/components/certificate/PdfStatus";
 import { CERTIFICATE_TITLE } from "@upskill/core/certificate-patterns";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -49,6 +50,10 @@ export default async function CertificatePage({ params }: { params: Promise<{ sl
         title={CERTIFICATE_TITLE}
         description={data.course.title}
       />
+      {snap && !snap.revoked_at && <>
+        <PdfStatus ready={!!snap.pdf_ready_at} failed={!!snap.pdf_failed_at} />
+        <RefreshPendingPdf pending={!snap.pdf_ready_at && !snap.pdf_failed_at} />
+      </>}
       {cert && snap && display ? (
         <CertificateViewerCard
           code={cert.certificate_code}
