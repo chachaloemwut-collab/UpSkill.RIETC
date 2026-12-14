@@ -90,6 +90,17 @@ async function AccountDetails({ viewer, linked }: { viewer: NonNullable<Awaited<
           </div>
         </Card>
 
+        <nav aria-label="หมวดตั้งค่าบัญชี" className="hidden flex-wrap gap-3 text-sm text-primary lg:flex">
+          <a className="underline" href="#profile">ข้อมูลผู้เรียน</a>
+          <a className="underline" href="#emails">อีเมล</a>
+          <a className="underline" href="#password">การเข้าสู่ระบบ</a>
+          <a className="underline" href="#devices">อุปกรณ์</a>
+          {googleEnabled && <a className="underline" href="#connections">บัญชีที่เชื่อมต่อ</a>}
+          <a className="underline" href="#credential">ชื่อบนวุฒิบัตร</a>
+          {!me.is_system_owner && <a className="underline" href="#notifications">การแจ้งเตือน</a>}
+          <a className="underline" href="#privacy">ข้อมูลและความเป็นส่วนตัว</a>
+          <a className="underline" href="#tokens">การเชื่อมต่อขั้นสูง</a>
+        </nav>
         <Section icon={<Mail className="h-4 w-4" />} id="emails" title="อีเมลของบัญชี" description="จัดการอีเมลหลักและอีเมลสำรองสำหรับเข้าสู่ระบบและรับการแจ้งเตือน (ต้องมีอย่างน้อยหนึ่งอีเมลเสมอ)">
           <UserEmailsManager initialEmails={userEmails} />
         </Section>
@@ -174,7 +185,7 @@ async function AccountDetails({ viewer, linked }: { viewer: NonNullable<Awaited<
             <DataRights allowDelete={!me.is_system_owner} />
           </Card>
         </Section>
-        <Section icon={<KeyRound className="h-5 w-5" />} id="tokens" title="API token (MCP)" description="สร้าง token ส่วนตัวสำหรับเชื่อม AI เช่น Cursor หรือ Claude Desktop ผ่าน MCP ตามสิทธิ์บัญชีของคุณ">
+        <Section icon={<KeyRound className="h-5 w-5" />} id="tokens" title="การเชื่อมต่อสำหรับผู้ใช้งานขั้นสูง" description="สร้าง token ส่วนตัวสำหรับเชื่อม AI เช่น Cursor หรือ Claude Desktop ผ่าน MCP ตามสิทธิ์บัญชีของคุณ">
           <Card className="p-6">
             <ApiTokens />
           </Card>
@@ -191,7 +202,7 @@ async function AccountDetails({ viewer, linked }: { viewer: NonNullable<Awaited<
 function Section({ id, icon, title, description, children }: { id: string; icon: React.ReactNode; title: string; description: string; children: React.ReactNode }) {
   return (
     <><a className="account-task" href={`#${id}`}>{icon}<span>{title}</span><span aria-hidden>›</span></a>
-    <section id={id} className="account-screen grid gap-4 lg:grid-cols-[240px_1fr]">
+    <section id={id} className="account-screen grid scroll-mt-24 gap-4 lg:grid-cols-[240px_1fr]">
       <a href="#account-index" className="account-return">‹ ตั้งค่าบัญชี</a>
       <div>
         <h2 className="flex items-center gap-2 font-semibold">
