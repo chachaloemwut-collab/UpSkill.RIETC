@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "วุฒิบัตร" };
 export default async function CertificatePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?next=" + encodeURIComponent(`/courses/${slug}/certificate`));
   const data = await getCourseForViewer(slug, user);
   if (!data) notFound();
   if (data.enrollment?.status !== "completed") redirect(`/courses/${slug}`);

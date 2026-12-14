@@ -95,6 +95,8 @@ export function LessonPlayer({
   const playerRef = useRef<YTPlayer | null>(null);
   const tokenRef = useRef<string | null>(null);
   const seqRef = useRef(0);
+  const [saveState, setSaveState] = useState("");
+  const [savedAt, setSavedAt] = useState("");
   const lastSentAtRef = useRef(0);
   const maxWatchedRef = useRef(initialMaxWatchedSec);
   const focusPauseRef = useRef(false);
@@ -183,26 +185,42 @@ export function LessonPlayer({
     if (!p || !token) return;
     if (Date.now() - lastSentAtRef.current < HEARTBEAT.MIN_INTERVAL_SEC * 1000) return;
     lastSentAtRef.current = Date.now();
-    seqRef.current += 1;
+    const seq = ++seqRef.current;
+    const current = () => tokenRef.current === token && seqRef.current === seq;
+    setSaveState("กำลังบันทึกเวลาเรียน");
 
     try {
       const res = await postJson(`/api/learning/lessons/${lessonId}/heartbeat`, {
         stream_token: token,
-        seq: seqRef.current,
+        seq,
         current_second: Math.floor(p.getCurrentTime()),
       });
+      if (!current()) return;
       if (res.status === 409) {
+        setSaveState("");
         p.pauseVideo();
         tokenRef.current = null;
         setStatus({ kind: "superseded" });
         return;
       }
-      if (!res.ok) return; // 429 etc. -> the next tick carries the latest state
-      const data = (await res.json()) as { maxWatchedSec?: number; watchedChunks?: number[]; isCompleted?: boolean };
+      if (!res.ok) {
+        setSaveState("ยังบันทึกไม่ได้ กรุณาลองอีกครั้ง");
+        return;
+      }
+      const data = (await res.json()) as { status?: string; maxWatchedSec?: number; watchedChunks?: number[]; isCompleted?: boolean };
+      if (!current()) return;
+      if (data.status === "ignored") {
+        setSaveState("ยังไม่ได้รับการยืนยันเวลาเรียน");
+        return;
+      }
+      setSaveState(data.status === "resync" ? "เชื่อมต่อเวลาเรียนแล้ว" : "");
+      if (data.status === "credited") setSavedAt(new Date().toLocaleTimeString("th-TH"));
       applyCoverage(data.watchedChunks, data.maxWatchedSec);
       if (data.isCompleted) markCompleted();
       else setStatus((s) => (s.kind === "offline" || s.kind === "idle" ? { kind: p.getPlayerState() === YT_STATE.PLAYING ? "recording" : "paused" } : s));
     } catch {
+      if (!current()) return;
+      setSaveState("ยังบันทึกไม่ได้ กรุณาลองอีกครั้ง");
       setStatus({ kind: "offline" }); // network dropped: the next ping catches up within GRACE_SEC
     }
   }, [lessonId, applyCoverage, markCompleted]);
@@ -821,6 +839,14 @@ export function LessonPlayer({
       </div>
 
       <StatusBar status={status} confirming={confirming} free={free} watchedCount={watchedCount} totalChunks={totalChunks} watchedPercent={watchedPercent} minPercent={minWatchPercentage} onTakeOver={takeOver} />
+
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <span role="status">{saveState}</span>
+        {savedAt && <span>บันทึกเวลาเรียนล่าสุดเมื่อ {savedAt} น.</span>}
+        {saveState.startsWith("ยัง") && status.kind !== "superseded" && (
+          <button type="button" className="underline" onClick={() => void sendHeartbeat()}>ลองบันทึกอีกครั้ง</button>
+        )}
+      </div>
 
       {/* H07: primary action bar — single most important next step, always above the fold */}
       <PrimaryActionBar

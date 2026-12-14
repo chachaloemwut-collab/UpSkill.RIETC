@@ -32,21 +32,9 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
   const free = data.navigationMode === "free_complete";
   const testHref = `/courses/${slug}/lessons/${lesson.id}/test`;
   const nextLessonOpen = !!nextLesson && nextLesson.unlocked && !nextLesson.broken;
-  const courseCompleted = data.enrollment.status === "completed";
-
-  // The single "what next" step, shown over the player at the end and as the main button below it
-  const nextAction: PlayerAction | null =
-    lesson.completed && lesson.lessonTestRequired && !lesson.lessonTestDone
-      ? { href: testHref, label: "ทำแบบทดสอบท้ายคลิป" }
-      : courseCompleted
-        ? { href: `/courses/${slug}/certificate`, label: "เรียนจบแล้ว — รับวุฒิบัตร" }
-        : nextLessonOpen
-          ? { href: `/courses/${slug}/lessons/${nextLesson.id}`, label: `คลิปถัดไป: ${nextLesson.title}` }
-          : data.readyForPostTest
-            ? { href: `/courses/${slug}/quiz`, label: "ทำ Post-test ท้ายหลักสูตร" }
-            : lesson.completed
-              ? { href: `/courses/${slug}`, label: "ดูความคืบหน้าทั้งหลักสูตร" }
-              : null;
+  const nextAction: PlayerAction | null = lesson.completed || data.action.reason === "pre"
+    ? data.action
+    : nextLessonOpen ? { href: `/courses/${slug}/lessons/${nextLesson.id}`, label: `คลิปถัดไป: ${nextLesson.title}` } : null;
 
   return (
     <div
