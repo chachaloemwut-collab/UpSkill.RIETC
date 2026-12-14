@@ -305,3 +305,7 @@ Node 24 ผ่าน typecheck, lint รวม content และ security, test 
 ## 14 ธันวาคม 2569 เวลา 19:37 น. ไทย (12:37 UTC)
 
 ChatGPT ต่อจาก eb77d0a บน feat/account-acceptance-95 เพิ่ม tests/e2e/account-acceptance.e2e.ts และแก้ทะเบียน docs/ACCOUNT_FUNCTIONS_TH.md กับ docs/DEVELOPMENT_PLAN.md ตามหมุด #95 ตรวจเส้นทางแบบมีตัวแปรและทดสอบการเปลี่ยนอีเมล ล็อกชื่อ ปลดล็อก เพิกถอนเซสชัน และเข้าแบบ HTML ผล E2E รวม 171/171 ใน 19 ไฟล์ ยังต้องตรวจ Google จริง อุปกรณ์จริง ประวัติ 0/10 และบริการของ Hosting ดู commit ในบันทึก finish ของ agent-work
+
+## 14 ธันวาคม 2569 เวลา 21:22 น. ไทย (14:22 UTC)
+
+ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ในหมุด #95 เพิ่ม tests/e2e/certificate-layout.e2e.ts และผลใน docs/DEVELOPMENT_PLAN.md ทดสอบ E2E 172/172 รวมการพิมพ์วุฒิบัตรจำลองแปดชุดด้วยฟอนต์ของ Worker ไม่เปลี่ยนโปรแกรมหรือข้อมูลจริง ยังไม่มีถ้อยคำที่อนุมัติรายหลักสูตรให้ตรวจเอกสารจริง ดู commit ของงานในบันทึก finish
