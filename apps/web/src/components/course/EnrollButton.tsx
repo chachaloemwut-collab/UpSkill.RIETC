@@ -30,7 +30,8 @@ export function EnrollButton({ slug, courseId, loggedIn }: { slug: string; cours
           confettiFrom(el, { count: 60 });
           toast({ brandState: "enroll-success", title: "ลงทะเบียนเรียนแล้ว", description: "เริ่มเรียนบทแรกได้เลย", variant: "success" });
           router.refresh();
-        } else toast({ title: "ลงทะเบียนไม่สำเร็จ", description: r.message, variant: "destructive" });
+        } else if (r.code === "PROFILE_REQUIRED") router.push("/me/profile?next=" + encodeURIComponent(`/courses/${slug}`));
+        else toast({ title: "ลงทะเบียนไม่สำเร็จ", description: r.message, variant: "destructive" });
       }}
     >
       ลงทะเบียนเรียน

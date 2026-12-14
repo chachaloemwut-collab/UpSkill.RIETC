@@ -1,3 +1,4 @@
+import { learnerReturn } from "@/lib/learner-return";
 import { NextResponse, type NextRequest } from "next/server";
 import { logger } from "@upskill/infra/logger";
 import { ctx } from "@/server/context";
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
 
   if (req.nextUrl.searchParams.get("error")) return to("/login?error=GOOGLE_CANCELLED");
   try {
-    const { claims, mode, linkUserId } = await completeGoogleCallback(req.nextUrl.searchParams.get("state"), req.nextUrl.searchParams.get("code"));
+    const { claims, mode, linkUserId, next } = await completeGoogleCallback(req.nextUrl.searchParams.get("state"), req.nextUrl.searchParams.get("code"));
 
     if (mode === "link") {
       const user = await getCurrentUser();
@@ -24,6 +25,11 @@ export async function GET(req: NextRequest) {
       return to("/me?linked=google");
     }
     const { redirectTo } = await applyGoogleSignIn(claims, mode, meta);
+    const destination = learnerReturn(next);
+    if (mode === "login" && destination) {
+      if (redirectTo === "/") return to(destination);
+      if (redirectTo === "/register/google") return to(`/register/google?next=${encodeURIComponent(destination)}`);
+    }
     return to(redirectTo);
   } catch (err) {
     const code = err instanceof HttpError ? err.code : "GOOGLE_LOGIN_FAILED";

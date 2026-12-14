@@ -1,3 +1,4 @@
+import { learnerReturn } from "@/lib/learner-return";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -10,10 +11,10 @@ import { getMyProfile } from "@/server/auth/profile.service";
 
 export const metadata: Metadata = { title: "ข้อมูลผู้เรียน", robots: { index: false } };
 
-export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ welcome?: string; next?: string }> }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const { welcome } = await searchParams;
+  const { welcome, next } = await searchParams;
   const { profile, namesLocked } = await getMyProfile(user.id);
   return (
     <div className="mx-auto max-w-3xl">
@@ -36,7 +37,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </div>
       )}
       <Card className="p-5">
-        <ProfileForm
+        <ProfileForm returnTo={learnerReturn(next)}
           exists={!!profile}
           namesLocked={namesLocked}
           defaults={

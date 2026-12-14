@@ -61,7 +61,7 @@ describe("security baseline", () => {
 
 describe("sign-up and login", () => {
   it("register gives the same answer for new and existing emails (no enumeration)", async () => {
-    const a = await new Client().req("/api/auth/register", { body: { email: learnerEmail, password: learnerPassword, profile: profileBody(), pdpaConsent: true } });
+    const a = await new Client().req("/api/auth/register", { body: { email: learnerEmail, password: learnerPassword, next: "/courses/demo/apply", profile: profileBody(), pdpaConsent: true } });
     const b = await new Client().req("/api/auth/register", { body: { email: "admin@upskill.test", password: learnerPassword, profile: profileBody(), pdpaConsent: true } });
     expect(a.status).toBe(200);
     expect(b.status).toBe(200);
@@ -78,8 +78,16 @@ describe("sign-up and login", () => {
     expect(r.json.error).toBe("EMAIL_NOT_VERIFIED");
   });
 
+  it("keeps course links through sign-up and discards external destinations", async () => {
+    const internal = await new Client().req("/login?next=%2Fcourses%2Fdemo%2Fapply");
+    expect(internal.text.includes('href="/register?next=%2Fcourses%2Fdemo%2Fapply"')).toBe(true);
+    const external = await new Client().req("/login?next=https%3A%2F%2Fexample.org");
+    expect(external.text.includes('href="/register?next=')).toBe(false);
+  });
+
   it("verifies the email via the emailed link (POST, single use)", async () => {
     const link = await waitForEmailLink(learnerEmail, "/verify-email");
+    expect(new URL(link).searchParams.get("next")).toBe("/courses/demo/apply");
     const token = new URL(link).searchParams.get("token")!;
     expect((await learner.req("/api/auth/verify-email", { body: { token } })).status).toBe(200);
     await waitForAttachment(learnerEmail, "membership-confirmation.txt");

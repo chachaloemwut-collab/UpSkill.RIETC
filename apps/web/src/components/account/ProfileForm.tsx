@@ -9,7 +9,7 @@ import { Alert, Button, useToast } from "@/components/ui";
 import { PdpaNotice, ProfileFields, readProfile, type ProfileDefaults } from "./ProfileFields";
 
 /** Create (first time, with PDPA consent) or update the member profile */
-export function ProfileForm({ defaults, exists, namesLocked, googleSignup = false }: { defaults: ProfileDefaults; exists: boolean; namesLocked: boolean; googleSignup?: boolean }) {
+export function ProfileForm({ defaults, exists, namesLocked, googleSignup = false, returnTo }: { returnTo?: string | null; defaults: ProfileDefaults; exists: boolean; namesLocked: boolean; googleSignup?: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const [errors, setErrors] = useState<ProfileErrors>({});
@@ -40,7 +40,7 @@ export function ProfileForm({ defaults, exists, namesLocked, googleSignup = fals
     setBusy(false);
     if (r.ok) {
       toast({ title: "บันทึกข้อมูลแล้ว", variant: "success" });
-      router.push("/me");
+      router.push(returnTo ?? "/me");
       router.refresh();
     } else {
       setError(r.message);

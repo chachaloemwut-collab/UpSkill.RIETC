@@ -261,7 +261,7 @@ export function CourseApplicationForm({
           <Row label="วันเดือนปีเกิด" value={thaiDate(profile.birth_date)} />
           <Row label="เลขประจำตัวประชาชน" value={<span className="font-mono">{maskNationalId(profile.national_id_last4)}</span>} />
         </div>
-        <Link href="/me/profile" className="w-fit text-sm font-medium text-primary hover:underline">แก้ไขข้อมูลส่วนตัว</Link>
+        <Link href={"/me/profile?next=" + encodeURIComponent(`/courses/${courseSlug}/apply`)} className="w-fit text-sm font-medium text-primary hover:underline">แก้ไขข้อมูลส่วนตัว</Link>
       </Section>
 
       <Section n={++n} title="ข้อมูลติดต่อ" hint="ใช้สำหรับการอบรมครั้งนี้ แก้ไขได้หากต่างจากข้อมูลบัญชี">
