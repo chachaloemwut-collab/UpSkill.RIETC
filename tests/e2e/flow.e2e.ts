@@ -457,6 +457,23 @@ describe("certificate", () => {
     }
   });
 
+  it("refreshes only artwork without replacing signed data", async () => {
+    const snapshot = async () => (await withDb(db => db.query(
+      "select c.id, c.signature, c.issued_at, c.revoked_at, a.revision from certificates c join certificate_artwork_renders a on a.certificate_id=c.id where certificate_code=$1",
+      [certCode]))).rows[0];
+    const before = await snapshot();
+    const update = await instructor.req(`/api/instructor/courses/${courseId}`, { method: "PATCH", body: { credential_template_key: "royal" } });
+    expect(update.status).toBe(200);
+    const path = `/api/certificates/${certCode}/download`;
+    expect((await learner.req(path)).status).toBe(202);
+    await vi.waitFor(async () => {
+      const after = await snapshot();
+      expect(after.revision).not.toBe(before.revision);
+      expect({ ...after, revision: before.revision }).toEqual(before);
+    }, { timeout: 30000, interval: 500 });
+    expect((await learner.req(path)).status).toBe(200);
+  });
+
   it("admin revocation shows on the public page", async () => {
     expect((await admin.req(`/api/admin/certificates/${certCode}/revoke`, { body: { reason: "E2E revocation test" } })).status).toBe(200);
     const r = await new Client().req(`/api/public/verify/${certCode}`);
