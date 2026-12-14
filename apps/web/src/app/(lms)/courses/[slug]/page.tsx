@@ -72,10 +72,10 @@ export default async function CoursePage({ params }: Props) {
           <div className="mb-3 flex flex-wrap items-center gap-2">
             {course.is_verified_course ? (
               <Badge variant="success" className="gap-1 shadow-xs">
-                <BadgeCheck className="h-3.5 w-3.5" /> Verified Course
+                <BadgeCheck className="h-3.5 w-3.5" /> หลักสูตรที่ผ่านการรับรอง
               </Badge>
             ) : (
-              <Badge variant="secondary">Community Course</Badge>
+              <Badge variant="secondary">หลักสูตรชุมชน</Badge>
             )}
             <Badge variant="outline" className="gap-1 bg-background/60">
               <Award className="h-3.5 w-3.5 text-primary" /> {COURSE_TYPE_INFO[data.courseType].label}
@@ -106,6 +106,11 @@ export default async function CoursePage({ params }: Props) {
             </dl>
           )}
 
+          <p className="mt-4 max-w-3xl text-sm font-medium">
+            {data.programOnly ? "สมัครผ่านรุ่นอบรม" : "สมัครรายหลักสูตร"} ·
+            ดูแต่ละคลิปอย่างน้อย {free ? 100 : course.min_watch_percentage}% ·
+            {averageRule ? " คะแนนรวมท้ายคลิป" : " คะแนนสอบท้ายหลักสูตร"}อย่างน้อย {course.passing_quiz_score}%
+          </p>
           {course.description && (
             <ClampText className="mt-4 max-w-3xl text-sm leading-relaxed text-foreground/80 sm:text-base">{course.description}</ClampText>
           )}
@@ -272,10 +277,10 @@ export default async function CoursePage({ params }: Props) {
                     <ClipboardList className="h-4 w-4" /> กรอกใบสมัครเพื่อลงทะเบียน
                   </Link>
                 ) : (
-                  <Link href="/login" className={buttonClass("default", "lg", "w-full")}>เข้าสู่ระบบเพื่อสมัครเรียน</Link>
+                  <Link href={`/login?next=${encodeURIComponent(`/courses/${course.slug}/apply`)}`} className={buttonClass("default", "lg", "w-full")}>เข้าสู่ระบบเพื่อสมัครเรียน</Link>
                 )
               ) : !enrolled ? (
-                <EnrollButton courseId={course.id} loggedIn={!!user} />
+                <EnrollButton slug={course.slug} courseId={course.id} loggedIn={!!user} />
               ) : (
                 <>
                   {action.review ? <Alert variant="warning" title="ผลการเรียนเดิมต่างจากบทเรียนปัจจุบัน">ติดต่อผู้สอนเพื่อตรวจสอบผลการเรียนเดิม</Alert>
