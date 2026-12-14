@@ -56,3 +56,24 @@ it("reads an enrollment portrait only from an authorized account", async () => {
   expect(Buffer.from(await result.arrayBuffer()).equals(image)).toBe(true);
   expect((await other.req(path)).status).toBe(404);
 });
+
+it("identifies an admin-issued 0/10 record without changing the original result", async () => {
+  await resetRateLimits();
+  const admin = new Client();
+  await admin.login("admin@upskill.test", SEED_PASSWORD);
+  const { userId, courseId } = await withDb(async db => {
+    const user = await db.query("insert into users(email,role,status,legal_full_name_th,legal_name_locked_at,email_verified_at) values ($1,'member','active','ทดสอบกรณีพิเศษ',now(),now()) returning id", [randomUUID()+"@e2e.test"]);
+    const course = await db.query("insert into courses(title,slug,instructor_id,visibility) select 'Progress review', $1, id, 'published' from users where email='instructor@upskill.test' returning id", [randomUUID()]);
+    const courseId = course.rows[0].id;
+    await db.query("insert into lessons(course_id,sequence_order,title,youtube_video_id,duration_sec) select $1, n, 'Video ' || n, 'aqz-KE-bpKQ', 60 from generate_series(1,10) n", [courseId]);
+    return { userId: user.rows[0].id, courseId };
+  });
+  const issued = await admin.req("/api/admin/certificates", { body: { userId, courseId, score: 85, reason: "E2E manual issuance" } });
+  expect(issued.status).toBe(200);
+  const report = await admin.req(`/api/admin/reports/trainees?course=${courseId}&status=review_progress`);
+  expect(report.status).toBe(200);
+  expect(report.text).toContain("0/10");
+  expect(report.text).toContain("ผู้ดูแลออกวุฒิบัตรเป็นกรณีพิเศษ");
+  const result = await withDb(db => db.query("select e.status, c.revoked_at from enrollments e join certificates c on c.enrollment_id=e.id where e.user_id=$1 and e.course_id=$2", [userId, courseId]));
+  expect(result.rows).toEqual([{ status: "completed", revoked_at: null }]);
+});
