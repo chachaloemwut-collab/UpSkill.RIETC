@@ -30,6 +30,7 @@ import { DownloadCertificateButton } from "@/components/course/CertificatePanel"
 export type CertificateRow = {
   id: string;
   certificate_code: string;
+  retryable: boolean;
   recipient_name_snapshot: string;
   course_title_snapshot: string;
   instructor_name_snapshot: string;
@@ -241,7 +242,15 @@ export function CertificatesManager({ initialData, courses, initialQuery = "", i
               <Eye className="h-4 w-4" />
             </a>
           )}
-          <DownloadCertificateButton code={c.certificate_code} variant="outline" size="sm" compact />
+          {c.retryable ? (
+            <Button size="sm" variant="outline" onClick={async () => {
+              const result = await api(`/api/admin/certificates/${encodeURIComponent(c.certificate_code)}/retry-pdf`, { method: "POST" });
+              if (result.ok) {
+                toast({ title: "ส่งสร้าง PDF อีกครั้งแล้ว", variant: "success" });
+                router.refresh();
+              } else toast({ title: "ยังสร้าง PDF ใหม่ไม่ได้", description: result.message, variant: "destructive" });
+            }}>ลองสร้าง PDF ใหม่</Button>
+          ) : c.status !== "revoked" && <DownloadCertificateButton code={c.certificate_code} variant="outline" size="sm" compact />}
           <Link href={`/verify/${encodeURIComponent(c.certificate_code)}`} target="_blank" className={buttonClass("ghost", "icon", "h-8 w-8")} aria-label="หน้าตรวจสอบสาธารณะ" title="หน้าตรวจสอบสาธารณะ">
             <ExternalLink className="h-4 w-4" />
           </Link>
