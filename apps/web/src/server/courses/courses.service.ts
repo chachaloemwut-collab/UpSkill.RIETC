@@ -59,7 +59,7 @@ export async function getCourseForViewer(slug: string, user: CurrentUser | null)
   const enrollment = user
     ? await db
         .selectFrom("enrollments")
-        .select(["id", "status", "completed_at"])
+        .select(["id", "status", "completed_at", sql<boolean>`exists(select 1 from program_cohorts pc where pc.id=enrollments.cohort_id and pc.starts_at > now())`.as("waiting")])
         .where("user_id", "=", user.id)
         .where("course_id", "=", course.id)
         .executeTakeFirst()
@@ -173,7 +173,7 @@ export async function getCourseForViewer(slug: string, user: CurrentUser | null)
     course,
     manager,
     enrollment: enrollment ?? null,
-    action: learningAction(course, enrollment?.status ?? "waiting", lessonViews, preTestCompleted, assessmentState.post_questions > 0, !!certificate),
+    action: learningAction(course, enrollment?.waiting && enrollment.status === "in_progress" ? "scheduled" : enrollment?.status ?? "waiting", lessonViews, preTestCompleted, assessmentState.post_questions > 0, !!certificate),
     lessons: lessonViews,
     units: unitViews,
     completionRule,
@@ -216,6 +216,10 @@ export async function loadEnrollableCourse(user: CurrentUser, courseId: string) 
 export async function insertEnrollment(trx: Tx, learner: { id: string; email: string }, course: { id: string; title: string; slug: string }): Promise<string> {
   const { env } = ctx();
   const now = new Date();
+  const current = await trx.selectFrom("courses").select("visibility").where("id", "=", course.id).forShare().executeTakeFirstOrThrow();
+  if (current.visibility === "archived" || current.visibility === "enrollment_closed") {
+    throw new HttpError(409, "ENROLLMENT_CLOSED", "หลักสูตรนี้ปิดรับผู้เรียนใหม่แล้ว");
+  }
   const created = await trx
     .insertInto("enrollments")
     .values({ user_id: learner.id, course_id: course.id, enrolled_at: now })
@@ -269,7 +273,8 @@ export async function learnerOverview(userId: string) {
       sql<number>`(select count(*)::int from lesson_progress p where p.enrollment_id = e.id and p.is_completed)`.as("completed_lessons"),
       sql<number>`(select coalesce(sum(p.accumulated_valid_sec), 0)::int from lesson_progress p where p.enrollment_id = e.id)`.as("study_sec"),
       sql<string | null>`(select l.youtube_video_id from lessons l where l.course_id = c.id order by l.sequence_order limit 1)`.as("cover_video_id"),
-      "c.completion_rule", "c.passing_quiz_score", "c.is_sequential_locked", "c.credential_enabled", "c.credential_name_th",
+      sql<boolean>`exists(select 1 from program_cohorts pc where pc.id=e.cohort_id and pc.starts_at > now())`.as("waiting"),
+      "c.visibility", "c.completion_rule", "c.passing_quiz_score", "c.is_sequential_locked", "c.credential_enabled", "c.credential_name_th",
       sql<boolean>`not exists(select 1 from quiz_questions q where q.course_id=c.id and q.assessment_type='pre' and q.is_active)
         or exists(select 1 from quiz_attempts a where a.enrollment_id=e.id and a.assessment_type='pre' and a.submitted_at is not null)`.as("pre_done"),
       sql<boolean>`exists(select 1 from quiz_questions q where q.course_id=c.id and q.assessment_type='post' and q.is_active)`.as("has_post"),
@@ -288,7 +293,7 @@ export async function learnerOverview(userId: string) {
     .execute();
 
   const enrollments = rows.map(({ steps, ...r }) => {
-    const action = learningAction(r, r.status, steps ?? [], r.pre_done, r.has_post, !!r.certificate_code);
+    const action = learningAction(r, r.status === "in_progress" && r.waiting ? "scheduled" : r.status, steps ?? [], r.pre_done, r.has_post, !!r.certificate_code);
     return { ...r, action, progressPercent: action.percent };
   });
   return {

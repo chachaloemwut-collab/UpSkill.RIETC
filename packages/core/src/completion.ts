@@ -74,7 +74,7 @@ export interface LearningStep {
 
 /** A recommendation only. Never change the recorded result or grant access here. */
 export function learningAction(course: {
-  slug: string; completion_rule: string; passing_quiz_score: number; is_sequential_locked: boolean;
+  slug: string; visibility?: string; completion_rule: string; passing_quiz_score: number; is_sequential_locked: boolean;
   credential_enabled: boolean; credential_name_th: string;
 }, status: string, lessons: readonly LearningStep[], preDone: boolean, postConfigured: boolean, issued: boolean) {
   const base = `/courses/${course.slug}`;
@@ -87,6 +87,10 @@ export function learningAction(course: {
   const review = status === "completed" && (!lessons.length || finished !== lessons.length);
   function choose() {
     if (status === "revoked") return action("revoked", "ถูกเพิกถอน");
+    if (course.visibility === "suspended" || course.visibility === "draft") return {
+      reason: "unavailable", label: "หลักสูตรยังไม่เปิดให้เรียน", href: "/my-courses",
+    };
+    if (status === "scheduled") return action("scheduled", "รอวันเปิดอบรม");
     if (status === "completed") return course.credential_enabled
       ? action("certificate", (issued ? "ดู" : "รับ") + course.credential_name_th, "/certificate")
       : action("completed", "ดูผลการเรียน");
