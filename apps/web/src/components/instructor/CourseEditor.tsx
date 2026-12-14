@@ -441,16 +441,7 @@ function SettingsSection({ base, course, courseDefaults, certificateDisplay, isA
       {
         method: "PATCH",
         body: {
-          title: f.get("title"),
-          description: String(f.get("description") ?? "") || null,
-          min_watch_percentage: Number(f.get("min_watch_percentage")),
-          passing_quiz_score: Number(f.get("passing_quiz_score")),
-          max_quiz_attempts_per_day: Number(f.get("max_quiz_attempts_per_day")),
-          quiz_time_limit_sec: Number(f.get("quiz_time_limit_min")) * 60,
-          is_sequential_locked: f.get("is_sequential_locked") === "on",
-          navigation_mode: f.get("navigation_mode"),
-          course_type: f.get("course_type"),
-          completion_rule: f.get("completion_rule"),
+          ...(e.currentTarget.id === "course-credentials" ? {
           credential_enabled: f.get("credential_enabled") === "on",
           credential_type: f.get("credential_type"),
           credential_name_th: f.get("credential_name_th"),
@@ -465,6 +456,18 @@ function SettingsSection({ base, course, courseDefaults, certificateDisplay, isA
           credential_achievement_en: String(f.get("credential_achievement_en") ?? "") || null,
           credential_background_url: String(f.get("credential_background_url") ?? "") || null,
           credential_text_align: f.get("credential_text_align"),
+          } : {
+          title: f.get("title"),
+          description: String(f.get("description") ?? "") || null,
+          min_watch_percentage: Number(f.get("min_watch_percentage")),
+          passing_quiz_score: Number(f.get("passing_quiz_score")),
+          max_quiz_attempts_per_day: Number(f.get("max_quiz_attempts_per_day")),
+          quiz_time_limit_sec: Number(f.get("quiz_time_limit_min")) * 60,
+          is_sequential_locked: f.get("is_sequential_locked") === "on",
+          navigation_mode: f.get("navigation_mode"),
+          course_type: f.get("course_type"),
+          completion_rule: f.get("completion_rule"),
+          }),
           ...(course.updated_at ? { expected_updated_at: new Date(course.updated_at).toISOString() } : {}),
         },
       },
@@ -478,7 +481,18 @@ function SettingsSection({ base, course, courseDefaults, certificateDisplay, isA
   return (
     <div className="grid gap-6">
       <Card className="p-5 shadow-sm">
-        <form onSubmit={onSubmit} className="grid gap-5">
+        <nav className="mb-4 flex flex-wrap gap-4 text-sm text-primary underline">
+          <a href="#course-rules">ข้อมูลและเกณฑ์การเรียน</a>
+          <a href="#course-credentials">วุฒิบัตรและผู้ลงนาม</a>
+        </nav>
+        <section className="mb-4 rounded-lg bg-muted p-4 text-sm">
+          <h3 className="font-medium">กติกาที่ผู้เรียนจะเห็นจากค่าที่บันทึกไว้</h3>
+          <p>ดูแต่ละคลิปอย่างน้อย {course.navigation_mode === "free_complete" ? 100 : course.min_watch_percentage}% ·
+            {course.is_sequential_locked ? " เรียนตามลำดับ" : " เลือกลำดับบทเรียนได้"} ·
+            {course.completion_rule === "lesson_tests_average" ? " คะแนนรวมท้ายคลิป" : " คะแนนสอบท้ายหลักสูตร"}อย่างน้อย {course.passing_quiz_score}%</p>
+          <p>สอบได้ {course.max_quiz_attempts_per_day} ครั้งต่อวัน · {course.credential_enabled ? "ออกวุฒิบัตรเมื่อผ่านเกณฑ์" : "ไม่มีวุฒิบัตร"}</p>
+        </section>
+        <form id="course-rules" onSubmit={onSubmit} className="grid scroll-mt-24 gap-5">
           <div className="border-b pb-3">
             <h3 className="font-semibold text-foreground">ข้อมูลทั่วไปและเกณฑ์การเรียน</h3>
             <p className="text-xs text-muted-foreground">
@@ -567,7 +581,9 @@ function SettingsSection({ base, course, courseDefaults, certificateDisplay, isA
             label="บังคับเรียนตามลำดับคลิป (คลิปถัดไปเปิดเมื่อเรียนคลิปก่อนหน้าครบ)"
           />
 
-          {/* Certificate Configuration */}
+          <Button type="submit" loading={a.busy} className="justify-self-start">บันทึกข้อมูลและเกณฑ์การเรียน</Button>
+        </form>
+        <form id="course-credentials" onSubmit={onSubmit} className="mt-6 grid scroll-mt-24 gap-5">
           <div className="border-t pt-5">
             <div className="flex items-center gap-2">
               <Award className="h-5 w-5 text-primary" />
@@ -698,7 +714,7 @@ function SettingsSection({ base, course, courseDefaults, certificateDisplay, isA
           </div>
 
           <Button type="submit" loadingState="saving" loading={a.busy} className="justify-self-start font-medium">
-            บันทึกการตั้งค่าทั้งหมด
+            บันทึกการตั้งค่าวุฒิบัตร
           </Button>
         </form>
       </Card>
