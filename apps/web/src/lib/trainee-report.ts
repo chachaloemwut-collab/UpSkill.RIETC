@@ -12,6 +12,7 @@ export interface TraineeReportRow {
   enrolled_at: Date | string;
   completed_at: Date | string | null;
   study_sec: number;
+  manual_issue?: boolean;
   lessons_done: number;
   lessons_total: number;
   certificate_code: string | null;
@@ -27,6 +28,7 @@ export const REPORT_STATUS_OPTIONS: Array<[string, string]> = [
   ["completed", "เรียนจบ"],
   ["certified", "ได้รับวุฒิบัตรแล้ว"],
   ["completed_no_cert", "เรียนจบ แต่ยังไม่ได้รับวุฒิบัตร"],
+  ["review_progress", "เรียนจบแต่คลิปยังไม่ครบ"],
   ["revoked", "ยกเลิกการลงทะเบียน"],
 ];
 
@@ -44,6 +46,7 @@ export const REPORT_COLUMNS = [
   "วันที่เรียนจบ",
   "รหัสวุฒิบัตร",
   "วันที่ออกวุฒิบัตร",
+  "ข้อสังเกตผลการเรียน",
 ] as const;
 
 export function reportCells(r: TraineeReportRow, index: number): string[] {
@@ -62,6 +65,8 @@ export function reportCells(r: TraineeReportRow, index: number): string[] {
     r.completed_at ? formatDateTh(r.completed_at) : "",
     cert,
     r.issued_at ? formatDateTh(r.issued_at) : "",
+    r.manual_issue ? "ผู้ดูแลออกวุฒิบัตรเป็นกรณีพิเศษ"
+      : r.status === "completed" && r.lessons_done < r.lessons_total ? "ตรวจสอบผลเดิมกับบทเรียนปัจจุบัน" : "",
   ];
 }
 
