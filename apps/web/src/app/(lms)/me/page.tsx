@@ -1,3 +1,4 @@
+import { AccountFragment } from "@/components/account/AccountFragment";
 import { maskEmail } from "@/lib/mask-email";
 import { Suspense } from "react";
 import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
@@ -190,6 +191,7 @@ async function AccountDetails({ viewer, linked }: { viewer: NonNullable<Awaited<
             <ApiTokens />
           </Card>
         </Section>
+        <AccountFragment />
         {/* Which release is running: quote it when reporting a problem */}
         <p className="text-center text-xs text-muted-foreground">
           เวอร์ชันระบบ <span className="font-mono">{APP_VERSION}</span> · แจ้งเลขนี้เมื่อพบปัญหาการใช้งาน
