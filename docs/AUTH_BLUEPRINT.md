@@ -11,7 +11,8 @@
 | รหัสผ่าน | `packages/infra/src/password.ts` | Argon2id (m=19456, t=2, p=1) |
 | ล็อกอิน | `server/auth/auth.service.ts` | ป้องกัน enumeration, dummy hash, login_failed audit |
 | Google OIDC | `server/auth/google.ts` | PKCE + state/nonce ใน Redis (single-use) + ตรวจ JWKS |
-| ยืนยันอีเมล / ตั้งรหัสผ่านใหม่ | `server/auth/auth.service.ts` + outbox | token SHA-256, TTL 24 ชม. / 30 นาที |
+| ยืนยันอีเมล / ตั้งรหัสผ่านใหม่ | `server/auth/auth.service.ts` + outbox | token SHA-256, TTL 24 ชม. (ลิงก์ยืนยัน) + รหัส 6 หลัก 15 นาที / 1 ชม. (ลิงก์ตั้งรหัสผ่าน) |
+| ผูกอีเมลก่อนใช้งาน | `server/auth/email-binding.service.ts` + `/bind-email` | บัญชีที่ยังไม่มีอีเมลยืนยันได้ token 30 นาทีเพื่อผูกอีเมล ไม่ได้เซสชันจนกว่าจะยืนยัน (ดู `docs/EMAIL_BINDING_ROLLOUT_TH.md`) |
 | Rate limit | `packages/infra/src/rate-limit.ts` | Lua atomic fixed-window บน Redis |
 | สิทธิ์ (RBAC) | column `users.role` (member/instructor/admin) + `roles:` ใน `route()` + MCP tools | 3 บทบาท + system owner |
 | PDPA | `server/account/account.service.ts` | export ข้อมูล / ลบบัญชี (soft delete) |
