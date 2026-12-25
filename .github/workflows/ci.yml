@@ -94,6 +94,8 @@ jobs:
     env:
       # Throwaway CI database: lets the worker bootstrap the protected "superadmin" owner the tests expect
       SYSTEM_OWNER_PASSWORD: e2e-owner-${{ github.run_id }}-${{ github.run_attempt }}
+      # Email binding is opt-in in production; the e2e suite runs with it on so /bind-email is covered
+      EMAIL_BINDING_REQUIRED: "on"
     services:
       postgres:
         image: postgres:18-alpine

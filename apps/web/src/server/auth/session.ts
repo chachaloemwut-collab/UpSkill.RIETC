@@ -78,7 +78,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!row) return null;
   // Sessions from before email binding was required (e.g. registrar recovery) stop working until an email is
   // bound: the next login goes through /bind-email. Inline check: session.ts must not import the binding service.
-  if (process.env.EMAIL_BINDING_REQUIRED !== "off" && !row.is_system_owner && !row.email_verified_at) return null;
+  if (process.env.EMAIL_BINDING_REQUIRED === "on" && !row.is_system_owner && !row.email_verified_at) return null;
 
   // Sliding idle expiry, at most once every 5 minutes (keeps DB writes down)
   if (Date.now() - new Date(row.last_seen_at).getTime() > TOUCH_EVERY_MS) {

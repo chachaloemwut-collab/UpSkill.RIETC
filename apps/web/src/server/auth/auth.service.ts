@@ -311,7 +311,7 @@ export async function login(input: { email: string; password: string }, meta: Me
   if (!user.is_system_owner && !user.email_verified_at) {
     const binding = await emailBindingRedirect(user.id, meta);
     if (binding) return { redirectTo: binding };
-    // Email binding switched off (EMAIL_BINDING_REQUIRED=off): the previous rule
+    // Email binding switched off (EMAIL_BINDING_REQUIRED not "on"): the previous rule
     const identity = await db.selectFrom("users").select("registrar_recovered_at").where("id","=",user.id).executeTakeFirst();
     if (!identity?.registrar_recovered_at) throw new HttpError(403, "EMAIL_NOT_VERIFIED", `กรุณายืนยันอีเมล ${maskEmail(user.email)} ก่อนเข้าสู่ระบบ`);
   }

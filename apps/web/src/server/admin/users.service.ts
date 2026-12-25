@@ -309,7 +309,7 @@ export async function adminRevokeUserSessions(adminId: string, userId: string, m
 
 /**
  * Manual email verification: for accounts the admin created offline or when outbound email is not yet configured.
- * While email binding is required (EMAIL_BINDING_REQUIRED, default on) the owner must prove the address themselves:
+ * While email binding is required (EMAIL_BINDING_REQUIRED=on, opt-in) the owner must prove the address themselves:
  * the admin changes the email or has the code resent instead (see adminChangeEmail).
  */
 export async function adminVerifyEmail(adminId: string, userId: string, meta: { ip: string }) {

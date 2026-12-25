@@ -6,7 +6,8 @@
  * user to /bind-email, where they can resend the verification, replace a mistyped or unreachable address, or
  * type the 6-digit code from the email. Only a verified code opens a session. The token never resets a password.
  *
- * EMAIL_BINDING_REQUIRED=off switches the requirement off (the previous rule applies) during a staged rollout.
+ * Opt-in: only EMAIL_BINDING_REQUIRED=on turns the requirement on. Unset or any other value keeps the previous
+ * rule, so a deploy never forces binding before the legacy-account report, fixes and a mail test are done.
  */
 import "server-only";
 import { z } from "zod";
@@ -27,7 +28,7 @@ export const EMAIL_BINDING_TTL_MS = 30 * 60_000;
 type Meta = { ip: string; userAgent: string };
 
 export function emailBindingRequired(): boolean {
-  return process.env.EMAIL_BINDING_REQUIRED !== "off";
+  return process.env.EMAIL_BINDING_REQUIRED === "on";
 }
 
 /** True when this account may not get a session until an email is bound. */
