@@ -268,6 +268,15 @@ export interface CourseUnits {
   updated_at: Generated<Timestamp>;
 }
 
+export interface EmailBindingTokens {
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  id: Generated<string>;
+  token_hash: Buffer;
+  used_at: Timestamp | null;
+  user_id: string;
+}
+
 export interface EmailDeliveryEvents {
   event_type: string;
   id: Generated<Int8>;
@@ -338,6 +347,9 @@ export interface EmailSuppressions {
 }
 
 export interface EmailVerificationTokens {
+  code_attempts: Generated<number>;
+  code_expires_at: Timestamp | null;
+  code_hash: Buffer | null;
   created_at: Generated<Timestamp>;
   email: string;
   expires_at: Timestamp;
@@ -811,6 +823,7 @@ export interface DB {
   course_units: CourseUnits;
   courses: Courses;
   email_delivery_events: EmailDeliveryEvents;
+  email_binding_tokens: EmailBindingTokens;
   email_outbox: EmailOutbox;
   email_preferences: EmailPreferences;
   email_provider_settings: EmailProviderSettings;
