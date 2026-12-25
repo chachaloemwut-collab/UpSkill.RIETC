@@ -83,6 +83,21 @@ export async function waitForEmailLink(to: string, pathPrefix: string): Promise<
   throw new Error(`no email with ${pathPrefix} for ${to} (is the worker running?)`);
 }
 
+/** Wait for a verification email and return the 6-digit code in it (newest message first) */
+export async function waitForEmailCode(to: string, after = new Date(0)): Promise<string> {
+  for (let i = 0; i < 40; i++) {
+    const list = (await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`)).json()) as { messages: Array<{ ID: string; Created: string }> };
+    for (const m of list.messages ?? []) {
+      if (new Date(m.Created) < after) continue;
+      const msg = (await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json()) as { Text: string };
+      const code = msg.Text.match(/(?:รหัส|code) (\d{6})/)?.[1];
+      if (code) return code;
+    }
+    await sleep(500);
+  }
+  throw new Error(`no email with a code for ${to} (is the worker running?)`);
+}
+
 /** Inspect delivery at the test mailbox, including the actual attachment metadata. */
 export async function waitForAttachment(to: string, filename: string) {
   for (let i = 0; i < 40; i++) {
