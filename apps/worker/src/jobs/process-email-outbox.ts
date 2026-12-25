@@ -72,10 +72,10 @@ export async function processEmailOutbox(db: Database, getSender: SenderProvider
 
   for (const row of rows) {
     let documentSuppressed = false;
-    if (row.template_key === "reset-password" || row.template_key === "verify-email") {
+    if (row.template_key === "reset-password" || row.template_key === "email-change-set-password" || row.template_key === "verify-email") {
       const tokenId = row.deduplication_key.split(":")[1];
       if (row.user_id && tokenId && /^[0-9a-f-]{36}$/i.test(tokenId)) {
-        const table = row.template_key === "reset-password" ? "password_reset_tokens" : "email_verification_tokens";
+        const table = row.template_key === "verify-email" ? "email_verification_tokens" : "password_reset_tokens";
         const valid = await db.selectFrom(table).select("id")
           .where("id", "=", tokenId).where("user_id", "=", row.user_id)
           .where("used_at", "is", null).where("expires_at", ">", new Date()).executeTakeFirst();
