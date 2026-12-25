@@ -6,9 +6,12 @@
  */
 import "server-only";
 import { sql } from "@upskill/db";
+import { normalizeNationalId } from "@upskill/core/profile";
+import { userIdByNationalId } from "../auth/profile.service";
 import { ctx } from "../context";
 import { audit } from "../audit";
 import { HttpError } from "../http";
+import { emailBindingRequired } from "../auth/email-binding.service";
 import { addEmailToOutbox } from "../email/outbox.service";
 import { revokeAllSessions } from "../auth/session";
 
@@ -304,8 +307,13 @@ export async function adminRevokeUserSessions(adminId: string, userId: string, m
   await audit(ctx().db, { action: "user.sessions_revoked", userId: adminId, entityType: "user", entityId: user.id, ip: meta.ip });
 }
 
-/** Manual email verification: for accounts the admin created offline or when outbound email is not yet configured. */
+/**
+ * Manual email verification: for accounts the admin created offline or when outbound email is not yet configured.
+ * While email binding is required (EMAIL_BINDING_REQUIRED, default on) the owner must prove the address themselves:
+ * the admin changes the email or has the code resent instead (see adminChangeEmail).
+ */
 export async function adminVerifyEmail(adminId: string, userId: string, meta: { ip: string }) {
+  if (emailBindingRequired()) throw new HttpError(409, "EMAIL_PROOF_REQUIRED");
   const { db } = ctx();
   const user = await db.selectFrom("users").select(["id", "email_verified_at","registrar_recovered_at"]).where("id", "=", userId).executeTakeFirst();
   if (!user) throw new HttpError(404, "NOT_FOUND");
@@ -388,4 +396,16 @@ export async function adminSetEnrollmentStatus(
     ip: meta.ip,
     details: { enrollmentId, targetUserId: enrollment.user_id, fromStatus: enrollment.status, toStatus: status },
   });
+}
+
+/**
+ * Find the account that holds a national ID, for an admin helping a member who remembers nothing else.
+ * POST only (the number never goes into a URL, history or access log), audited without the number.
+ */
+export async function adminFindByNationalId(adminId: string, raw: string, meta: { ip: string }): Promise<{ userId: string | null }> {
+  const nationalId = normalizeNationalId(raw);
+  if (!nationalId) throw new HttpError(400, "INVALID_NATIONAL_ID");
+  const userId = await userIdByNationalId(nationalId);
+  await audit(ctx().db, { action: "user.national_id_lookup", userId: adminId, entityType: "user", ...(userId ? { entityId: userId } : {}), ip: meta.ip, details: { found: Boolean(userId), last4: nationalId.slice(-4) } });
+  return { userId };
 }

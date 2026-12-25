@@ -11,13 +11,21 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import { generateToken, hashToken } from "@upskill/core";
 import { hashPassword, validatePasswordPolicy } from "@upskill/infra/password";
-import { RATE_LIMITS } from "@upskill/infra/rate-limit";
+import { RATE_LIMITS, hitRateLimit } from "@upskill/infra/rate-limit";
 import { ctx } from "../context";
 import { audit } from "../audit";
 import { HttpError } from "../http";
 import { addEmailToOutbox } from "../email/outbox.service";
 import { revokeAllSessions } from "../auth/session";
 import { emailKey } from "../rate-keys";
+
+/**
+ * How the admin checked that the person asking is the account owner, before handing anything over outside email.
+ * Recorded in the audit log (the method only; never a photo or the ID number). Contact goes to what the account
+ * already holds (profile phone, guardian phone) or happens in person, never to a number the requester just gave.
+ */
+export const PROOF_METHODS = ["in_person_id_card", "video_call_id_card", "callback_profile_phone", "callback_guardian_phone"] as const;
+export type ProofMethod = (typeof PROOF_METHODS)[number];
 
 const EMAIL_LINK_TTL_MS = 60 * 60_000; // admin-sent email: 1 hour, same as self-service (the email text says so)
 const ADMIN_LINK_TTL_MS = 24 * 60 * 60_000; // link handed over by the admin: 24 hours, single use
@@ -39,7 +47,7 @@ async function loadTarget(adminId: string, userId: string) {
   return user;
 }
 
-async function requireDirectHandover(actor: string, target: string) {
+async function requireDirectHandover(actor: string, target: string, proof?: ProofMethod) {
   const {db} = ctx();
   const [delegated, pending, account] = await Promise.all([
     db.selectFrom("recovery_staff").select("duty").where("user_id","=",actor).executeTakeFirst(),
@@ -47,7 +55,11 @@ async function requireDirectHandover(actor: string, target: string) {
     db.selectFrom("users").select(["role","email","email_verified_at","registrar_recovered_at"]).where("id","=",target).executeTakeFirstOrThrow(),
   ]);
   if (account.role === "admin") throw new HttpError(403,"FORBIDDEN","กรุณาประสานเจ้าของระบบสำหรับบัญชีผู้ดูแล");
-  if (pending || delegated || process.env.RECOVERY_CASE_ONLY === "on" || !account.email_verified_at || account.email.endsWith(".invalid") || account.registrar_recovered_at) throw new HttpError(409,"CASE_REQUIRED","กรุณาดำเนินการผ่านเรื่องขอกู้บัญชี");
+  if (pending || delegated || process.env.RECOVERY_CASE_ONLY === "on") throw new HttpError(409,"CASE_REQUIRED","กรุณาดำเนินการผ่านเรื่องขอกู้บัญชี");
+  // An account without a reachable verified email is exactly the one that needs help; the admin may help directly
+  // once they record how they checked the owner's identity.
+  const noVerifiedEmail = !account.email_verified_at || account.email.endsWith(".invalid") || account.registrar_recovered_at;
+  if (noVerifiedEmail && !proof) throw new HttpError(409,"PROOF_REQUIRED","บัญชีนี้ยังไม่มีอีเมลที่ยืนยันแล้ว กรุณาตรวจตัวตนเจ้าของบัญชีและเลือกวิธีที่ใช้ตรวจก่อน");
 }
 
 /** Email the user a reset link. `logout` also signs them out everywhere right away. */
@@ -76,17 +88,17 @@ export async function adminSendResetEmail(adminId: string, userId: string, opts:
 }
 
 /** A single-use reset link the admin hands over (chat, phone, in person) when email does not reach the user. */
-export async function adminCreateResetLink(adminId: string, userId: string, meta: Meta) {
+export async function adminCreateResetLink(adminId: string, userId: string, meta: Meta, proof?: ProofMethod) {
   const { db, env } = ctx();
   const user = await loadTarget(adminId, userId);
   const token = generateToken();
-  await requireDirectHandover(adminId,userId);
+  await requireDirectHandover(adminId,userId,proof);
   const expiresAt = new Date(Date.now() + ADMIN_LINK_TTL_MS);
   await db
     .insertInto("password_reset_tokens")
     .values({ user_id: user.id, token_hash: hashToken(token), reset_method: "admin_link", expires_at: expiresAt })
     .execute();
-  await audit(db, { action: "auth.password_reset_link_created", userId: adminId, entityType: "user", entityId: user.id, ip: meta.ip });
+  await audit(db, { action: "auth.password_reset_link_created", userId: adminId, entityType: "user", entityId: user.id, ip: meta.ip, ...(proof ? { details: { proof } } : {}) });
   return { link: `${env.APP_ORIGIN}/reset-password?token=${token}`, expiresAt: expiresAt.toISOString() };
 }
 
@@ -104,12 +116,12 @@ export function generateTemporaryPassword(): string {
 export async function adminSetTemporaryPassword(
   adminId: string,
   userId: string,
-  input: { password?: string | undefined; verifyEmail: boolean },
+  input: { password?: string | undefined; verifyEmail: boolean; proof?: ProofMethod | undefined },
   meta: Meta,
 ) {
   const { db } = ctx();
   const user = await loadTarget(adminId, userId);
-  await requireDirectHandover(adminId,userId);
+  await requireDirectHandover(adminId,userId,input.proof);
   if (input.verifyEmail) throw new HttpError(409,"EMAIL_PROOF_REQUIRED","เจ้าของอีเมลต้องยืนยันด้วยตนเอง");
   const password = input.password?.trim() || generateTemporaryPassword();
   const problem = validatePasswordPolicy(password);
@@ -139,7 +151,7 @@ export async function adminSetTemporaryPassword(
     entityType: "user",
     entityId: user.id,
     ip: meta.ip,
-    details: { generated: !input.password?.trim(), verifiedEmail: false },
+    details: { generated: !input.password?.trim(), verifiedEmail: false, ...(input.proof ? { proof: input.proof } : {}) },
   });
   return { password, loginId: user.username ?? user.email };
 }
@@ -170,4 +182,73 @@ export async function listPasswordResets(userId: string) {
     .orderBy("created_at", "desc")
     .limit(10)
     .execute();
+}
+
+const EMAIL_CHANGE_TTL_MS = 60 * 60_000;
+
+/**
+ * For a member who remembers nothing and cannot open the old mailbox: after checking the owner's identity outside
+ * the system (see PROOF_METHODS), the admin sets the address the owner gives them. The admin never verifies it and
+ * never learns a password: the system sends one link to the new address that proves it and sets a new password.
+ * The old address is told about the change, every device is signed out, and every outstanding link dies.
+ */
+export async function adminChangeEmail(adminId: string, userId: string, input: { email: string; proof: ProofMethod }, meta: Meta) {
+  const { db, env, redis } = ctx();
+  const user = await loadTarget(adminId, userId);
+  await requireDirectHandover(adminId, userId, input.proof);
+  await requireOutboundEmail();
+  const email = input.email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || email.endsWith(".invalid")) throw new HttpError(400, "INVALID_EMAIL");
+  if (email === user.email.toLowerCase()) throw new HttpError(409, "EMAIL_UNCHANGED", "อีเมลนี้เป็นอีเมลของบัญชีอยู่แล้ว ใช้การส่งลิงก์แทน");
+  const limit = await hitRateLimit(redis, RATE_LIMITS.adminEmailChangePerAdmin, adminId);
+  if (!limit.allowed) throw new HttpError(429, "RATE_LIMITED", undefined, { "Retry-After": String(limit.retryAfterSec) });
+
+  const oldEmail = user.email;
+  const token = generateToken();
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + EMAIL_CHANGE_TTL_MS);
+  await db.transaction().execute(async (trx) => {
+    const taken = await trx.selectFrom("users").select("id").where("email", "=", email).where("id", "!=", user.id).executeTakeFirst()
+      ?? await trx.selectFrom("user_emails").select("id").where("email", "=", email).where("user_id", "!=", user.id).executeTakeFirst();
+    if (taken) throw new HttpError(409, "EMAIL_ALREADY_EXISTS", "อีเมลนี้ถูกใช้งานในระบบแล้ว");
+    // Every outstanding link and code dies first (the email triggers also retire links to the old address)
+    await trx.updateTable("password_reset_tokens").set({ used_at: now }).where("user_id", "=", user.id).where("used_at", "is", null).execute();
+    await trx.updateTable("email_verification_tokens").set({ used_at: now }).where("user_id", "=", user.id).where("used_at", "is", null).execute();
+    await trx.updateTable("email_binding_tokens").set({ used_at: now }).where("user_id", "=", user.id).where("used_at", "is", null).execute();
+    // New primary address (unverified until the owner uses the link); the old addresses are removed from the account
+    await trx.updateTable("user_emails").set({ is_primary: false }).where("user_id", "=", user.id).where("is_primary", "=", true).execute();
+    const own = await trx.selectFrom("user_emails").select("id").where("user_id", "=", user.id).where("email", "=", email).executeTakeFirst();
+    if (own) await trx.updateTable("user_emails").set({ is_primary: true, verified_at: null }).where("id", "=", own.id).execute();
+    else await trx.insertInto("user_emails").values({ user_id: user.id, email, is_primary: true, verified_at: null }).execute();
+    await trx.deleteFrom("user_emails").where("user_id", "=", user.id).where("email", "!=", email).execute();
+    await trx.updateTable("users").set({ email, email_verified_at: null, must_change_password: false }).where("id", "=", user.id).execute();
+    const reset = await trx
+      .insertInto("password_reset_tokens")
+      .values({ user_id: user.id, recipient_email: email, token_hash: hashToken(token), reset_method: "admin_email_change", expires_at: expiresAt })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    await addEmailToOutbox(
+      trx,
+      { template: "email-change-set-password", to: email, link: `${env.APP_ORIGIN}/reset-password?token=${token}` },
+      { userId: user.id, deduplicationKey: `email-change-set-password:${reset.id}` },
+    );
+    if (!oldEmail.endsWith(".invalid")) {
+      await addEmailToOutbox(
+        trx,
+        { template: "account-email-changed", to: oldEmail, newEmail: maskEmail(email) },
+        { userId: user.id, deduplicationKey: `account-email-changed:${reset.id}` },
+      );
+    }
+  });
+  await revokeAllSessions(user.id, "admin_email_change");
+  await clearLoginLimits({ ...user, email });
+  await audit(db, {
+    action: "user.email_changed_by_admin",
+    userId: adminId,
+    entityType: "user",
+    entityId: user.id,
+    ip: meta.ip,
+    details: { from: maskEmail(oldEmail), to: maskEmail(email), proof: input.proof },
+  });
+  return { sentTo: maskEmail(email), expiresAt: expiresAt.toISOString() };
 }

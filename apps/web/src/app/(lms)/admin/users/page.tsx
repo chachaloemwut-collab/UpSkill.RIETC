@@ -7,6 +7,7 @@ import { Badge, Card, Input, buttonClass } from "@/components/ui";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ROLE_LABEL, formatDateTh } from "@/lib/format";
 import { listUsersAdmin } from "@/server/admin/users.service";
+import { NationalIdLookup } from "@/components/admin/NationalIdLookup";
 import { requireAdminPage } from "@/server/programs/admin-page";
 
 export const metadata: Metadata = { title: "จัดการสมาชิก", robots: { index: false } };
@@ -47,6 +48,7 @@ async function MemberDirectory({ searchParams }: { searchParams: Promise<{ q?: s
 
       <Link href="/admin/recovery" className={buttonClass("outline", "md")}>จัดการเรื่องขอกู้บัญชี</Link>
       <Card className="mb-4 p-4">
+        <div className="mb-3"><NationalIdLookup /></div>
         <form action="/admin/users" method="get" className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-56 flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

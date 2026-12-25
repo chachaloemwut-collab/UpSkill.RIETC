@@ -3,12 +3,31 @@
 import { maskEmail } from "@/lib/mask-email";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Check, Copy, KeyRound, Link2, LockOpen, Mail, RefreshCw } from "lucide-react";
+import { AtSign, Check, Copy, KeyRound, Link2, LockOpen, Mail, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
 import { Alert, Button, Dialog, Field, Input, useToast } from "@/components/ui";
 import { useConfirm } from "@/components/common/ConfirmProvider";
 
 type Result = { title: string; secret: string; lines: string[] } | null;
+
+/** Same values as PROOF_METHODS in server/admin/password.service.ts (recorded in the audit log, never a photo) */
+const PROOF_OPTIONS = [
+  ["in_person_id_card", "พบตัวและดูบัตรประชาชนตัวจริง"],
+  ["video_call_id_card", "วิดีโอคอลเห็นหน้าพร้อมบัตรประชาชน"],
+  ["callback_profile_phone", "โทรกลับเบอร์ที่อยู่ในข้อมูลผู้เรียนของบัญชี"],
+  ["callback_guardian_phone", "โทรกลับเบอร์ผู้ปกครองที่อยู่ในข้อมูลผู้เรียน"],
+] as const;
+
+function ProofSelect({ required }: { required: boolean }) {
+  return (
+    <Field label="ตรวจตัวตนเจ้าของบัญชีอย่างไร" hint="ติดต่อผ่านเบอร์ที่มีอยู่ในบัญชีหรือพบตัวเท่านั้น ห้ามใช้เบอร์ที่ผู้ขอเพิ่งให้มา และห้ามรับรูปบัตรทางแชท">
+      <select name="proof" required={required} defaultValue="" className="block h-11 w-full rounded-md border bg-background px-3 text-sm">
+        <option value="" disabled>เลือกวิธีตรวจตัวตน</option>
+        {PROOF_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select>
+    </Field>
+  );
+}
 
 /**
  * Admin password tools for one member (see server/admin/password.service.ts):
@@ -21,6 +40,9 @@ export function PasswordAdminPanel({ userId, email, emailVerified, mustChange }:
   const confirm = useConfirm();
   const [busy, setBusy] = useState<string | null>(null);
   const [tempOpen, setTempOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [tempError, setTempError] = useState<string | null>(null);
   const [result, setResult] = useState<Result>(null);
   const [copied, setCopied] = useState(false);
@@ -46,9 +68,10 @@ export function PasswordAdminPanel({ userId, email, emailVerified, mustChange }:
     }
   }
 
-  async function createLink() {
-    const r = await call<{ link: string; expiresAt: string }>("link", "reset-link");
+  async function createLink(proof?: string) {
+    const r = await call<{ link: string; expiresAt: string }>("link", "reset-link", proof ? { proof } : {});
     if (r.ok) {
+      setLinkOpen(false);
       setResult({
         title: "ลิงก์ตั้งรหัสผ่าน (ใช้ได้ครั้งเดียว)",
         secret: r.data.link,
@@ -63,8 +86,9 @@ export function PasswordAdminPanel({ userId, email, emailVerified, mustChange }:
     const f = new FormData(e.currentTarget);
     setTempError(null);
     setBusy("temp");
+    const proof = String(f.get("proof") ?? "");
     const r = await api<{ password: string; loginId: string }>(`/api/admin/users/${userId}/temporary-password`, {
-      body: { password: String(f.get("password") ?? "") },
+      body: { password: String(f.get("password") ?? ""), ...(proof ? { proof } : {}) },
     });
     setBusy(null);
     if (!r.ok) return setTempError(r.message);
@@ -74,6 +98,21 @@ export function PasswordAdminPanel({ userId, email, emailVerified, mustChange }:
       secret: r.data.password,
       lines: [`ชื่อเข้าสู่ระบบ: ${r.data.loginId}`, "ผู้ใช้ต้องตั้งรหัสผ่านใหม่ของตนเองทันทีที่เข้าสู่ระบบด้วยรหัสนี้ รหัสนี้จะไม่แสดงอีก"],
     });
+    router.refresh();
+  }
+
+  async function changeEmail(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const next = String(f.get("email") ?? "").trim();
+    setEmailError(null);
+    if (!(await confirm({ title: `เปลี่ยนอีเมลของบัญชีเป็น ${next}?`, description: "ผู้ใช้จะถูกออกจากระบบทุกอุปกรณ์ ลิงก์เดิมทั้งหมดใช้ไม่ได้ ระบบส่งลิงก์ยืนยันอีเมลและตั้งรหัสผ่านไปที่อีเมลใหม่ และแจ้งไปที่อีเมลเดิม", destructive: true }))) return;
+    setBusy("email-change");
+    const r = await api<{ sentTo: string; expiresAt: string }>(`/api/admin/users/${userId}/email`, { body: { email: next, proof: String(f.get("proof") ?? "") } });
+    setBusy(null);
+    if (!r.ok) return setEmailError(r.message);
+    setEmailOpen(false);
+    toast({ title: "เปลี่ยนอีเมลแล้ว", description: `ส่งลิงก์ไปที่ ${r.data.sentTo} ใช้ได้ถึง ${new Date(r.data.expiresAt).toLocaleString("th-TH")} แจ้งผู้ใช้ให้เปิดอีเมลใหม่`, variant: "success" });
     router.refresh();
   }
 
@@ -98,10 +137,13 @@ export function PasswordAdminPanel({ userId, email, emailVerified, mustChange }:
           <Button size="sm" variant="outline" loading={busy === "email-logout"} disabled={!hasEmail || !!busy} onClick={() => void sendEmail(true)}>ส่งและออกจากระบบทุกอุปกรณ์</Button>
         </Action>
         <Action icon={<Link2 className="h-4 w-4" />} title="สร้างลิงก์ให้ส่งเอง" text="เมื่ออีเมลไปไม่ถึง: คัดลอกลิงก์ส่งทางช่องทางอื่น (24 ชั่วโมง ใช้ครั้งเดียว)">
-          <Button size="sm" variant="outline" loading={busy === "link"} disabled={!!busy} onClick={() => void createLink()}>สร้างลิงก์</Button>
+          <Button size="sm" variant="outline" loading={busy === "link"} disabled={!!busy} onClick={() => (emailVerified ? void createLink() : setLinkOpen(true))}>สร้างลิงก์</Button>
         </Action>
         <Action icon={<KeyRound className="h-4 w-4" />} title="ตั้งรหัสผ่านชั่วคราว" text="แจ้งรหัสให้ผู้ใช้โดยตรง ผู้ใช้ต้องเปลี่ยนเป็นรหัสของตนเองเมื่อเข้าสู่ระบบ">
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => { setTempError(null); setTempOpen(true); }}>ตั้งรหัสชั่วคราว</Button>
+        </Action>
+        <Action icon={<AtSign className="h-4 w-4" />} title="เปลี่ยนอีเมลให้" text="เมื่อผู้ใช้เข้าอีเมลเดิมไม่ได้แล้ว: ตรวจตัวตนก่อน แล้วระบบส่งลิงก์ยืนยันและตั้งรหัสผ่านไปที่อีเมลใหม่">
+          <Button size="sm" variant="outline" disabled={!!busy} onClick={() => { setEmailError(null); setEmailOpen(true); }}>เปลี่ยนอีเมล</Button>
         </Action>
         <Action icon={<LockOpen className="h-4 w-4" />} title="ปลดล็อกการเข้าสู่ระบบ" text="เมื่อผู้ใช้ลองรหัสผิดหลายครั้งจนถูกพักการเข้าสู่ระบบชั่วคราว">
           <Button size="sm" variant="outline" loading={busy === "unlock"} disabled={!!busy} onClick={() => void unlock()}>ปลดล็อก</Button>
@@ -114,10 +156,35 @@ export function PasswordAdminPanel({ userId, email, emailVerified, mustChange }:
           <Field label="รหัสผ่านชั่วคราว" hint="เว้นว่างเพื่อให้ระบบสุ่มรหัสที่อ่านออกเสียงง่าย (อย่างน้อย 12 ตัวอักษร)">
             <Input name="password" type="text" autoComplete="off" spellCheck={false} maxLength={256} className="font-mono" />
           </Field>
-          {!emailVerified && <p>หากผู้เรียนเข้าอีเมลไม่ได้ ให้ตรวจตัวตนผ่านเรื่องขอกู้บัญชีกับงานทะเบียน</p>}
+          {!emailVerified && <ProofSelect required />}
+          {!emailVerified && <p className="text-sm text-muted-foreground">บัญชีนี้ยังไม่มีอีเมลที่ยืนยันแล้ว หลังตั้งรหัสใหม่ ผู้ใช้จะต้องผูกอีเมลก่อนใช้งาน</p>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setTempOpen(false)}>ยกเลิก</Button>
             <Button type="submit" loading={busy === "temp"}><RefreshCw className="h-4 w-4" /> ตั้งรหัสชั่วคราว</Button>
+          </div>
+        </form>
+      </Dialog>
+
+      <Dialog open={linkOpen} onOpenChange={setLinkOpen} title="สร้างลิงก์ให้ส่งเอง" description="บัญชีนี้ยังไม่มีอีเมลที่ยืนยันแล้ว กรุณาตรวจตัวตนเจ้าของบัญชีก่อนสร้างลิงก์">
+        <form onSubmit={(e) => { e.preventDefault(); void createLink(String(new FormData(e.currentTarget).get("proof") ?? "")); }} className="grid gap-4">
+          <ProofSelect required />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setLinkOpen(false)}>ยกเลิก</Button>
+            <Button type="submit" loading={busy === "link"}><Link2 className="h-4 w-4" /> สร้างลิงก์</Button>
+          </div>
+        </form>
+      </Dialog>
+
+      <Dialog open={emailOpen} onOpenChange={setEmailOpen} title="เปลี่ยนอีเมลของบัญชี" description={`อีเมลปัจจุบัน ${maskEmail(email)} · ใช้เมื่อเจ้าของบัญชีเข้าอีเมลเดิมไม่ได้แล้วเท่านั้น`}>
+        <form onSubmit={changeEmail} className="grid gap-4">
+          {emailError && <Alert variant="destructive" title={emailError} />}
+          <ProofSelect required />
+          <Field label="อีเมลใหม่" hint="รับจากเจ้าของบัญชีโดยตรงระหว่างพบตัวหรือโทรกลับ ผู้ดูแลไม่ได้ยืนยันอีเมลแทน เจ้าของต้องกดลิงก์ในอีเมลใหม่เอง">
+            <Input name="email" type="email" required maxLength={254} autoComplete="off" spellCheck={false} />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setEmailOpen(false)}>ยกเลิก</Button>
+            <Button type="submit" loading={busy === "email-change"}><AtSign className="h-4 w-4" /> เปลี่ยนอีเมลและส่งลิงก์</Button>
           </div>
         </form>
       </Dialog>
