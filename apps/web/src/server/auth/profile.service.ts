@@ -47,6 +47,12 @@ export async function nationalIdInUse(nationalId: string): Promise<boolean> {
   return !!row;
 }
 
+/** The account that holds this (already normalized) national ID, for account recovery and admin search. */
+export async function userIdByNationalId(nationalId: string): Promise<string | null> {
+  const row = await ctx().db.selectFrom("user_profiles").select("user_id").where("national_id_hmac", "=", digestOf(nationalId)).executeTakeFirst();
+  return row?.user_id ?? null;
+}
+
 const editable = (p: Profile, now: Date) => ({
   phone: p.phone,
   birth_date: p.birthDate,

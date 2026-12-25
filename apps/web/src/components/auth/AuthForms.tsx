@@ -129,11 +129,12 @@ export function LoginForm({ googleEnabled, initialError, notice, initialIdentifi
     const r = await api<{ redirectTo: string }>("/api/auth/login", { body: { email: f.get("email"), password: f.get("password") } });
     if (r.ok) {
       const mustChange = r.data.redirectTo.startsWith("/reset-password");
+      const mustBind = r.data.redirectTo.startsWith("/bind-email");
       await runScene(
         {
           icon: <BrandSignal state="login-success" full />,
-          title: mustChange ? "กรุณาตั้งรหัสผ่านใหม่" : "เข้าสู่ระบบสำเร็จ",
-          subtitle: mustChange ? "คุณใช้รหัสผ่านชั่วคราว ต้องตั้งรหัสของตนเองก่อนใช้งาน" : r.data.redirectTo === "/admin" ? "กำลังพาไปยังระบบจัดการ" : "กำลังพาไปยังแดชบอร์ด",
+          title: mustChange ? "กรุณาตั้งรหัสผ่านใหม่" : mustBind ? "กรุณาผูกอีเมลก่อนใช้งาน" : "เข้าสู่ระบบสำเร็จ",
+          subtitle: mustChange ? "คุณใช้รหัสผ่านชั่วคราว ต้องตั้งรหัสของตนเองก่อนใช้งาน" : mustBind ? "บัญชีนี้ยังไม่มีอีเมลที่ยืนยันแล้ว" : r.data.redirectTo === "/admin" ? "กำลังพาไปยังระบบจัดการ" : "กำลังพาไปยังแดชบอร์ด",
         },
         1100,
       );
@@ -546,10 +547,13 @@ export function ForgotPasswordForm({ googleEnabled, emailAvailable, initialIdent
     return () => clearTimeout(t);
   }, [wait]);
 
+  const [nationalId, setNationalId] = useState("");
+
   async function send(identifier: string) {
     s.setBusy(true);
     s.setError(null);
-    const r = await api<{ message: string }>("/api/auth/forgot-password", { body: { email: identifier.trim().toLowerCase() } });
+    const nid = nationalId.replace(/\D/g, "");
+    const r = await api<{ message: string }>("/api/auth/forgot-password", { body: { email: identifier.trim().toLowerCase(), ...(nid ? { national_id: nid } : {}) } });
     s.setBusy(false);
     if (r.ok) {
       setSentTo(identifier.trim());
@@ -620,6 +624,17 @@ export function ForgotPasswordForm({ googleEnabled, emailAvailable, initialIdent
             required
             autoFocus={!initialIdentifier}
             defaultValue={initialIdentifier}
+            className="h-11"
+          />
+        </Field>
+        <Field label="เลขประจำตัวประชาชน (ไม่บังคับ)" hint="ถ้ากรอก ระบบจะหาบัญชีจากเลขบัตร และส่งลิงก์เฉพาะเมื่ออีเมลด้านบนเป็นอีเมลที่ลงทะเบียนไว้กับบัญชีนั้น">
+          <Input
+            name="national_id"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={17}
+            value={nationalId}
+            onChange={(e) => setNationalId(e.target.value)}
             className="h-11"
           />
         </Field>
