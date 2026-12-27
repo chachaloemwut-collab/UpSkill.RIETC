@@ -11,6 +11,7 @@ import { validateProfile, type ProfileErrors } from "@upskill/core/profile";
 import { ElectronicSignatureNotice, PROFILE_PART_FIELDS, PdpaNotice, ProfileFields, readProfile, type ProfilePart } from "@/components/account/ProfileFields";
 import { ApplicationSheet, type ApplicationSheetData } from "@/components/account/ApplicationSheet";
 import { errorMessage } from "@/lib/errors";
+import { EmailUnavailableNotice, REGISTRAR_PHONE } from "./EmailUnavailableNotice";
 import { Alert, Button, CheckDrawIcon, Field, Input, PasswordInput, Separator, buttonClass, useActionScene, useToast } from "@/components/ui";
 
 function useSubmit() {
@@ -105,6 +106,7 @@ export function LoginForm({ googleEnabled, initialError, notice, initialIdentifi
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState(Boolean(initialError));
   const [forgotFor, setForgotFor] = useState<string | null>(null);
+  const [emailDown, setEmailDown] = useState(false);
 
   useEffect(() => {
     if (!countdown || countdown <= 0) return;
@@ -129,11 +131,12 @@ export function LoginForm({ googleEnabled, initialError, notice, initialIdentifi
     const r = await api<{ redirectTo: string }>("/api/auth/login", { body: { email: f.get("email"), password: f.get("password") } });
     if (r.ok) {
       const mustChange = r.data.redirectTo.startsWith("/reset-password");
+      const mustBind = r.data.redirectTo.startsWith("/bind-email");
       await runScene(
         {
           icon: <BrandSignal state="login-success" full />,
-          title: mustChange ? "กรุณาตั้งรหัสผ่านใหม่" : "เข้าสู่ระบบสำเร็จ",
-          subtitle: mustChange ? "คุณใช้รหัสผ่านชั่วคราว ต้องตั้งรหัสของตนเองก่อนใช้งาน" : r.data.redirectTo === "/admin" ? "กำลังพาไปยังระบบจัดการ" : "กำลังพาไปยังแดชบอร์ด",
+          title: mustChange ? "กรุณาตั้งรหัสผ่านใหม่" : mustBind ? "กรุณาผูกอีเมลก่อนใช้งาน" : "เข้าสู่ระบบสำเร็จ",
+          subtitle: mustChange ? "คุณใช้รหัสผ่านชั่วคราว ต้องตั้งรหัสของตนเองก่อนใช้งาน" : mustBind ? "บัญชีนี้ยังไม่มีอีเมลที่ยืนยันแล้ว" : r.data.redirectTo === "/admin" ? "กำลังพาไปยังระบบจัดการ" : "กำลังพาไปยังแดชบอร์ด",
         },
         1100,
       );
@@ -191,6 +194,7 @@ export function LoginForm({ googleEnabled, initialError, notice, initialIdentifi
             </Link>
           </div>
         )}
+        {emailDown && <EmailUnavailableNotice />}
         {unverifiedEmail && (
           <Button
             variant="outline"
@@ -198,7 +202,11 @@ export function LoginForm({ googleEnabled, initialError, notice, initialIdentifi
             onClick={async () => {
               const response = await api("/api/auth/resend-verification", { body: { email: unverifiedEmail, next: returnTo ?? undefined } });
               setError(null);
-              if (!response.ok) { setError(response.message); return; }
+              if (!response.ok) {
+                if (response.code === "EMAIL_UNAVAILABLE") setEmailDown(true);
+                else setError(response.message);
+                return;
+              }
               setUnverifiedEmail(null);
               toast({ brandState: "verify-email", title: "รับคำขอส่งลิงก์ยืนยันแล้ว", description: `ตรวจสอบกล่องอีเมล ${maskEmail(unverifiedEmail)}`, variant: "success" });
             }}
@@ -273,8 +281,10 @@ function StepIndicator({ step }: { step: number }) {
  * form, so values survive Back/Next and a single request is sent at the end; each step is checked with the same
  * rules as the server before moving on.
  */
-export function RegisterForm({ googleEnabled, returnTo }: { returnTo?: string | null; googleEnabled: boolean }) {
+export function RegisterForm({ googleEnabled, returnTo, emailSignupAvailable = true }: { returnTo?: string | null; googleEnabled: boolean; emailSignupAvailable?: boolean }) {
   const s = useSubmit();
+  // AU14: email sign-up stays closed while outbound email is down (the server refuses it too)
+  const [emailDown, setEmailDown] = useState(!emailSignupAvailable);
   const [step, setStep] = useState(0);
   const [pwd, setPwd] = useState("");
   const [accountErrors, setAccountErrors] = useState<{ email?: string; password?: string; confirm?: string }>({});
@@ -380,7 +390,10 @@ export function RegisterForm({ googleEnabled, returnTo }: { returnTo?: string | 
       });
       s.setNotice(`${r.data.message} ${maskEmail(String(f.get("email") ?? ""))}`);
     }
-    else {
+    else if (r.code === "EMAIL_UNAVAILABLE") {
+      setEmailDown(true);
+      top();
+    } else {
       s.setError(r.message);
       top();
     }
@@ -412,6 +425,19 @@ export function RegisterForm({ googleEnabled, returnTo }: { returnTo?: string | 
         <p className="text-xs text-muted-foreground">พิมพ์ใบสมัครย้อนหลังได้ทุกเมื่อที่เมนู ข้อมูลผู้เรียน → พิมพ์ใบสมัคร</p>
       </div>
       </>
+    );
+
+  if (emailDown)
+    return (
+      <div data-auth-wide className="grid gap-5">
+        {googleEnabled && (
+          <>
+            <GoogleButton returnTo={returnTo} label="สมัครด้วยบัญชี Google" />
+            <OrDivider />
+          </>
+        )}
+        <EmailUnavailableNotice purpose="signup" />
+      </div>
     );
 
   const last = step === REGISTER_STEPS.length - 1;
@@ -493,9 +519,9 @@ export function RegisterForm({ googleEnabled, returnTo }: { returnTo?: string | 
 function AccountRecoveryHelp() {
   return <section className="grid gap-2 rounded-lg border p-4">
     <h2 className="font-semibold">จำอีเมลเดิมไม่ได้หรือเข้าอีเมลไม่ได้</h2>
-    <p className="text-sm">แจ้งงานทะเบียนผ่านแบบฟอร์มได้แม้ยังเข้าสู่ระบบไม่ได้ เก็บเลขเรื่องและรหัสติดตามเพื่อดูผล เจ้าหน้าที่จะนัดตรวจตัวตนก่อนคืนสิทธิ์บัญชีเดิม</p>
+    <p className="text-sm">แจ้งงานทะเบียนผ่านแบบฟอร์มได้แม้ยังเข้าสู่ระบบไม่ได้ เก็บรหัสติดตาม 8 ตัวเพื่อดูผล เจ้าหน้าที่จะนัดตรวจตัวตนก่อนคืนสิทธิ์บัญชีเดิม</p>
     <Link href="/recovery" className="font-medium underline">แจ้งเรื่องหรือติดตามการกู้บัญชี</Link>
-    <a className="text-sm underline" href="tel:038685383">โทรหาวิทยาลัย 038-685383</a>
+    <a className="text-sm underline" href={REGISTRAR_PHONE.href}>โทรหาวิทยาลัย {REGISTRAR_PHONE.label}</a>
   </section>;
 }
 
@@ -546,16 +572,21 @@ export function ForgotPasswordForm({ googleEnabled, emailAvailable, initialIdent
     return () => clearTimeout(t);
   }, [wait]);
 
+  const [nationalId, setNationalId] = useState("");
+  const [emailDown, setEmailDown] = useState(!emailAvailable);
+
   async function send(identifier: string) {
     s.setBusy(true);
     s.setError(null);
-    const r = await api<{ message: string }>("/api/auth/forgot-password", { body: { email: identifier.trim().toLowerCase() } });
+    const nid = nationalId.replace(/\D/g, "");
+    const r = await api<{ message: string }>("/api/auth/forgot-password", { body: { email: identifier.trim().toLowerCase(), ...(nid ? { national_id: nid } : {}) } });
     s.setBusy(false);
     if (r.ok) {
       setSentTo(identifier.trim());
       setWait(RESEND_AFTER_SEC);
       return true;
     }
+    if (r.code === "EMAIL_UNAVAILABLE") { setEmailDown(true); setSentTo(null); return false; }
     s.setError(r.code === "VALIDATION_FAILED" ? "กรอกอีเมล (เช่น name@example.com) หรือชื่อผู้ใช้ให้ถูกต้อง" : r.message);
     if (r.code === "RATE_LIMITED") setWait(r.retryAfter && r.retryAfter > 0 ? r.retryAfter : RESEND_AFTER_SEC);
     return false;
@@ -604,7 +635,8 @@ export function ForgotPasswordForm({ googleEnabled, emailAvailable, initialIdent
 
   return (
     <div className="grid gap-6">
-      {emailAvailable && <form action={fallback} onSubmit={onSubmit} className="grid gap-4">
+      {emailDown && <EmailUnavailableNotice />}
+      {!emailDown && <form action={fallback} onSubmit={onSubmit} className="grid gap-4">
         {fallbackMessage && <p role="status">{fallbackMessage}</p>}
         {s.error && <Alert variant="destructive" title={wait > 0 ? `ขอลิงก์บ่อยเกินไป กรุณารออีก ${wait} วินาที` : s.error} />}
         <Field label="อีเมลหรือชื่อผู้ใช้" hint="กรอกอีเมลหลัก อีเมลสำรองที่ยืนยันแล้ว หรือชื่อผู้ใช้ หากใช้ชื่อผู้ใช้ ระบบจะส่งไปอีเมลหลัก">
@@ -620,6 +652,17 @@ export function ForgotPasswordForm({ googleEnabled, emailAvailable, initialIdent
             required
             autoFocus={!initialIdentifier}
             defaultValue={initialIdentifier}
+            className="h-11"
+          />
+        </Field>
+        <Field label="เลขประจำตัวประชาชน (ไม่บังคับ)" hint="ถ้ากรอก ระบบจะหาบัญชีจากเลขบัตร และส่งลิงก์เฉพาะเมื่ออีเมลด้านบนเป็นอีเมลที่ลงทะเบียนไว้กับบัญชีนั้น">
+          <Input
+            name="national_id"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={17}
+            value={nationalId}
+            onChange={(e) => setNationalId(e.target.value)}
             className="h-11"
           />
         </Field>

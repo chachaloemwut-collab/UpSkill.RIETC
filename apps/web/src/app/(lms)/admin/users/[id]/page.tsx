@@ -6,6 +6,7 @@ import { Award, BellRing, ChevronRight, Clock, Fingerprint, GraduationCap, Histo
 import { Badge, Card } from "@/components/ui";
 import { PageHeader } from "@/components/common/PageHeader";
 import { UserAdminActions } from "@/components/admin/UserAdminActions";
+import { emailBindingRequired } from "@/server/auth/email-binding.service";
 import { DisconnectDevice } from "@/components/account/DisconnectDevice";
 import { PasswordAdminPanel } from "@/components/admin/PasswordAdminPanel";
 import { listPasswordResets } from "@/server/admin/password.service";
@@ -56,7 +57,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       <div className="grid gap-6">
         <Card className="p-6">
           <h2 className="mb-3 flex items-center gap-2 font-semibold"><UserRound className="h-5 w-5" /> การจัดการบัญชี</h2>
-          <UserAdminActions userId={u.id} currentRole={u.role} currentStatus={u.status} protectedUser={u.is_system_owner} emailVerified={Boolean(u.email_verified_at)} />
+          <UserAdminActions userId={u.id} currentRole={u.role} currentStatus={u.status} protectedUser={u.is_system_owner} emailVerified={Boolean(u.email_verified_at)} manualVerifyAllowed={!emailBindingRequired()} />
         </Card>
 
         {!u.is_system_owner && (

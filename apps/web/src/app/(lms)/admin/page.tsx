@@ -7,6 +7,9 @@ import { Award, BadgeCheck, Ban, BookOpen, CalendarCheck, ClipboardList, Flag, G
 import { Badge, Card, EmptyState, Table, Tabs, TabsContent, TabsList, TabsTrigger, buttonClass } from "@/components/ui";
 import { AdminCreateCourseDialog } from "@/components/admin/CourseOwnerActions";
 import { AdminInvitations } from "@/components/admin/AdminInvitations";
+import { EmailHealthBanner } from "@/components/admin/EmailHealthBanner";
+import { EmailChangeApprovalForm } from "@/components/admin/EmailChangeApprovalForm";
+import { getEmailChangeApproval } from "@/server/admin/password.service";
 import { PartnerClientsManager } from "@/components/admin/PartnerClientsManager";
 import { listPartnerClients } from "@/server/partner/partner.service";
 import { listInstructors } from "@/server/courses/instructor.service";
@@ -32,7 +35,7 @@ export default async function AdminPage() {
 }
 
 async function AdminOverview({ user }: { user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>> }) {
-  const [{ courses, flags, topFlagged, stats, emails, suppressions }, emailSettings, googleSettings, instructors, courseDefaults, automationFlags, automationBacklog, certificateDisplay, partnerClients] = await Promise.all([adminOverview(), getEmailSettingsView(), getGoogleOAuthSettingsView(), listInstructors(), getCourseDefaults(), getAutomationFlags(), getAutomationBacklog(), getCertificateDisplay(), listPartnerClients()]);
+  const [{ courses, flags, topFlagged, stats, emails, suppressions }, emailSettings, googleSettings, instructors, courseDefaults, automationFlags, automationBacklog, certificateDisplay, partnerClients, emailChangeApproval] = await Promise.all([adminOverview(), getEmailSettingsView(), getGoogleOAuthSettingsView(), listInstructors(), getCourseDefaults(), getAutomationFlags(), getAutomationBacklog(), getCertificateDisplay(), listPartnerClients(), getEmailChangeApproval()]);
 
   return (
     <>
@@ -43,6 +46,8 @@ async function AdminOverview({ user }: { user: NonNullable<Awaited<ReturnType<ty
         <Link href="/admin/programs" className={buttonClass("outline")}><GraduationCap className="h-4 w-4" /> หลักสูตรอบรม</Link>
         <Link href="/admin/announcements" className={buttonClass("outline")}><Megaphone className="h-4 w-4" /> ประกาศ</Link>
       </PageHeader>
+
+      <EmailHealthBanner />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
         <StatCard index={0} label="ผู้ใช้ทั้งหมด" value={stats.users} unit="คน" icon={<Users />} />
@@ -232,6 +237,16 @@ async function AdminOverview({ user }: { user: NonNullable<Awaited<ReturnType<ty
           <PartnerClientsManager clients={partnerClients} />
         </TabsContent>
         <TabsContent value="settings" className="mt-4 grid gap-6">
+          <Card className="max-w-2xl">
+            <div className="flex items-center gap-3 border-b px-5 py-4">
+              <UserCog className="h-5 w-5" />
+              <div>
+                <h3 className="font-semibold">อนุมัติการเปลี่ยนอีเมลสมาชิก</h3>
+                <p className="text-xs text-muted-foreground">ให้ผู้ดูแลคนที่สองอนุมัติก่อนเปลี่ยนอีเมลให้สมาชิกที่เข้าอีเมลเดิมไม่ได้</p>
+              </div>
+            </div>
+            <EmailChangeApprovalForm requireSecondAdmin={emailChangeApproval.requireSecondAdmin} canEdit={user.isSystemOwner} />
+          </Card>
           <Card className="max-w-2xl">
             <div className="flex items-center gap-3 border-b px-5 py-4">
               <Settings className="h-5 w-5" />

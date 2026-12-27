@@ -9,7 +9,7 @@ export const categories = {
 export const states: Record<string, string> = {
   open: "รับเรื่องแล้ว",
   review: "เจ้าหน้าที่กำลังตรวจสอบ",
-  waiting: "รอข้อมูลเพิ่มเติม กรุณาติดต่อทะเบียนพร้อมเลขเรื่อง",
+  waiting: "รอข้อมูลเพิ่มเติม กรุณาติดต่อทะเบียนพร้อมรหัสติดตาม",
   approval: "รอตรวจอนุมัติ",
   approved: "ตรวจอนุมัติแล้ว",
   issued: "ออกสิทธิ์กู้แล้ว",

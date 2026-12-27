@@ -73,9 +73,11 @@ describe("sign-up and login", () => {
     expect(r.json.error).toBe("WEAK_PASSWORD");
   });
 
-  it("blocks login until the email is verified", async () => {
+  it("sends an unverified account to email binding instead of opening a session", async () => {
     const r = await learner.req("/api/auth/login", { body: { email: learnerEmail, password: learnerPassword } });
-    expect(r.json.error).toBe("EMAIL_NOT_VERIFIED");
+    expect(r.status).toBe(200);
+    expect(r.json.redirectTo).toMatch(/^\/bind-email\?token=[A-Za-z0-9_-]{40,64}$/);
+    expect((await learner.req("/api/user/me")).json.id).toBeNull();
   });
 
   it("keeps course links through sign-up and discards external destinations", async () => {

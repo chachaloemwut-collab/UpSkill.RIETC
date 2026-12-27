@@ -52,6 +52,31 @@ export async function emailRequestsAvailable() {
   return (row?.enabled ?? true) && !!host && !host.endsWith(".invalid");
 }
 
+/**
+ * AU14: whether a new account may sign up with email. Closed while requests are unavailable and also while the
+ * admin's latest test send failed (an account whose verification email cannot arrive would be stuck). Saving the
+ * settings again clears the test result, so sign-up reopens once the admin fixes and re-tests (or re-saves).
+ */
+export async function emailHealth() {
+  const { db } = ctx();
+  const [available, row] = await Promise.all([
+    emailRequestsAvailable(),
+    db.selectFrom("email_provider_settings").select(["last_test_status", "last_tested_at"]).where("id", "=", 1).executeTakeFirst(),
+  ]);
+  const lastTestFailed = row?.last_test_status === "failed";
+  return { available, lastTestFailed, lastTestedAt: row?.last_tested_at ?? null, signupAvailable: available && !lastTestFailed };
+}
+
+export async function emailSignupAvailable() {
+  return (await emailHealth()).signupAvailable;
+}
+
+export async function requireEmailSignup() {
+  if (!await emailSignupAvailable()) {
+    throw new HttpError(503, "EMAIL_UNAVAILABLE", "ขณะนี้ระบบอีเมลขัดข้อง จึงปิดการสมัครด้วยอีเมลไว้ชั่วคราว");
+  }
+}
+
 export async function requireOutboundEmail() {
   if (!await emailRequestsAvailable()) {
     throw new HttpError(503, "EMAIL_UNAVAILABLE", "ขณะนี้ระบบอีเมลยังไม่พร้อมส่งลิงก์ กรุณาติดต่อผู้ดูแลระบบ");

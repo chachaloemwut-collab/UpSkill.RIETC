@@ -67,7 +67,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const row = await db
     .selectFrom("user_sessions as s")
     .innerJoin("users as u", "u.id", "s.user_id")
-    .select(["s.id as sessionId", "s.last_seen_at", "s.created_at", "u.id", "u.email", "u.username", "u.is_system_owner", "u.role", "u.scoped_management"])
+    .select(["s.id as sessionId", "s.last_seen_at", "s.created_at", "u.id", "u.email", "u.email_verified_at", "u.username", "u.is_system_owner", "u.role", "u.scoped_management"])
     .where("s.token_hash", "=", hashToken(token))
     .where("s.revoked_at", "is", null)
     .where("s.expires_at", ">", new Date())
@@ -76,6 +76,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     .where("u.deleted_at", "is", null)
     .executeTakeFirst();
   if (!row) return null;
+  // Sessions from before email binding was required (e.g. registrar recovery) stop working until an email is
+  // bound: the next login goes through /bind-email. Inline check: session.ts must not import the binding service.
+  if (process.env.EMAIL_BINDING_REQUIRED === "on" && !row.is_system_owner && !row.email_verified_at) return null;
 
   // Sliding idle expiry, at most once every 5 minutes (keeps DB writes down)
   if (Date.now() - new Date(row.last_seen_at).getTime() > TOUCH_EVERY_MS) {

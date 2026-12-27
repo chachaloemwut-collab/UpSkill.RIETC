@@ -80,6 +80,7 @@ export async function enqueueAdminAlert(
   details: string,
   deduplicationKey: string,
   appOrigin: string,
+  managePath = "/admin",
 ): Promise<void> {
   const admins = await db
     .selectFrom("users")
@@ -90,8 +91,24 @@ export async function enqueueAdminAlert(
   for (const admin of admins) {
     await addEmailToOutbox(
       db,
-      { template: "system-alert", to: admin.email, title, details, manageLink: `${appOrigin}/admin` },
+      { template: "system-alert", to: admin.email, title, details, manageLink: `${appOrigin}${managePath}` },
       { userId: admin.id, deduplicationKey: `${deduplicationKey}:${admin.id}` },
+    );
+  }
+}
+
+/**
+ * Same as enqueueAdminAlert, but only to the protected system owner account(s): for events about the admins
+ * themselves (e.g. an admin hitting the email-change limit), which the other admins should not be the only ones
+ * to hear about.
+ */
+export async function enqueueOwnerAlert(db: Database, title: string, details: string, deduplicationKey: string, appOrigin: string, managePath = "/admin"): Promise<void> {
+  const owners = await db.selectFrom("users").select(["id", "email"]).where("is_system_owner", "=", true).where("status", "=", "active").execute();
+  for (const owner of owners) {
+    await addEmailToOutbox(
+      db,
+      { template: "system-alert", to: owner.email, title, details, manageLink: `${appOrigin}${managePath}` },
+      { userId: owner.id, deduplicationKey: `${deduplicationKey}:${owner.id}` },
     );
   }
 }

@@ -5,9 +5,11 @@ export type EmailCategory = "security" | "transactional" | "course_update" | "le
 
 type EmailJobData =
   | { template: "membership-confirmed"; to: string; name: string; registeredAt: string; verifiedAt: string; applicationLink: string }
-  | { template: "verify-email"; to: string; link: string }
+  | { template: "verify-email"; to: string; link: string; code?: string }
   | { template: "reset-password"; to: string; link: string }
   | { template: "password-changed"; to: string }
+  | { template: "email-change-set-password"; to: string; link: string }
+  | { template: "account-email-changed"; to: string; newEmail: string }
   | { template: "account-status-changed"; to: string; statusLabel: string }
   | { template: "enrollment-confirmed"; to: string; courseTitle: string; courseLink: string; enrolledAt: string }
   | { template: "course-assigned"; to: string; courseTitle: string; courseLink: string; assignedBy: string; dueAt?: string; note?: string }
@@ -38,7 +40,7 @@ export type EmailJob = EmailJobData & { locale?: "th" | "en" };
 
 export type EmailTemplate = EmailJob["template"];
 
-const SECURITY = new Set<EmailTemplate>(["verify-email", "reset-password", "password-changed", "account-status-changed"]);
+const SECURITY = new Set<EmailTemplate>(["verify-email", "reset-password", "password-changed", "account-status-changed", "email-change-set-password", "account-email-changed"]);
 const COURSE_UPDATE = new Set<EmailTemplate>(["course-suspended", "course-status-changed", "cohort-cancelled", "cohort-registration-open", "announcement"]);
 const REMINDER = new Set<EmailTemplate>(["assignment-due-reminder", "weekly-summary", "cohort-starting"]);
 const SYSTEM = new Set<EmailTemplate>(["video-broken", "system-alert"]);
@@ -63,7 +65,9 @@ function renderEmailEn(job: EmailJob): { subject: string; text: string; html: st
   const result = (subject: string, text: string, link?: string, label = "Open") => ({ subject, text: `${text}${link ? `\n${link}` : ""}`, html: `<p>${esc(text)}</p>${link ? action(link, label) : ""}` });
   switch (job.template) {
     case "membership-confirmed": return result("Membership application confirmed", `Applicant: ${job.name} · Registered: ${job.registeredAt} · Email verified: ${job.verifiedAt}`, job.applicationLink, "Open application");
-    case "verify-email": return result("Verify your email", "Use this link within 24 hours to verify your email. If you did not register, no action is required.", job.link, "Verify email");
+    case "verify-email": return result("Verify your email", `Use this link within 24 hours to verify your email.${job.code ? ` Or enter code ${job.code} on the email binding page within 15 minutes.` : ""} If you did not register, no action is required.`, job.link, "Verify email");
+    case "email-change-set-password": return result("Confirm your new email and set a password", "An administrator changed your account email to this address after checking your identity. Use this link within 1 hour to confirm the address and set a new password. It works once.", job.link, "Confirm and set password");
+    case "account-email-changed": return result("Your account email was changed", `An administrator changed your account email to ${job.newEmail} and signed out every device. Contact the registrar if this was not you.`);
     case "reset-password": return result("Set a new password", "Use this link within 1 hour to set a new password. It works once; a newer link replaces older ones. If you did not request this, ignore this email: your current password remains valid.", job.link, "Set password");
     case "password-changed": return result("Your password was changed", "Your account password was changed and other devices were signed out. Contact an administrator if this was not you.");
     case "account-status-changed": return result("Account status changed", `Current account status: ${job.statusLabel}`);
@@ -106,8 +110,22 @@ function renderEmailTh(job: EmailJob): { subject: string; text: string; html: st
       const text = `ผู้สมัคร ${job.name} · สมัครเมื่อ ${job.registeredAt} · ยืนยันอีเมลเมื่อ ${job.verifiedAt}`;
       return { subject: "สำเนาการสมัครสมาชิก", text: text+"\n"+job.applicationLink, html: `<p>${esc(text)}</p>${action(job.applicationLink,"เปิดใบสมัครฉบับเต็ม")}` };
     }
-    case "verify-email":
-      return { subject: "ยืนยันอีเมลของคุณ", text: `กดลิงก์เพื่อยืนยันอีเมล (หมดอายุใน 24 ชั่วโมง):\n${job.link}\n\nหากคุณไม่ได้สมัคร ไม่ต้องดำเนินการ`, html: `<p>กดลิงก์เพื่อยืนยันอีเมล (หมดอายุใน 24 ชั่วโมง)</p>${action(job.link, "ยืนยันอีเมล")}<p>หากคุณไม่ได้สมัคร ไม่ต้องดำเนินการ</p>` };
+    case "verify-email": {
+      const code = job.code ? `หรือกรอกรหัส ${job.code} ในหน้าผูกอีเมล (รหัสใช้ได้ 15 นาที)` : "";
+      return {
+        subject: job.code ? `รหัสยืนยันอีเมล ${job.code}` : "ยืนยันอีเมลของคุณ",
+        text: `กดลิงก์เพื่อยืนยันอีเมล (หมดอายุใน 24 ชั่วโมง):\n${job.link}${code ? `\n\n${code}` : ""}\n\nหากคุณไม่ได้สมัคร ไม่ต้องดำเนินการ`,
+        html: `<p>กดลิงก์เพื่อยืนยันอีเมล (หมดอายุใน 24 ชั่วโมง)</p>${action(job.link, "ยืนยันอีเมล")}${job.code ? `<p>หรือกรอกรหัสนี้ในหน้าผูกอีเมล (ใช้ได้ 15 นาที)</p><p style="font-size:24px;font-weight:700;letter-spacing:4px">${esc(job.code)}</p>` : ""}<p>หากคุณไม่ได้สมัคร ไม่ต้องดำเนินการ</p>`,
+      };
+    }
+    case "email-change-set-password":
+      return {
+        subject: "ยืนยันอีเมลใหม่และตั้งรหัสผ่าน (ใช้ได้ 1 ชั่วโมง)",
+        text: `ผู้ดูแลระบบเปลี่ยนอีเมลของบัญชีเป็นอีเมลนี้หลังตรวจตัวตนแล้ว กดลิงก์ภายใน 1 ชั่วโมงเพื่อยืนยันอีเมลและตั้งรหัสผ่านใหม่ (ใช้ได้ครั้งเดียว):\n${job.link}\n\nหากคุณไม่ได้ติดต่อผู้ดูแลระบบ กรุณาแจ้งงานทะเบียน`,
+        html: `<p>ผู้ดูแลระบบเปลี่ยนอีเมลของบัญชีเป็นอีเมลนี้หลังตรวจตัวตนแล้ว</p>${button(job.link, "ยืนยันอีเมลและตั้งรหัสผ่าน")}<p>ลิงก์ใช้ได้ภายใน 1 ชั่วโมงและใช้ได้ครั้งเดียว</p><p>หากคุณไม่ได้ติดต่อผู้ดูแลระบบ กรุณาแจ้งงานทะเบียน</p><p style="color:#71717a;font-size:12px">ถ้าปุ่มกดไม่ได้ ให้คัดลอกลิงก์นี้ไปเปิดในเบราว์เซอร์: ${esc(job.link)}</p>`,
+      };
+    case "account-email-changed":
+      return { subject: "อีเมลของบัญชีถูกเปลี่ยนแล้ว", text: `ผู้ดูแลระบบเปลี่ยนอีเมลของบัญชีเป็น ${job.newEmail} และออกจากระบบทุกอุปกรณ์แล้ว หากไม่ใช่คุณ กรุณาติดต่องานทะเบียนทันที`, html: `<p>ผู้ดูแลระบบเปลี่ยนอีเมลของบัญชีเป็น ${esc(job.newEmail)} และออกจากระบบทุกอุปกรณ์แล้ว</p><p>หากไม่ใช่คุณ กรุณาติดต่องานทะเบียนทันที</p>` };
     case "reset-password":
       return {
         subject: "ลิงก์ตั้งรหัสผ่านใหม่ (ใช้ได้ 1 ชั่วโมง)",

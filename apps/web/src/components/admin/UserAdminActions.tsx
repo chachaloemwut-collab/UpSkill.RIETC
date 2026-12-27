@@ -14,7 +14,7 @@ const STATUS_TH: Record<string, string> = { active: "ใช้งาน", suspen
  * Admin account actions on the user detail page: role/status, verify email, revoke sessions
  * (passwords: PasswordAdminPanel). Every action confirms first and reports success or the server's reason.
  */
-export function UserAdminActions({ userId, currentRole, currentStatus, protectedUser, emailVerified }: { userId: string; currentRole: string; currentStatus: string; protectedUser: boolean; emailVerified: boolean }) {
+export function UserAdminActions({ userId, currentRole, currentStatus, protectedUser, emailVerified, manualVerifyAllowed = false }: { userId: string; currentRole: string; currentStatus: string; protectedUser: boolean; emailVerified: boolean; manualVerifyAllowed?: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
@@ -91,7 +91,8 @@ export function UserAdminActions({ userId, currentRole, currentStatus, protected
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        {!emailVerified && (
+        {/* While email binding is required the owner verifies the address; admins change the email instead */}
+        {!emailVerified && manualVerifyAllowed && (
           <Button
             variant="outline"
             size="sm"

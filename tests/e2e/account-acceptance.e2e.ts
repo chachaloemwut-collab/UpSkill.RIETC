@@ -52,7 +52,13 @@ it("persists staff changes, restricts account data and revokes all member sessio
   const detail = async () => (await admin.req(path)).json.user;
   expect((await detail()).email_verified_at).toBeNull();
   expect((await client.req("/api/auth/resend-verification", { body: { email } })).status).toBe(200);
-  expect((await admin.req(path + "/verify-email", { body: {} })).status).toBe(200);
+  if (process.env.EMAIL_BINDING_REQUIRED === "on") {
+    // Email binding on: an admin can no longer mark an address verified; the member proves it with the emailed link
+    expect((await admin.req(path + "/verify-email", { body: {} })).json.error).toBe("EMAIL_PROOF_REQUIRED");
+    await verify(email);
+  } else {
+    expect((await admin.req(path + "/verify-email", { body: {} })).status).toBe(200);
+  }
   expect((await detail()).email_verified_at).toBeTruthy();
   await client.login(email, password);
   expect((await client.req("/api/user/registrations")).json.registrations).toEqual([]);

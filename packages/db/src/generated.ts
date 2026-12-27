@@ -268,6 +268,28 @@ export interface CourseUnits {
   updated_at: Generated<Timestamp>;
 }
 
+export interface EmailBindingTokens {
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  id: Generated<string>;
+  token_hash: Buffer;
+  used_at: Timestamp | null;
+  user_id: string;
+}
+
+export interface EmailChangeRequests {
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  expires_at: Timestamp;
+  id: Generated<string>;
+  new_email: string;
+  proof_method: string;
+  requested_by: string;
+  status: Generated<string>;
+  user_id: string;
+}
+
 export interface EmailDeliveryEvents {
   event_type: string;
   id: Generated<Int8>;
@@ -338,6 +360,9 @@ export interface EmailSuppressions {
 }
 
 export interface EmailVerificationTokens {
+  code_attempts: Generated<number>;
+  code_expires_at: Timestamp | null;
+  code_hash: Buffer | null;
   created_at: Generated<Timestamp>;
   email: string;
   expires_at: Timestamp;
@@ -657,15 +682,20 @@ export interface RecoveryCases {
   category: string;
   contact: string;
   created_at: Generated<Timestamp>;
+  full_name_encrypted: string | null;
   id: Generated<string>;
   identifier: string;
   issued_until: Timestamp | null;
+  national_id_encrypted: string | null;
+  national_id_hmac: Buffer | null;
+  national_id_last4: string | null;
   proof_method: string | null;
   record_comparison: Json | null;
   related_user_id: string | null;
   reviewed_by: string | null;
   status: Generated<string>;
   target_user_id: string | null;
+  tracking_code_hash: Buffer | null;
   tracking_hash: string;
   updated_at: Generated<Timestamp>;
 }
@@ -810,6 +840,8 @@ export interface DB {
   course_assignments: CourseAssignments;
   course_units: CourseUnits;
   courses: Courses;
+  email_binding_tokens: EmailBindingTokens;
+  email_change_requests: EmailChangeRequests;
   email_delivery_events: EmailDeliveryEvents;
   email_outbox: EmailOutbox;
   email_preferences: EmailPreferences;

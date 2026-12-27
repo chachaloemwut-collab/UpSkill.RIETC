@@ -7,6 +7,7 @@ import { learnerReturn } from "@/lib/learner-return";
  * for unknown emails so response time is the same.
  */
 import "server-only";
+import { randomInt } from "node:crypto";
 import { maskEmail } from "@/lib/mask-email";
 import { beginGoogleSignup, finishGoogleSignup, pendingGoogleSignup } from "./google-signup";
 import { PDPA_NOTICE_VERSION, decideGoogleSignIn, generateToken, hashToken, normalizeName, type GoogleClaims, type ProfileInput } from "@upskill/core";
@@ -17,9 +18,15 @@ import { addEmailToOutbox } from "../email/outbox.service";
 import { HttpError } from "../http";
 import { audit } from "../audit";
 import { createSession, revokeAllSessions } from "./session";
-import { NATIONAL_ID_IN_USE, checkedProfile, insertProfile, nationalIdInUse } from "./profile.service";
+import { NATIONAL_ID_IN_USE, checkedProfile, insertProfile, nationalIdInUse, userIdByNationalId } from "./profile.service";
+import { normalizeNationalId } from "@upskill/core/profile";
+import { emailBindingRedirect } from "./email-binding.service";
 
 const VERIFY_TTL_MS = 24 * 3600_000;
+/** The 6-digit code in the verification email (for mail apps that cannot open links): short-lived, 5 tries */
+export const VERIFY_CODE_TTL_MS = 15 * 60_000;
+export const VERIFY_CODE_MAX_ATTEMPTS = 5;
+export const verificationCodeHash = (tokenId: string, code: string) => hashToken(`${tokenId}:${code}`);
 // Emailed links: 1 hour. 15 minutes was too short for school mail servers and greylisting; the token is still
 // single-use, stored only as a SHA-256, and every outstanding link dies when any one of them is used.
 export const RESET_EMAIL_TTL_MS = 60 * 60_000;
@@ -40,16 +47,58 @@ export async function addVerificationEmail(db: Database | Tx, userId: string, em
     .where("registrar_recovered_at","is not",null).where("email_verified_at","is",null).executeTakeFirst();
   if (retired) return;
   const token = generateToken();
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const row = await db
     .insertInto("email_verification_tokens")
     .values({ user_id: userId, email, token_hash: hashToken(token), expires_at: new Date(Date.now() + VERIFY_TTL_MS) })
     .returning("id")
     .executeTakeFirstOrThrow();
+  await db
+    .updateTable("email_verification_tokens")
+    .set({ code_hash: verificationCodeHash(row.id, code), code_expires_at: new Date(Date.now() + VERIFY_CODE_TTL_MS) })
+    .where("id", "=", row.id)
+    .execute();
   await addEmailToOutbox(
     db,
-    { template: "verify-email", to: email, link: `${env.APP_ORIGIN}/verify-email?token=${token}${destination ? "&next=" + encodeURIComponent(destination) : ""}` },
+    { template: "verify-email", to: email, link: `${env.APP_ORIGIN}/verify-email?token=${token}${destination ? "&next=" + encodeURIComponent(destination) : ""}`, code },
     { userId, deduplicationKey: `verify-email:${row.id}` },
   );
+}
+
+/**
+ * A primary address that was never verified is replaced by the first secondary address the owner verifies.
+ * This is how an account whose original email cannot be reached (typo, lost mailbox, registrar recovery) becomes
+ * a normal account again. The unverified old address is removed so it can no longer receive links for this account.
+ */
+async function promoteIfPrimaryUnverified(trx: Tx, userId: string, email: string, now: Date): Promise<boolean> {
+  const u = await trx.selectFrom("users").select(["email", "email_verified_at", "registrar_recovered_at"]).where("id", "=", userId).forUpdate().executeTakeFirstOrThrow();
+  if (u.email_verified_at || u.email.toLowerCase() === email.toLowerCase()) return false;
+  await trx.updateTable("user_emails").set({ is_primary: false }).where("user_id", "=", userId).where("is_primary", "=", true).execute();
+  await trx.updateTable("user_emails").set({ is_primary: true }).where("user_id", "=", userId).where("email", "=", email).execute();
+  await trx.updateTable("users").set({ email, email_verified_at: now }).where("id", "=", userId).execute();
+  // A registrar recovery retired the old address on purpose (it may be in someone else's hands): remove it even if
+  // it was verified long ago. Otherwise only an address that was never verified is removed.
+  await trx.deleteFrom("user_emails").where("user_id", "=", userId).where("email", "=", u.email)
+    .$if(!u.registrar_recovered_at, (q) => q.where("verified_at", "is", null)).execute();
+  return true;
+}
+
+/** Shared by the emailed link and the 6-digit code: marks the address verified and, if needed, makes it primary. */
+export async function completeEmailVerification(
+  trx: Tx,
+  t: { id: string; user_id: string; token_email: string; user_email: string; created_at: Date; legal_full_name_th: string | null },
+): Promise<void> {
+  const { env } = ctx();
+  const now = new Date();
+  await trx.updateTable("email_verification_tokens").set({ used_at: now }).where("id", "=", t.id).execute();
+  await trx.updateTable("user_emails").set({ verified_at: now }).where("user_id", "=", t.user_id).where("email", "=", t.token_email).execute();
+  const primaryVerified = t.token_email.toLowerCase() === t.user_email.toLowerCase()
+    ? Boolean(await trx.updateTable("users").set({ email_verified_at: now }).where("id","=",t.user_id).where("email_verified_at","is",null).returning("id").executeTakeFirst())
+    : await promoteIfPrimaryUnverified(trx, t.user_id, t.token_email, now);
+  if (primaryVerified) {
+    const date = (d: Date) => d.toLocaleString("th-TH", {timeZone:"Asia/Bangkok"});
+    await addEmailToOutbox(trx,{template:"membership-confirmed",to:t.token_email,name:t.legal_full_name_th ?? t.token_email,registeredAt:date(t.created_at),verifiedAt:date(now),applicationLink:env.APP_ORIGIN+"/me/application"},{userId:t.user_id,deduplicationKey:"membership-confirmed:"+t.user_id});
+  }
 }
 
 /**
@@ -119,7 +168,7 @@ export async function resendVerification(emailRaw: string, next?: string): Promi
 }
 
 export async function verifyEmail(token: string): Promise<void> {
-  const { db, env } = ctx();
+  const { db } = ctx();
   await db.transaction().execute(async (trx) => {
     const t = await trx
       .selectFrom("email_verification_tokens as t")
@@ -132,16 +181,7 @@ export async function verifyEmail(token: string): Promise<void> {
       .executeTakeFirst();
     // The link verifies the token and marks the corresponding email as verified
     if (!t || (t.registrar_recovered_at && !t.email_verified_at && t.token_email.toLowerCase() === t.user_email.toLowerCase())) throw new HttpError(400, "INVALID_OR_EXPIRED_TOKEN");
-    await trx.updateTable("email_verification_tokens").set({ used_at: new Date() }).where("id", "=", t.id).execute();
-    await trx.updateTable("user_emails").set({ verified_at: new Date() }).where("user_id", "=", t.user_id).where("email", "=", t.token_email).execute();
-    if (t.token_email.toLowerCase() === t.user_email.toLowerCase()) {
-      const now = new Date();
-      const verified = await trx.updateTable("users").set({ email_verified_at: now }).where("id","=",t.user_id).where("email_verified_at","is",null).returning("id").executeTakeFirst();
-      if (verified) {
-        const date = (d: Date) => d.toLocaleString("th-TH", {timeZone:"Asia/Bangkok"});
-        await addEmailToOutbox(trx,{template:"membership-confirmed",to:t.user_email,name:t.legal_full_name_th ?? t.user_email,registeredAt:date(t.created_at),verifiedAt:date(now),applicationLink:env.APP_ORIGIN+"/me/application"},{userId:t.user_id,deduplicationKey:"membership-confirmed:"+t.user_id});
-      }
-    }
+    await completeEmailVerification(trx, t);
   });
 }
 
@@ -250,13 +290,9 @@ export async function login(input: { email: string; password: string }, meta: Me
   }
   // Only reveal these after the password was proven correct
   if (user.status !== "active") throw new HttpError(403, "ACCOUNT_DISABLED");
-  // The protected owner account is username-only and never depends on an email workflow.
-  if (!user.is_system_owner && !user.email_verified_at) {
-    const identity = await db.selectFrom("users").select("registrar_recovered_at").where("id","=",user.id).executeTakeFirst();
-    if (!identity?.registrar_recovered_at) throw new HttpError(403, "EMAIL_NOT_VERIFIED", `กรุณายืนยันอีเมล ${maskEmail(user.email)} ก่อนเข้าสู่ระบบ`);
-  }
 
-  // Admin-issued temporary password: no session until the user has chosen their own password
+  // Admin-issued temporary password first: no session until the user has chosen their own password.
+  // (Before the email check, so a temporary password also works for an account whose email is not verified yet.)
   const mustChange = user.is_system_owner
     ? false
     : (await db.selectFrom("users").select("must_change_password").where("id", "=", user.id).executeTakeFirst())?.must_change_password === true;
@@ -268,6 +304,16 @@ export async function login(input: { email: string; password: string }, meta: Me
       .execute();
     await audit(db, { action: "auth.password_change_required", userId: user.id, ip: meta.ip, userAgent: meta.userAgent });
     return { redirectTo: `/reset-password?token=${token}&required=1` };
+  }
+
+  // No verified email yet: the password is proven, but the account is usable only after an email is bound.
+  // The protected owner account is username-only and never depends on an email workflow.
+  if (!user.is_system_owner && !user.email_verified_at) {
+    const binding = await emailBindingRedirect(user.id, meta);
+    if (binding) return { redirectTo: binding };
+    // Email binding switched off (EMAIL_BINDING_REQUIRED not "on"): the previous rule
+    const identity = await db.selectFrom("users").select("registrar_recovered_at").where("id","=",user.id).executeTakeFirst();
+    if (!identity?.registrar_recovered_at) throw new HttpError(403, "EMAIL_NOT_VERIFIED", `กรุณายืนยันอีเมล ${maskEmail(user.email)} ก่อนเข้าสู่ระบบ`);
   }
 
   await createSession(user.id, meta);
@@ -285,9 +331,10 @@ export async function login(input: { email: string; password: string }, meta: Me
  * Accepts an email or a username. The link always goes to an address on the account (the matched verified
  * address, or the primary one for a username). The protected owner account never resets by email.
  */
-export async function forgotPassword(identifierRaw: string): Promise<void> {
+export async function forgotPassword(identifierRaw: string, nationalIdRaw?: string): Promise<void> {
   const { db } = ctx();
   const identifier = identifierRaw.trim().toLowerCase();
+  if (nationalIdRaw !== undefined) return forgotPasswordByNationalId(identifier, nationalIdRaw);
   let user: { id: string; status: string; email: string; is_system_owner: boolean } | undefined;
   let email: string;
   if (identifier.includes("@")) {
@@ -305,6 +352,26 @@ export async function forgotPassword(identifierRaw: string): Promise<void> {
     email = user?.email ?? "";
   }
   if (!user || user.status !== "active" || user.is_system_owner || !email || email.endsWith(".invalid")) return;
+  await issueEmailResetLink({ id: user.id, email });
+}
+
+/**
+ * National ID + registered email. The ID only finds the account; the link still goes to that email and only
+ * when the email belongs to the account (primary, or a verified secondary). Same silent answer when nothing
+ * matches, so the pair never reveals whether an ID is registered. The ID alone never resets anything.
+ */
+async function forgotPasswordByNationalId(email: string, nationalIdRaw: string): Promise<void> {
+  const nationalId = normalizeNationalId(nationalIdRaw);
+  if (!nationalId) throw new HttpError(400, "INVALID_NATIONAL_ID");
+  if (!email.includes("@")) throw new HttpError(400, "EMAIL_REQUIRED_WITH_NATIONAL_ID");
+  const userId = await userIdByNationalId(nationalId);
+  if (!userId) return;
+  const { db } = ctx();
+  const user = await db.selectFrom("users").select(["id", "email", "status", "is_system_owner"]).where("id", "=", userId).executeTakeFirst();
+  if (!user || user.status !== "active" || user.is_system_owner || email.endsWith(".invalid")) return;
+  const owned = user.email.toLowerCase() === email
+    || Boolean(await db.selectFrom("user_emails").select("id").where("user_id", "=", userId).where("email", "=", email).where("verified_at", "is not", null).executeTakeFirst());
+  if (!owned) return;
   await issueEmailResetLink({ id: user.id, email });
 }
 
@@ -393,8 +460,12 @@ export async function resetPassword(input: { token: string; newPassword: string 
       if (!record) throw new HttpError(400,"INVALID_OR_EXPIRED_TOKEN");
       await trx.insertInto("recovery_case_events").values({case_id:record.id,actor_id:t.user_id,status:"recovered",note:""}).execute();
     }
-    const provesPrimary = t.reset_method === "email_link" && t.recipient_email?.toLowerCase() === t.email.toLowerCase();
-    if (provesPrimary && t.registrar_recovered_at && !t.email_verified_at) throw new HttpError(400, "INVALID_OR_EXPIRED_TOKEN");
+    // admin_email_change: the link an admin sent to the new address after checking the owner's identity.
+    // It is valid only while that address is still the account's primary one, and using it proves the address.
+    const adminEmailChange = t.reset_method === "admin_email_change";
+    if (adminEmailChange && t.recipient_email?.toLowerCase() !== t.email.toLowerCase()) throw new HttpError(400, "INVALID_OR_EXPIRED_TOKEN");
+    const provesPrimary = (t.reset_method === "email_link" || adminEmailChange) && t.recipient_email?.toLowerCase() === t.email.toLowerCase();
+    if (provesPrimary && !adminEmailChange && t.registrar_recovered_at && !t.email_verified_at) throw new HttpError(400, "INVALID_OR_EXPIRED_TOKEN");
     if (t.reset_method === "email_link" && !provesPrimary) {
       const alias = t.recipient_email && await trx.selectFrom("user_emails").select("id")
         .where("user_id", "=", t.user_id).where("email", "=", t.recipient_email)
@@ -523,8 +594,12 @@ export async function applyGoogleSignIn(
       return { redirectTo: "/register/google" };
   }
 
-  await createSession(userId, meta);
-  await audit(db, { action: "auth.login", userId, ip: meta.ip, userAgent: meta.userAgent, details: { method: "google", decision: decision.action } });
+  // A linked account whose primary email was never verified (e.g. after registrar recovery) binds an email first
+  const binding = await emailBindingRedirect(userId, meta);
+  if (!binding) {
+    await createSession(userId, meta);
+    await audit(db, { action: "auth.login", userId, ip: meta.ip, userAgent: meta.userAgent, details: { method: "google", decision: decision.action } });
+  }
 
   // Reset via Google (spec 5.1 #2, method 1): only for an account that was already linked to this Google sub
   if (mode === "reset" && (decision.action === "LOGIN" || decision.action === "LINK_AND_LOGIN")) {
@@ -535,7 +610,7 @@ export async function applyGoogleSignIn(
       .execute();
     return { redirectTo: `/reset-password?token=${token}` };
   }
-  return { redirectTo: "/" };
+  return { redirectTo: binding ?? "/" };
 }
 
 /** A successful OAuth callback alone never creates a member. Unique constraints serialize concurrent submissions. */
