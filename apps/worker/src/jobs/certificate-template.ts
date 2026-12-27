@@ -56,6 +56,7 @@ export interface CertificateAssets {
   backgroundDataUrl: string;
   /** Issuing college's emblem as a data: URL ("" falls back to a drawn medallion) */
   emblemDataUrl?: string;
+  brandDataUrl?: string;
   /**
    * The signer's signature image as a data: URL. The signer block (signature, name, title) is printed only
    * when this is present: no signature, no name (the course must also have its admin switch on at issue time).
@@ -182,7 +183,7 @@ function emblem(p: CertificatePalette) {
 export function buildCertificateHtml(c: CertificateView, a: CertificateAssets): string {
   const p = certificatePattern(c.template);
   const isTest = c.documentType === "development_test";
-  const left = c.textAlign === "left";
+  const left = c.documentType === "development_test" && c.textAlign === "left";
   const showSigner = !!a.signatureDataUrl && !!c.signerName.trim();
   const issuer = c.display.issuer_name.trim();
   // Fixed วุฒิบัตร wording for every document (old snapshots may say ใบรับรอง/ประกาศนียบัตร or a custom achievement line)
@@ -209,6 +210,9 @@ export function buildCertificateHtml(c: CertificateView, a: CertificateAssets): 
     .test-badge { position: absolute; top: 19mm; right: 22mm; border: 2px dashed #b91c1c; background: rgba(254,242,242,.95); color: #b91c1c; padding: 4px 14px; font-weight: 700; font-size: 11pt; border-radius: 4px; text-align: center; line-height: 1.25; z-index: 10; }
     .test-badge span { font-size: 7.5pt; font-weight: 400; }
 
+    .brand { position: absolute; left: 22mm; top: 20mm; display: flex; align-items: center; gap: 2mm; font: 600 7pt Prompt, sans-serif; color: ${p.frame} }
+    .brand img { width: 9mm; height: 9mm }
+    .security-mark { position: absolute; left: 18mm; right: 18mm; top: 49%; transform: rotate(-18deg); text-align: center; font: 600 10pt Prompt, sans-serif; letter-spacing: .18em; opacity: .085; white-space: nowrap }
     .content { position: absolute; left: 30mm; right: 30mm; top: 17mm; bottom: 57mm; display: flex; flex-direction: column; justify-content: center; align-items: ${left ? "flex-start" : "center"}; text-align: ${left ? "left" : "center"}; }
     .emblem { width: 23mm; height: 23mm; display: block; object-fit: contain; }
     .issuer { margin-top: 2mm; font-family: "Prompt", sans-serif; font-weight: 600; font-size: 14pt; line-height: 1.25; color: ${p.ink}; }
@@ -245,6 +249,8 @@ export function buildCertificateHtml(c: CertificateView, a: CertificateAssets): 
   </style></head><body><div class="page">
     ${a.backgroundDataUrl ? `<div class="bgimg" style="background-image: url('${a.backgroundDataUrl}')"></div>` : ""}
     ${frame(p)}
+    ${isTest ? "" : `    <div class="security-mark">${esc(BRAND)} · ${esc(c.code)} · ${esc(c.visualDigest)}</div>
+    <div class="brand">${a.brandDataUrl ? `<img src="${a.brandDataUrl}" alt="">` : ""}${esc(BRAND)}</div>`}
     ${isTest ? `<div class="watermark">TEST / DEVELOPMENT · สำหรับทดสอบระบบเท่านั้น · มิใช่การสำเร็จการศึกษาจริง</div>` : ""}
     ${isTest ? `<div class="test-badge">TEST / DEVELOPMENT<br><span>สำหรับทดสอบระบบเท่านั้น · มิใช่การสำเร็จการศึกษาจริง</span></div>` : ""}
     <div class="content">

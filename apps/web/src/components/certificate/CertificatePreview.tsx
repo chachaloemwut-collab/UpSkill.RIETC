@@ -32,6 +32,7 @@ export interface CertificatePreviewRecord {
 export function CertificatePreview({
   template,
   align,
+  backgroundUrl,
   documentType,
   approvedAchievement,
   courseTitle,
@@ -43,7 +44,8 @@ export function CertificatePreview({
   className,
 }: {
   template: string;
-  align: string;
+  align?: string;
+  backgroundUrl?: string | null;
   documentType: string;
   /** Kept for callers; the printed title/sentence are the fixed วุฒิบัตร wording (CERTIFICATE_TITLE) */
   documentName?: string;
@@ -59,7 +61,7 @@ export function CertificatePreview({
   className?: string;
 }) {
   const p = certificatePattern(template);
-  const left = align === "left";
+  const left = documentType === "development_test" && align === "left";
   const isTest = documentType === "development_test";
   const issuer = display.issuer_name.trim();
   const showSigner = !!signatureUrl && !!signerName?.trim();
@@ -82,6 +84,17 @@ export function CertificatePreview({
         className="relative aspect-[297/210] w-full overflow-hidden rounded-md shadow-lg ring-1 ring-black/5 print:rounded-none print:shadow-none print:ring-0"
         style={{ background: p.bg, color: p.ink, fontFamily: "var(--font-sarabun), sans-serif", printColorAdjust: "exact" }}
       >
+        {!isTest && <>
+        {backgroundUrl?.startsWith("https://") && (
+          // eslint-disable-next-line @next/next/no-img-element -- optional course artwork
+          <img src={backgroundUrl} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover opacity-[.16]" />
+        )}
+        <div aria-hidden className="absolute inset-x-0 top-1/2 -rotate-[18deg] text-center opacity-[.085]" style={{ fontSize: "1.75cqw", letterSpacing: ".18em" }}>{BRAND} · {r.code}</div>
+        <div className="absolute flex items-center font-semibold" style={{ left: "7.4cqw", top: "6.7cqw", fontSize: "0.85cqw", gap: ".65cqw", color: p.frame }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- print brand mark */}
+          <img src="/favicon.svg" alt="" style={{ width: "3cqw", height: "3cqw" }} />{BRAND}
+        </div>
+        </>}
         {/* Frame: outer rule, ornament band, inner gold rule */}
         <div className="absolute" style={{ inset: "2.4cqw", border: `0.38cqw solid ${p.frame}` }} />
         <div className="absolute" style={{ inset: "3.5cqw", backgroundImage: band, padding: "1.2cqw", mask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)", maskComposite: "exclude" }} />
