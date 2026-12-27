@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { MailCheck } from "lucide-react";
 import { api } from "@/lib/api";
 import { Alert, Button, Field, Input, buttonClass } from "@/components/ui";
+import { EmailUnavailableNotice } from "./EmailUnavailableNotice";
 
 /**
  * Shown after a correct password when the account has no verified email (see server/auth/email-binding.service.ts).
@@ -17,6 +18,7 @@ export function BindEmailForm({ token, email, canResend, pending }: { token: str
   const [expired, setExpired] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(pending);
   const [changing, setChanging] = useState(!canResend);
+  const [emailDown, setEmailDown] = useState(false);
 
   async function call<T>(key: string, body: Record<string, string>) {
     setBusy(key);
@@ -25,7 +27,8 @@ export function BindEmailForm({ token, email, canResend, pending }: { token: str
     setBusy(null);
     if (!r.ok) {
       if (r.code === "INVALID_OR_EXPIRED_TOKEN") setExpired(true);
-      setError(r.message);
+      if (r.code === "EMAIL_UNAVAILABLE") setEmailDown(true);
+      else setError(r.message);
     }
     return r;
   }
@@ -61,6 +64,7 @@ export function BindEmailForm({ token, email, canResend, pending }: { token: str
   return (
     <div className="grid gap-6">
       {error && <Alert variant="destructive" title={error} />}
+      {emailDown && <EmailUnavailableNotice purpose="code" />}
       <section className="grid gap-3 rounded-lg border p-4">
         <p className="text-sm">
           อีเมลของบัญชีตอนนี้คือ <span className="font-medium">{email}</span>
