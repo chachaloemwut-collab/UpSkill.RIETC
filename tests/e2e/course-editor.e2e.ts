@@ -9,6 +9,10 @@ it("links readiness to the editor and saves the two setting groups independently
   const created = await teacher.req("/api/instructor/courses", { body: { title: "การทดสอบค่าหลักสูตร " + Date.now() } });
   expect(created.status).toBe(200);
   const id = created.json.id;
+  const sample = await teacher.req(`/api/instructor/courses/${id}/quiz`, {
+    body: { assessment_type: "pre", question_text: "เลือกคำตอบในตัวอย่าง", options: ["คำตอบหนึ่ง", "คำตอบสอง"], correct_index: 0 },
+  });
+  expect(sample.status).toBe(200);
   const approval = await teacher.req(`/api/admin/courses/${id}/transfer`, { method: "PUT", body: { text: "ทดสอบ", confirmed: true } });
   expect(approval.status).toBe(403);
   const browser = await chromium.launch();
@@ -19,6 +23,9 @@ it("links readiness to the editor and saves the two setting groups independently
     await page.goto(`${BASE}/instructor/courses/${id}`);
     await page.getByRole("button", { name: "ดูตัวอย่างลำดับการเรียน" }).click();
     await page.getByText("ไม่มีการบันทึกเวลาเรียนหรือผลสอบ").waitFor();
+    await page.getByText("แบบทดสอบก่อนเรียน (1 ข้อ)", { exact: true }).click();
+    await page.getByLabel("คำตอบหนึ่ง", { exact: true }).check();
+    await page.getByText("ตอบถูก", { exact: true }).waitFor();
     await page.getByRole("button", { name: "ไปแก้ไข" }).last().click();
     expect(await page.getByRole("tab", { name: /แบบทดสอบ/ }).getAttribute("aria-selected")).toBe("true");
     const settings = page.getByRole("tab", { name: /ตั้งค่าและวุฒิบัตร/ });
