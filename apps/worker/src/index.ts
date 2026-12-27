@@ -52,7 +52,7 @@ const workers = [
       const code = job.data.code as string;
       const rerender = job.data.rerender === true;
       try {
-        await renderCertificatePdf(db, env, code, { notify: !rerender });
+        await renderCertificatePdf(db, env, code, { notify: !rerender && job.data.notify !== false });
       } catch (error) {
         const message = error instanceof Error ? error.message.slice(0, 1000) : "certificate render failed";
         // An artwork re-render that fails keeps serving the previous PDF: do not flag the document as failed

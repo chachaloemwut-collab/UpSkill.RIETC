@@ -264,7 +264,7 @@ export async function learnerOverview(userId: string) {
     .select([
       "e.id as enrollment_id", "e.status", "e.enrolled_at", "e.completed_at",
       "c.id as course_id", "c.slug", "c.title", "c.is_verified_course", "c.total_duration_sec",
-      "cert.certificate_code", "cert.revoked_at", "cert.issued_at",
+      "cert.certificate_code", "cert.revoked_at", "cert.issued_at", "cert.pdf_ready_at", "cert.pdf_failed_at",
       sql<number>`(select count(*)::int from lessons l where l.course_id = c.id)`.as("lesson_count"),
       sql<number>`(select count(*)::int from lesson_progress p where p.enrollment_id = e.id and p.is_completed)`.as("completed_lessons"),
       sql<number>`(select coalesce(sum(p.accumulated_valid_sec), 0)::int from lesson_progress p where p.enrollment_id = e.id)`.as("study_sec"),

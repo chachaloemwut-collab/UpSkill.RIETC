@@ -26,3 +26,18 @@ export async function enqueueVideoRecheck(lessonId: string) {
   await queue("video-recheck").add("report", { lessonId }, { jobId: `vr-${lessonId}`, removeOnComplete: true, delay: 30_000 });
 }
 
+
+/** Keep the original job id so concurrent requests cannot schedule duplicate renders. */
+export async function retryCertificatePdf(code: string) {
+  const q = queue("certificate-pdf");
+  const jobId = `pdf-${code}`;
+  const job = await q.getJob(jobId);
+  if (job) {
+    if (!(await job.isFailed())) return false;
+    await job.updateData({ ...job.data, notify: false });
+    await job.retry("failed", { resetAttemptsMade: true });
+  } else {
+    await q.add("render", { code, notify: false }, { jobId, attempts: 5, backoff: { type: "exponential", delay: 5000 }, removeOnComplete: true });
+  }
+  return true;
+}

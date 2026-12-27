@@ -3,7 +3,7 @@
  * also checks the attack the spec worries about at that point.
  */
 import { randomBytes } from "node:crypto";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { BASE, Client, SEED_PASSWORD, profileBody, resetRateLimits, sleep, waitForAttachment, waitForEmailLink, withDb } from "./helpers.ts";
 
 const run = randomBytes(4).toString("hex");
@@ -394,6 +394,21 @@ describe("certificate", () => {
     expect(r.headers.get("content-type")).toBe("application/pdf");
     expect(r.text.startsWith("%PDF")).toBe(true);
     await waitForAttachment(learnerEmail, certCode + ".pdf");
+  });
+
+  it("retries only failed PDFs, once, with the same signed record", async () => {
+    const url = `/api/admin/certificates/${certCode}/retry-pdf`;
+    const retry = () => admin.req(url, { method: "POST" });
+    expect((await learner.req(url, { method: "POST" })).status).toBe(403);
+    expect((await retry()).status).toBe(409);
+    const original = await withDb(db => db.query(
+      "update certificates set pdf_ready_at=null, pdf_failed_at=now() where certificate_code=$1 returning id, issued_at", [certCode]));
+    expect((await retry()).status).toBe(200);
+    expect((await retry()).status).toBe(409);
+    await vi.waitFor(async () => {
+      const result = await withDb(db => db.query("select id, issued_at from certificates where certificate_code=$1 and pdf_ready_at is not null", [certCode]));
+      expect(result.rows).toEqual(original.rows);
+    }, { timeout: 30000, interval: 500 });
   });
 
   it("admin revocation shows on the public page", async () => {

@@ -1,3 +1,5 @@
+import { PdfStatus, RefreshPendingPdf } from "@/components/certificate/PdfStatus";
+import { ctx } from "@/server/context";
 import { Suspense } from "react";
 import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import type { Metadata } from "next";
@@ -25,10 +27,12 @@ async function CertificateList({ user }: { user: NonNullable<Awaited<ReturnType<
   const isDev = isDeveloperTestEmail(user.email);
   const { enrollments } = await learnerOverview(user.id);
   const certs = enrollments.filter((e) => e.certificate_code);
-  const claimable = enrollments.filter((e) => e.status === "completed" && !e.certificate_code);
+  const claimable = enrollments.filter((e) => e.status === "completed" && e.credential_enabled && !e.certificate_code);
+  const profile = claimable.length ? await ctx().db.selectFrom("users").select("legal_name_locked_at").where("id", "=", user.id).executeTakeFirst() : null;
 
   return (
     <>
+      <RefreshPendingPdf pending={certs.some(c => !c.revoked_at && !c.pdf_ready_at && !c.pdf_failed_at)} />
       <PageHeader title="วุฒิบัตรของฉัน" description="วุฒิบัตรทุกใบลงนามดิจิทัล ตรวจสอบได้ผ่านหน้าสาธารณะและ QR Code" />
       {isDev && certs.length === 0 && <DeveloperTestCertificateButton />}
       {claimable.length > 0 && (
@@ -39,7 +43,7 @@ async function CertificateList({ user }: { user: NonNullable<Awaited<ReturnType<
           </p>
           {claimable.map((e) => (
             <Link key={e.slug} href={`/courses/${e.slug}/certificate`} className={buttonClass("default", "sm")}>
-              รับวุฒิบัตร: {e.title}
+              {profile?.legal_name_locked_at ? "พร้อมออกวุฒิบัตร" : "ยืนยันชื่อก่อนออกวุฒิบัตร"} · {e.title}
             </Link>
           ))}
         </Card>
@@ -68,6 +72,7 @@ async function CertificateList({ user }: { user: NonNullable<Awaited<ReturnType<
                   <span className="font-mono text-xs tracking-wider text-muted-foreground">{e.certificate_code}</span>
                   {e.revoked_at ? <Badge variant="destructive">ถูกเพิกถอน</Badge> : <Badge variant="success">ใช้งานได้</Badge>}
                 </div>
+                {!e.revoked_at && <PdfStatus ready={!!e.pdf_ready_at} failed={!!e.pdf_failed_at} />}
                 <div className="mt-auto flex flex-wrap gap-2">
                   {!e.revoked_at && e.certificate_code && <DownloadCertificateButton code={e.certificate_code} size="sm" />}
                   <Link prefetch={false} href={`/documents/certificates/${e.certificate_code}`} className={buttonClass("outline","sm")}>เปิดวุฒิบัตร</Link>

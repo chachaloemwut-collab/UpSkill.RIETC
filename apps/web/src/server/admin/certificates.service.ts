@@ -41,7 +41,7 @@ function certificateQuery(input: CertificateFilter) {
       "cert.total_actual_study_sec",
       "cert.quiz_score_snapshot",
       "cert.is_verified_course_snapshot",
-      "cert.issued_at",
+      "cert.issued_at", "cert.pdf_failed_at", "cert.pdf_ready_at",
       "cert.expires_at",
       "cert.revoked_at",
       "cert.revoked_reason",
@@ -89,6 +89,7 @@ function serializeCertificate(c: RegisterRow) {
   const status: AdminCertificateStatus = c.revoked_at ? "revoked" : isExpired ? "expired" : "valid";
   return {
     ...c,
+    retryable: !!c.pdf_failed_at && !c.pdf_ready_at && !c.revoked_at,
     status,
     issued_at: new Date(c.issued_at).toISOString(),
     expires_at: c.expires_at ? new Date(c.expires_at).toISOString() : null,
