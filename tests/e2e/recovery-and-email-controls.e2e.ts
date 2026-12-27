@@ -130,6 +130,13 @@ describe("AU16 contact channel and the per-admin limit", () => {
     const details = await withDb(async (c) => (await c.query("select details from audit_logs where action = 'user.email_changed_by_admin' and entity_id = $1", [member])).rows[0].details);
     expect(details).toMatchObject({ contactChannel: "profile_phone", phoneOnFile: true, phoneEnding: "78" });
     expect(JSON.stringify(details)).not.toContain("0812345678");
+    // AU8 hand-over link: the same contact record next to the proof method
+    const handover = `handover-${run}@e2e.test`;
+    expect((await register(handover)).status).toBe(200);
+    const handoverId = await userId(handover);
+    expect((await admin.req(`/api/admin/users/${handoverId}/reset-link`, { body: { proof: "video_call_id_card" } })).status).toBe(200);
+    const linkAudit = await withDb(async (c) => (await c.query("select details from audit_logs where action = 'auth.password_reset_link_created' and entity_id = $1", [handoverId])).rows[0].details);
+    expect(linkAudit).toMatchObject({ proof: "video_call_id_card", contactChannel: "video_call" });
 
     const adminId = await userId("admin@upskill.test");
     const redis = new Redis(REDIS);

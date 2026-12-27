@@ -101,7 +101,8 @@ export async function adminCreateResetLink(adminId: string, userId: string, meta
     .insertInto("password_reset_tokens")
     .values({ user_id: user.id, token_hash: hashToken(token), reset_method: "admin_link", expires_at: expiresAt })
     .execute();
-  await audit(db, { action: "auth.password_reset_link_created", userId: adminId, entityType: "user", entityId: user.id, ip: meta.ip, ...(proof ? { details: { proof } } : {}) });
+  // AU16 for AU8: how the owner was reached (the last 2 digits of a number on file only), next to the proof method
+  await audit(db, { action: "auth.password_reset_link_created", userId: adminId, entityType: "user", entityId: user.id, ip: meta.ip, ...(proof ? { details: { proof, ...(await contactRecord(user.id, proof)) } } : {}) });
   return { link: `${env.APP_ORIGIN}/reset-password?token=${token}`, expiresAt: expiresAt.toISOString() };
 }
 
@@ -154,7 +155,7 @@ export async function adminSetTemporaryPassword(
     entityType: "user",
     entityId: user.id,
     ip: meta.ip,
-    details: { generated: !input.password?.trim(), verifiedEmail: false, ...(input.proof ? { proof: input.proof } : {}) },
+    details: { generated: !input.password?.trim(), verifiedEmail: false, ...(input.proof ? { proof: input.proof, ...(await contactRecord(user.id, input.proof)) } : {}) },
   });
   return { password, loginId: user.username ?? user.email };
 }

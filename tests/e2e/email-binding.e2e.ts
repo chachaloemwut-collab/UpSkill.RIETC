@@ -108,5 +108,8 @@ describe("admin email change", () => {
     const userId = await withDb(async (c) => (await c.query<{ id: string }>("select id from users where email = $1", [email])).rows[0]!.id);
     expect((await admin.req(`/api/admin/users/${userId}/temporary-password`, { body: {} })).json.error).toBe("PROOF_REQUIRED");
     expect((await admin.req(`/api/admin/users/${userId}/temporary-password`, { body: { proof: "callback_profile_phone" } })).status).toBe(200);
+    // The audit also says how the owner was reached: the last 2 digits of the number on file, never the number
+    const details = await withDb(async (c) => (await c.query("select details from audit_logs where action = 'auth.temporary_password_set' and entity_id = $1 order by id desc limit 1", [userId])).rows[0].details);
+    expect(details).toMatchObject({ proof: "callback_profile_phone", contactChannel: "profile_phone", phoneOnFile: true, phoneEnding: "78" });
   });
 });
