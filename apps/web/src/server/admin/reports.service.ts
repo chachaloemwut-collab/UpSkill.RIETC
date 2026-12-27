@@ -7,7 +7,7 @@ import "server-only";
 import { sql } from "@upskill/db";
 import { ctx } from "../context";
 
-export const REPORT_STATUSES = ["in_progress", "completed", "certified", "completed_no_cert", "revoked"] as const;
+export const REPORT_STATUSES = ["in_progress", "completed", "certified", "completed_no_cert", "review_progress", "revoked"] as const;
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
 export interface TraineeReportFilter {
@@ -51,6 +51,10 @@ function filteredTrainees(f: TraineeReportFilter) {
   if (f.courseId) q = q.where("e.course_id", "=", f.courseId);
   if (f.status === "in_progress") q = q.where("e.status", "=", "in_progress");
   if (f.status === "completed") q = q.where("e.status", "=", "completed");
+  if (f.status === "review_progress") q = q.where("e.status", "=", "completed")
+    .where(sql<boolean>`exists (select 1 from lessons l where l.course_id=c.id and not exists (
+      select 1 from lesson_progress lp where lp.enrollment_id=e.id and lp.lesson_id=l.id and lp.is_completed
+    ))`);
   if (f.status === "revoked") q = q.where("e.status", "=", "revoked");
   if (f.status === "certified") q = q.where("cert.certificate_code", "is not", null).where("cert.revoked_at", "is", null);
   if (f.status === "completed_no_cert") q = q.where("e.status", "=", "completed").where("cert.certificate_code", "is", null);
@@ -94,7 +98,11 @@ export async function listTrainees(f: TraineeReportFilter, limit = 20_000, offse
       "cert.issued_at",
       "cert.revoked_at as certificate_revoked_at",
       sql<number>`(select coalesce(sum(lp.accumulated_valid_sec), 0)::int from lesson_progress lp where lp.enrollment_id = e.id)`.as("study_sec"),
-      sql<number>`(select count(*)::int from lesson_progress lp where lp.enrollment_id = e.id and lp.is_completed)`.as("lessons_done"),
+      sql<boolean>`case when e.status='completed' and cert.certificate_code is not null then exists (
+        select 1 from audit_logs log where log.user_id=e.user_id and log.action='certificate.issued'
+          and log.details->>'code'=cert.certificate_code and log.details->>'adminOverride'='true'
+      ) else false end`.as("manual_issue"),
+      sql<number>`(select count(*)::int from lesson_progress lp join lessons l on l.id=lp.lesson_id where lp.enrollment_id = e.id and l.course_id=c.id and lp.is_completed)`.as("lessons_done"),
       sql<number>`(select count(*)::int from lessons l where l.course_id = c.id)`.as("lessons_total"),
     ]);
   const rows = await q.orderBy("c.title").orderBy("e.enrolled_at", "desc").orderBy("e.id").limit(limit).offset(offset).execute();
