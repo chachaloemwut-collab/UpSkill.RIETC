@@ -301,3 +301,7 @@ Codex พัฒนาบน feat/scoped-management สำหรับ issue #88 
 ChatGPT ทำงานตามหมุด #95 ในสาขาต่อเนื่องจาก 7d818f0 ตรวจตามลำดับ PR #96–#106 แล้วตามด้วย feat/acceptance-final-95 ที่รวมตัวอย่างผู้สอน 6de0433 และตรวจเพดานประวัติ 3aade81 ดูตารางทั้ง 9 ใบงานและข้อสรุปของเจ้าของระบบใน docs/DEVELOPMENT_PLAN.md
 
 Node 24 ผ่าน typecheck, lint รวม content และ security, test 222 กรณี, build และ E2E รวม WebKit 168 กรณีบนฐานแยก ตรวจการกู้คืนหลัง 0053 ตรงกันครบ 7 ตาราง ยังไม่มีการ deploy หรือเปลี่ยนผลจริง คงไฟล์ซ้ำเดิม 7 ไฟล์ใน working tree หลักไว้ ตรวจเครื่องจริง บริการภายนอก สำรองจริง และประวัติกรณี 0/10 ก่อนปิดหมุด
+
+## 14 ธันวาคม 2569 เวลา 19:37 น. ไทย (12:37 UTC)
+
+ChatGPT ต่อจาก eb77d0a บน feat/account-acceptance-95 เพิ่ม tests/e2e/account-acceptance.e2e.ts และแก้ทะเบียน docs/ACCOUNT_FUNCTIONS_TH.md กับ docs/DEVELOPMENT_PLAN.md ตามหมุด #95 ตรวจเส้นทางแบบมีตัวแปรและทดสอบการเปลี่ยนอีเมล ล็อกชื่อ ปลดล็อก เพิกถอนเซสชัน และเข้าแบบ HTML ผล E2E รวม 171/171 ใน 19 ไฟล์ ยังต้องตรวจ Google จริง อุปกรณ์จริง ประวัติ 0/10 และบริการของ Hosting ดู commit ในบันทึก finish ของ agent-work
