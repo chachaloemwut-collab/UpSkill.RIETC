@@ -37,6 +37,7 @@ async function loadEnrollment(userId: string, courseId: string) {
     .innerJoin("courses as c", "c.id", "e.course_id")
     .innerJoin("users as u", "u.id", "e.user_id")
     .select([
+      sql<boolean>`exists(select 1 from program_cohorts pc where pc.id=e.cohort_id and pc.starts_at > now())`.as("waiting"),
       "e.id", "e.status", "c.passing_quiz_score", "c.max_quiz_attempts_per_day", "c.quiz_time_limit_sec",
       "c.quiz_draw_count", "c.visibility", "c.title", "c.slug", "c.completion_rule", "u.email", "u.legal_name_locked_at",
     ])
@@ -44,6 +45,7 @@ async function loadEnrollment(userId: string, courseId: string) {
     .where("e.course_id", "=", courseId)
     .executeTakeFirst();
   if (!e || e.status === "revoked") throw new HttpError(404, "NOT_FOUND");
+  if (e.waiting) throw new HttpError(403, "COHORT_NOT_STARTED");
   if (e.visibility === "suspended" || e.visibility === "draft") throw new HttpError(403, "COURSE_UNAVAILABLE");
   return e;
 }

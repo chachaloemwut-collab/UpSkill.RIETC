@@ -272,6 +272,12 @@ export async function cancelCohort(user: CurrentUser, cohortId: string, meta: { 
 async function enrollFromCohort(trx: Tx, userId: string, cohortId: string, programId: string) {
   const courses = await trx.selectFrom("program_courses").select("course_id").where("program_id", "=", programId).execute();
   for (const { course_id } of courses) {
+    const course = await trx.selectFrom("courses").select("visibility").where("id", "=", course_id).forShare().executeTakeFirstOrThrow();
+    if (course.visibility === "archived") {
+      const existing = await trx.selectFrom("enrollments").select("status").where("user_id", "=", userId).where("course_id", "=", course_id).executeTakeFirst();
+      if (!existing || existing.status === "revoked") throw new HttpError(409, "ENROLLMENT_CLOSED", "มีรายวิชาเข้าคลังแล้ว กรุณาติดต่อผู้จัดอบรม");
+      continue;
+    }
     await trx
       .insertInto("enrollments")
       .values({ user_id: userId, course_id, cohort_id: cohortId })

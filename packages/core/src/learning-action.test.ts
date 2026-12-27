@@ -25,3 +25,8 @@ it("routes low averages back to a lesson test", () => {
 it("flags 0/10 without revoking the historical award", () => {
   expect(solve(Array(10).fill(clip), "completed")).toMatchObject({ review: true, percent: 0, href: "/courses/a/certificate" });
 });
+it("keeps archived learning open and holds scheduled or suspended enrollment", () => {
+  expect(learningAction({ ...course, visibility: "archived" }, "in_progress", [clip], true, true, false).reason).toBe("lesson");
+  expect(solve([clip], "scheduled", false).reason).toBe("scheduled");
+  expect(learningAction({ ...course, visibility: "suspended" }, "in_progress", [clip], true, true, false).reason).toBe("unavailable");
+});

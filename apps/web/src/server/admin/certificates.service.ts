@@ -191,6 +191,18 @@ export async function adminManualIssueCertificate(
   const userNameForCert = user.legal_full_name_th ?? user.legal_full_name_en ?? (user.email.includes("@") ? user.email.split("@")[0] : null);
   if (!userNameForCert) throw new HttpError(409, "LEGAL_NAME_MISSING", "ผู้ใช้ไม่มีชื่อสำหรับออกวุฒิบัตร กรุณาให้ผู้ใช้กรอกชื่อก่อน");
 
+  // Ensure enrollment exists and is marked completed
+  const enrollment = await db
+    .selectFrom("enrollments")
+    .select(["id", "status"])
+    .where("user_id", "=", user.id)
+    .where("course_id", "=", course.id)
+    .executeTakeFirst();
+
+  if (course.visibility === "archived" && (!enrollment || enrollment.status === "revoked")) {
+    throw new HttpError(409, "ENROLLMENT_CLOSED", "หลักสูตรที่เข้าคลังแล้วไม่รับผู้เรียนใหม่");
+  }
+
   // Ensure legal name is locked
   if (!user.legal_name_locked_at) {
     const defaultName = user.legal_full_name_th ?? user.legal_full_name_en ?? user.email.split("@")[0] ?? "Learner";
@@ -203,14 +215,6 @@ export async function adminManualIssueCertificate(
       .where("id", "=", user.id)
       .execute();
   }
-
-  // Ensure enrollment exists and is marked completed
-  const enrollment = await db
-    .selectFrom("enrollments")
-    .select(["id", "status"])
-    .where("user_id", "=", user.id)
-    .where("course_id", "=", course.id)
-    .executeTakeFirst();
 
   if (!enrollment) {
     await db
