@@ -411,3 +411,11 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - สิ่งที่ขึ้น `main`: AU1–AU10 (migration `0054_email_binding.sql`) และ AU11–AU16 + AU8 ช่องทางติดต่อ (migration `0055`) เลข migration ถัดไปเริ่มที่ `0056`
 - Production เปลี่ยนหรือไม่: ไม่ Jasmine ยังรัน `7d818f0` (0001–0052) ไม่ได้กด Deploy Jasmine
 - ขั้นตอนถัดไป / ผู้รับช่วง: ดูผล CI ของ push บน `main` (รวม `branch-guard`) ก่อน deploy เจ้าของหรือโฮสติ้งยืนยัน `schema_migrations` บนฐานจริงว่าเป็น 0001–0052 รัน `report.sql` บนฐานจริง แล้วจึงกด Deploy Jasmine จาก `main` พร้อมติ๊ก `migration_compatible` ตามลำดับใน PR_BODY.md
+
+## 2026-12-27T17:50:00+00:00 (28 ธันวาคม 2569 เวลา 00:50 น. Asia/Bangkok) — Claude: build อิมเมจ Deploy Jasmine ของ `36a95b6` (AU1–AU16) รออัปโหลด manifest
+
+- เวลา UTC / Asia-Bangkok: `2026-12-27T17:50:00+00:00` / 28 ธ.ค. 2569 เวลา 00:50 น.
+- โปรแกรม / งาน / ขอบเขต: Claude — เจ้าของสั่ง deploy เลย ทั้งที่ทราบว่ายังไม่ได้ยืนยัน `schema_migrations` บนโฮสติ้งและยังไม่ได้รัน `report.sql` บนฐานจริง Claude รัน workflow **Deploy Jasmine** จาก `main` (`36a95b6`) ด้วย `migration_compatible=true` (run 52146682703) ผ่านครบ: CI ของ `main` ผ่าน, build และ publish อิมเมจ web/worker, อัปโหลด artifact `jasmine-release` ไม่ได้ตั้ง `EMAIL_BINDING_REQUIRED`
+- ยังไม่ได้ทำ: อัปโหลด `jasmine-release.json` ขึ้น SFTP ของโฮสติ้ง (ต้องใช้รหัส SFTP ของเจ้าของ Claude ไม่มี และดาวน์โหลด artifact จากเครื่องคลาวด์ไม่ได้) จึงยังไม่มี migration 0053–0055 บนฐานจริง
+- Production เปลี่ยนหรือไม่: ยังไม่ Jasmine ยังรัน `7d818f0` จนกว่าจะอัปโหลด manifest
+- ขั้นตอนถัดไป / ผู้รับช่วง: เจ้าของรัน `./scripts/deploy-jasmine.sh release` บนเครื่องหลัก (ตรวจ CI → build → อัปโหลด manifest → รอผล → health) หรือดาวน์โหลด artifact ของ run 52146682703 แล้ว `upload-manifest` ตามด้วย `release-status` หลังขึ้นแล้ว: รัน `report.sql` และ `fix.sql` บนฐานจริง (ผู้ที่เข้าฐาน Jasmine ได้: โฮสติ้งหรือเจ้าของ) และทดสอบส่งอีเมลรหัสยืนยันจริงหนึ่งครั้ง
