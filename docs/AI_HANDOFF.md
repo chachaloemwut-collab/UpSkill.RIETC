@@ -403,3 +403,11 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - Deploy: `deploy-jasmine.yml` รันเมื่อกดเองเท่านั้น (`workflow_dispatch`) จาก `main` ต้องติ๊ก `migration_compatible` และ CI ของ commit นั้นบน `main` ต้องผ่าน การ merge เข้า `main` จึงไม่ deploy อัตโนมัติ
 - Production เปลี่ยนหรือไม่: ไม่ ยังรัน `7d818f0` (0001–0052)
 - ขั้นตอนถัดไป / ผู้รับช่วง: รอ CI ของ PR #112 จากนั้นเจ้าของยืนยันขั้น merge เข้า `main` และ deploy ตามลำดับใน PR_BODY.md (ยืนยัน `schema_migrations` บนโฮสติ้งและรัน `report.sql` บนฐานจริงก่อน)
+
+## 2026-12-27T17:30:00+00:00 (28 ธันวาคม 2569 เวลา 00:30 น. Asia/Bangkok) — Claude: merge PR #112 (AU1–AU16) เข้า `main` ยังไม่ deploy
+
+- เวลา UTC / Asia-Bangkok: `2026-12-27T17:30:00+00:00` / 28 ธ.ค. 2569 เวลา 00:30 น.
+- โปรแกรม / งาน / ขอบเขต: Claude — เจ้าของสั่ง merge PR #112 เข้า `main` โดยยังไม่ deploy เปลี่ยน PR #112 จาก draft เป็นพร้อมตรวจ แล้ว merge ด้วย merge commit แบบเดียวกับ PR #96–#109 (รายการนี้อยู่ใน commit สุดท้ายของ PR #112 เพื่อไม่ push ตรงเข้า `main`)
+- สิ่งที่ขึ้น `main`: AU1–AU10 (migration `0054_email_binding.sql`) และ AU11–AU16 + AU8 ช่องทางติดต่อ (migration `0055`) เลข migration ถัดไปเริ่มที่ `0056`
+- Production เปลี่ยนหรือไม่: ไม่ Jasmine ยังรัน `7d818f0` (0001–0052) ไม่ได้กด Deploy Jasmine
+- ขั้นตอนถัดไป / ผู้รับช่วง: ดูผล CI ของ push บน `main` (รวม `branch-guard`) ก่อน deploy เจ้าของหรือโฮสติ้งยืนยัน `schema_migrations` บนฐานจริงว่าเป็น 0001–0052 รัน `report.sql` บนฐานจริง แล้วจึงกด Deploy Jasmine จาก `main` พร้อมติ๊ก `migration_compatible` ตามลำดับใน PR_BODY.md
