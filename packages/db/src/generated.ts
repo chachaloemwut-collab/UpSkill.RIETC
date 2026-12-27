@@ -822,8 +822,8 @@ export interface DB {
   course_assignments: CourseAssignments;
   course_units: CourseUnits;
   courses: Courses;
-  email_delivery_events: EmailDeliveryEvents;
   email_binding_tokens: EmailBindingTokens;
+  email_delivery_events: EmailDeliveryEvents;
   email_outbox: EmailOutbox;
   email_preferences: EmailPreferences;
   email_provider_settings: EmailProviderSettings;
