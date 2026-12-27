@@ -1,4 +1,4 @@
--- Legacy accounts vs. the email binding rule (migration 0053). READ ONLY: counts, never names, emails or ID numbers.
+-- Legacy accounts vs. the email binding rule (migration 0054). READ ONLY: counts, never names, emails or ID numbers.
 -- Run before deploying, again before turning EMAIL_BINDING_REQUIRED on, and after running fix.sql:
 --   psql "$DATABASE_MIGRATION_URL" -f scripts/legacy-accounts/report.sql
 -- Each row is one group from docs/EMAIL_BINDING_ROLLOUT_TH.md (section "กลุ่มบัญชีเดิม").

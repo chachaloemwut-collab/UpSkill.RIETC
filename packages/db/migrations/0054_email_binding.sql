@@ -1,4 +1,4 @@
--- 0053_email_binding.sql — additive; works with the app version that is running now
+-- 0054_email_binding.sql — additive; works with the app version that is running now
 -- (the running version never reads the new table or columns and never issues 'admin_email_change').
 --
 -- email_binding_tokens: issued at login when the password was correct but the account has no verified email.
