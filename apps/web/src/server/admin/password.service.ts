@@ -15,9 +15,12 @@ import { RATE_LIMITS, hitRateLimit } from "@upskill/infra/rate-limit";
 import { ctx } from "../context";
 import { audit } from "../audit";
 import { HttpError } from "../http";
-import { addEmailToOutbox } from "../email/outbox.service";
+import { addEmailToOutbox, enqueueOwnerAlert } from "../email/outbox.service";
+import { PG, pgErrorCode, type Database, type Tx } from "@upskill/db";
 import { revokeAllSessions } from "../auth/session";
 import { emailKey } from "../rate-keys";
+
+type Executor = Database | Tx;
 
 /**
  * How the admin checked that the person asking is the account owner, before handing anything over outside email.
@@ -186,31 +189,126 @@ export async function listPasswordResets(userId: string) {
 
 const EMAIL_CHANGE_TTL_MS = 60 * 60_000;
 
+/** AU16: the channel the admin used to reach the owner, as recorded in the audit log (never the full number) */
+const CONTACT_OF: Record<ProofMethod, "in_person" | "video_call" | "profile_phone" | "guardian_phone"> = {
+  in_person_id_card: "in_person",
+  video_call_id_card: "video_call",
+  callback_profile_phone: "profile_phone",
+  callback_guardian_phone: "guardian_phone",
+};
+
+async function contactRecord(userId: string, proof: ProofMethod) {
+  const channel = CONTACT_OF[proof];
+  if (channel !== "profile_phone" && channel !== "guardian_phone") return { contactChannel: channel };
+  const profile = await ctx().db.selectFrom("user_profiles").select(["phone", "guardian_phone"]).where("user_id", "=", userId).executeTakeFirst();
+  const phone = channel === "profile_phone" ? profile?.phone : profile?.guardian_phone;
+  // The last 2 digits tell an auditor which number on file was called, without copying the number into the log
+  return { contactChannel: channel, phoneOnFile: Boolean(phone), ...(phone ? { phoneEnding: phone.slice(-2) } : {}) };
+}
+
+/** AU16: an admin hit the email-change limit. The owner hears about it (once a day per admin) and it is audited. */
+async function reportEmailChangeLimit(adminId: string, targetId: string, meta: Meta) {
+  const { db, env } = ctx();
+  const admin = await db.selectFrom("users").select(["username", "email"]).where("id", "=", adminId).executeTakeFirst();
+  const day = new Date().toISOString().slice(0, 10);
+  await enqueueOwnerAlert(
+    db,
+    "แอดมินเปลี่ยนอีเมลสมาชิกเกินจำนวนที่กำหนด",
+    `ผู้ดูแล ${admin?.username ?? maskEmail(admin?.email ?? "")} เปลี่ยนอีเมลสมาชิกครบ ${RATE_LIMITS.adminEmailChangePerAdmin.limit} ครั้งใน 24 ชั่วโมงและพยายามเปลี่ยนเพิ่ม กรุณาตรวจประวัติการดำเนินการ`,
+    `admin-email-limit:${adminId}:${day}`,
+    env.APP_ORIGIN,
+    `/admin/users/${targetId}`,
+  ).catch(() => undefined);
+  await audit(db, { action: "user.email_change_rate_limited", userId: adminId, entityType: "user", entityId: targetId, ip: meta.ip, details: { limit: RATE_LIMITS.adminEmailChangePerAdmin.limit } });
+}
+
+/** AU15: off by default (handbook section 14). Only the system owner can switch it, so an admin cannot lift it. */
+export async function getEmailChangeApproval(): Promise<{ requireSecondAdmin: boolean }> {
+  const row = await ctx().db.selectFrom("system_settings").select("value").where("key", "=", "email_change_approval").executeTakeFirst();
+  const value = row?.value as { requireSecondAdmin?: unknown } | undefined;
+  return { requireSecondAdmin: value?.requireSecondAdmin === true };
+}
+
+export async function updateEmailChangeApproval(actor: { id: string; isSystemOwner: boolean }, requireSecondAdmin: boolean, meta: Meta) {
+  if (!actor.isSystemOwner) throw new HttpError(403, "FORBIDDEN", "เฉพาะเจ้าของระบบเปลี่ยนค่านี้ได้");
+  const { db } = ctx();
+  const value = { requireSecondAdmin };
+  await db.insertInto("system_settings").values({ key: "email_change_approval", value, updated_by: actor.id })
+    .onConflict((oc) => oc.column("key").doUpdateSet({ value, updated_at: new Date(), updated_by: actor.id })).execute();
+  await audit(db, { action: "system.email_change_approval_updated", userId: actor.id, entityType: "system", entityId: "email_change_approval", ip: meta.ip, details: value });
+  return value;
+}
+
+function checkedEmail(raw: string) {
+  const email = raw.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || email.endsWith(".invalid")) throw new HttpError(400, "INVALID_EMAIL");
+  return email;
+}
+
+async function emailTaken(db: Executor, email: string, userId: string) {
+  return Boolean(
+    await db.selectFrom("users").select("id").where("email", "=", email).where("id", "!=", userId).executeTakeFirst()
+    ?? await db.selectFrom("user_emails").select("id").where("email", "=", email).where("user_id", "!=", userId).executeTakeFirst(),
+  );
+}
+
+const EMAIL_CHANGE_REQUEST_TTL_MS = 24 * 60 * 60_000;
+
 /**
  * For a member who remembers nothing and cannot open the old mailbox: after checking the owner's identity outside
  * the system (see PROOF_METHODS), the admin sets the address the owner gives them. The admin never verifies it and
  * never learns a password: the system sends one link to the new address that proves it and sets a new password.
  * The old address is told about the change, every device is signed out, and every outstanding link dies.
+ * When the owner turned on "second admin approval" (AU15) the change waits for another admin instead.
  */
 export async function adminChangeEmail(adminId: string, userId: string, input: { email: string; proof: ProofMethod }, meta: Meta) {
-  const { db, env, redis } = ctx();
+  const { db, redis } = ctx();
   const user = await loadTarget(adminId, userId);
   await requireDirectHandover(adminId, userId, input.proof);
   await requireOutboundEmail();
-  const email = input.email.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || email.endsWith(".invalid")) throw new HttpError(400, "INVALID_EMAIL");
+  const email = checkedEmail(input.email);
   if (email === user.email.toLowerCase()) throw new HttpError(409, "EMAIL_UNCHANGED", "อีเมลนี้เป็นอีเมลของบัญชีอยู่แล้ว ใช้การส่งลิงก์แทน");
   const limit = await hitRateLimit(redis, RATE_LIMITS.adminEmailChangePerAdmin, adminId);
-  if (!limit.allowed) throw new HttpError(429, "RATE_LIMITED", undefined, { "Retry-After": String(limit.retryAfterSec) });
+  if (!limit.allowed) {
+    await reportEmailChangeLimit(adminId, user.id, meta);
+    throw new HttpError(429, "RATE_LIMITED", undefined, { "Retry-After": String(limit.retryAfterSec) });
+  }
+  const contact = await contactRecord(user.id, input.proof);
+  if (!(await getEmailChangeApproval()).requireSecondAdmin) {
+    return { pending: false as const, ...(await applyEmailChange(adminId, user, email, input.proof, contact, meta)) };
+  }
+  if (await emailTaken(db, email, user.id)) throw new HttpError(409, "EMAIL_ALREADY_EXISTS", "อีเมลนี้ถูกใช้งานในระบบแล้ว");
+  const expiresAt = new Date(Date.now() + EMAIL_CHANGE_REQUEST_TTL_MS);
+  let requestId: string;
+  try {
+    requestId = (await db.insertInto("email_change_requests")
+      .values({ user_id: user.id, new_email: email, proof_method: input.proof, requested_by: adminId, expires_at: expiresAt })
+      .returning("id").executeTakeFirstOrThrow()).id;
+  } catch (error) {
+    if (pgErrorCode(error) === PG.UNIQUE_VIOLATION) throw new HttpError(409, "EMAIL_CHANGE_PENDING", "บัญชีนี้มีคำขอเปลี่ยนอีเมลที่รออนุมัติอยู่แล้ว");
+    throw error;
+  }
+  await audit(db, { action: "user.email_change_requested", userId: adminId, entityType: "user", entityId: user.id, ip: meta.ip, details: { requestId, to: maskEmail(email), proof: input.proof, ...contact } });
+  return { pending: true as const, requestId, sentTo: maskEmail(email), expiresAt: expiresAt.toISOString() };
+}
 
+type Target = Awaited<ReturnType<typeof loadTarget>>;
+
+async function applyEmailChange(adminId: string, user: Target, email: string, proof: ProofMethod, contact: Record<string, unknown>, meta: Meta, approval?: { requestId: string; approvedBy: string }) {
+  const { db, env } = ctx();
   const oldEmail = user.email;
   const token = generateToken();
   const now = new Date();
   const expiresAt = new Date(now.getTime() + EMAIL_CHANGE_TTL_MS);
   await db.transaction().execute(async (trx) => {
-    const taken = await trx.selectFrom("users").select("id").where("email", "=", email).where("id", "!=", user.id).executeTakeFirst()
-      ?? await trx.selectFrom("user_emails").select("id").where("email", "=", email).where("user_id", "!=", user.id).executeTakeFirst();
-    if (taken) throw new HttpError(409, "EMAIL_ALREADY_EXISTS", "อีเมลนี้ถูกใช้งานในระบบแล้ว");
+    if (approval) {
+      // Claim the request in the same transaction, so two approvers cannot both apply it
+      const claimed = await trx.updateTable("email_change_requests").set({ status: "approved", decided_by: approval.approvedBy, decided_at: now })
+        .where("id", "=", approval.requestId).where("status", "=", "pending").where("expires_at", ">", now).where("requested_by", "!=", approval.approvedBy)
+        .returning("id").executeTakeFirst();
+      if (!claimed) throw new HttpError(409, "EMAIL_CHANGE_REQUEST_CLOSED", "คำขอนี้ถูกดำเนินการไปแล้วหรือหมดอายุ");
+    }
+    if (await emailTaken(trx, email, user.id)) throw new HttpError(409, "EMAIL_ALREADY_EXISTS", "อีเมลนี้ถูกใช้งานในระบบแล้ว");
     // Every outstanding link and code dies first (the email triggers also retire links to the old address)
     await trx.updateTable("password_reset_tokens").set({ used_at: now }).where("user_id", "=", user.id).where("used_at", "is", null).execute();
     await trx.updateTable("email_verification_tokens").set({ used_at: now }).where("user_id", "=", user.id).where("used_at", "is", null).execute();
@@ -244,11 +342,59 @@ export async function adminChangeEmail(adminId: string, userId: string, input: {
   await clearLoginLimits({ ...user, email });
   await audit(db, {
     action: "user.email_changed_by_admin",
-    userId: adminId,
+    userId: approval?.approvedBy ?? adminId,
     entityType: "user",
     entityId: user.id,
     ip: meta.ip,
-    details: { from: maskEmail(oldEmail), to: maskEmail(email), proof: input.proof },
+    details: { from: maskEmail(oldEmail), to: maskEmail(email), proof, ...contact, ...(approval ? { requestedBy: adminId, approvedBy: approval.approvedBy, requestId: approval.requestId } : {}) },
   });
   return { sentTo: maskEmail(email), expiresAt: expiresAt.toISOString() };
+}
+
+/** AU15: another admin approves a waiting email change; only then the account changes and the link goes out. */
+export async function approveEmailChangeRequest(approverId: string, requestId: string, meta: Meta) {
+  const { db } = ctx();
+  const request = await db.selectFrom("email_change_requests").selectAll().where("id", "=", requestId).executeTakeFirst();
+  if (!request) throw new HttpError(404, "NOT_FOUND");
+  if (request.requested_by === approverId) throw new HttpError(409, "SECOND_ADMIN_REQUIRED", "ผู้อนุมัติต้องเป็นผู้ดูแลคนอื่น ไม่ใช่ผู้ขอเปลี่ยน");
+  if (request.status !== "pending") throw new HttpError(409, "EMAIL_CHANGE_REQUEST_CLOSED", "คำขอนี้ถูกดำเนินการไปแล้ว");
+  if (request.expires_at <= new Date()) {
+    await db.updateTable("email_change_requests").set({ status: "expired", decided_at: new Date() }).where("id", "=", requestId).where("status", "=", "pending").execute();
+    throw new HttpError(409, "EMAIL_CHANGE_REQUEST_CLOSED", "คำขอนี้หมดอายุแล้ว กรุณาให้ผู้ดูแลส่งคำขอใหม่");
+  }
+  const user = await loadTarget(approverId, request.user_id);
+  await requireDirectHandover(approverId, request.user_id);
+  await requireOutboundEmail();
+  const proof = request.proof_method as ProofMethod;
+  const contact = await contactRecord(user.id, proof);
+  return applyEmailChange(request.requested_by, user, request.new_email.toLowerCase(), proof, contact, meta, { requestId, approvedBy: approverId });
+}
+
+/** The requester withdraws (cancelled) or another admin turns it down (rejected). Nothing on the account changes. */
+export async function closeEmailChangeRequest(adminId: string, requestId: string, meta: Meta) {
+  const { db } = ctx();
+  const assigned = await db.selectFrom("recovery_staff").select("duty").where("user_id", "=", adminId).executeTakeFirst();
+  if (assigned?.duty === "auditor") throw new HttpError(403, "FORBIDDEN");
+  const request = await db.selectFrom("email_change_requests").select(["user_id", "requested_by"]).where("id", "=", requestId).executeTakeFirst();
+  if (!request) throw new HttpError(404, "NOT_FOUND");
+  const own = request.requested_by === adminId;
+  const closed = await db.updateTable("email_change_requests")
+    .set({ status: own ? "cancelled" : "rejected", decided_at: new Date(), ...(own ? {} : { decided_by: adminId }) })
+    .where("id", "=", requestId).where("status", "=", "pending").returning("id").executeTakeFirst();
+  if (!closed) throw new HttpError(409, "EMAIL_CHANGE_REQUEST_CLOSED", "คำขอนี้ถูกดำเนินการไปแล้ว");
+  await audit(db, { action: own ? "user.email_change_cancelled" : "user.email_change_rejected", userId: adminId, entityType: "user", entityId: request.user_id, ip: meta.ip, details: { requestId } });
+}
+
+/** Waiting requests for the admin members page (the new address masked) */
+export async function listEmailChangeRequests() {
+  const rows = await ctx().db.selectFrom("email_change_requests as r")
+    .innerJoin("users as u", "u.id", "r.user_id")
+    .innerJoin("users as a", "a.id", "r.requested_by")
+    .select(["r.id", "r.user_id", "r.new_email", "r.proof_method", "r.requested_by", "r.created_at", "r.expires_at", "u.username as target_username", "a.username as requester_username"])
+    .where("r.status", "=", "pending").where("r.expires_at", ">", new Date())
+    .orderBy("r.created_at", "asc").limit(50).execute();
+  return rows.map((r) => ({
+    id: r.id, userId: r.user_id, newEmail: maskEmail(r.new_email), proof: r.proof_method, requestedBy: r.requested_by,
+    requester: r.requester_username, target: r.target_username, createdAt: r.created_at.toISOString(), expiresAt: r.expires_at.toISOString(),
+  }));
 }

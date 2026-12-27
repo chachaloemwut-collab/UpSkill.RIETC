@@ -32,6 +32,10 @@ export type AuditAction =
   | "user.email_primary_changed"
   | "user.email_removed"
   | "user.email_changed_by_admin"
+  | "user.email_change_requested"
+  | "user.email_change_rejected"
+  | "user.email_change_cancelled"
+  | "user.email_change_rate_limited"
   | "user.national_id_lookup"
   | "admin.instructor_invited"
   | "admin.instructor_invitation_revoked"
@@ -87,7 +91,8 @@ export type AuditAction =
   | "programs.category_deleted"
   | "system.course_defaults_updated"
   | "system.certificate_display_updated"
-  | "system.automation_toggled";
+  | "system.automation_toggled"
+  | "system.email_change_approval_updated";
 
 /** The app role can INSERT only (UPDATE/DELETE are blocked by both grant and trigger) */
 export async function audit(
