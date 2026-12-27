@@ -39,7 +39,7 @@ describe("email binding", () => {
     await register(email, password);
     const client = new Client();
     const token = await bindingToken(client, email, password);
-    expect((await client.req("/api/user/me")).status).toBe(401);
+    expect((await client.req("/api/user/me")).json.id).toBeNull();
     const code = await waitForEmailCode(email);
     const wrong = code === "000000" ? "111111" : "000000";
     expect((await client.req("/api/auth/bind-email", { body: { action: "verify", token, code: wrong } })).json.error).toBe("INVALID_CODE");

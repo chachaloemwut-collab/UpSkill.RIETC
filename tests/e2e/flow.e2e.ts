@@ -77,7 +77,7 @@ describe("sign-up and login", () => {
     const r = await learner.req("/api/auth/login", { body: { email: learnerEmail, password: learnerPassword } });
     expect(r.status).toBe(200);
     expect(r.json.redirectTo).toMatch(/^\/bind-email\?token=[A-Za-z0-9_-]{40,64}$/);
-    expect((await learner.req("/api/user/me")).status).toBe(401);
+    expect((await learner.req("/api/user/me")).json.id).toBeNull();
   });
 
   it("keeps course links through sign-up and discards external destinations", async () => {
