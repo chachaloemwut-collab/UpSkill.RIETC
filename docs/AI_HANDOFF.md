@@ -309,3 +309,22 @@ ChatGPT ต่อจาก eb77d0a บน feat/account-acceptance-95 เพิ�
 ## 14 ธันวาคม 2569 เวลา 21:22 น. ไทย (14:22 UTC)
 
 ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ในหมุด #95 เพิ่ม tests/e2e/certificate-layout.e2e.ts และผลใน docs/DEVELOPMENT_PLAN.md ทดสอบ E2E 172/172 รวมการพิมพ์วุฒิบัตรจำลองแปดชุดด้วยฟอนต์ของ Worker ไม่เปลี่ยนโปรแกรมหรือข้อมูลจริง ยังไม่มีถ้อยคำที่อนุมัติรายหลักสูตรให้ตรวจเอกสารจริง ดู commit ของงานในบันทึก finish
+
+## 2026-12-27T15:35:00+00:00 (27 ธันวาคม 2569 เวลา 22:35 น. Asia/Bangkok) — Antigravity: ประกาศสถานะงานและพักการพัฒนาชั่วคราว (Phase 1A–1B: AU1–AU16)
+
+- เวลา UTC / Asia-Bangkok: `2026-12-27T15:35:00+00:00` / 27 ธ.ค. 2569 เวลา 22:35 น.
+- โปรแกรม / งาน / ขอบเขต: Antigravity — (1) รวม Stacked PRs `#96 → #109` (Issue `#95`: `L01–R01`, `O01`) เข้า `main` และตรวจ CI ชุดเต็มแล้ว (2) เตรียมพัฒนาชุดระบบผูกอีเมล รีเซ็ตรหัสผ่านด้วยเลขบัตร และแอดมินเปลี่ยนอีเมล (`AU1–AU10` และ `AU11–AU16`) ตามแผนพัฒนาฉบับ 27 ธ.ค. 2569 — **พักการเขียนโค้ดชั่วคราวตามคำสั่งเจ้าของโปรเจกต์** เพื่อประกาศสถานะขึ้น GitHub ให้ทีมเห็นพร้อมกัน
+- Branch / commit: `origin/main` อยู่ที่ `fa461ac` (migrations `0001–0053`, รวม `0053_certificate_artwork_renders.sql` แล้ว) · สาขางานปัจจุบัน `feat/email-binding-admin-email-change` (Draft PR)
+- จองขอบเขตและเลข Migration (ป้องกันชนกันระหว่างทีม/agent):
+  - `packages/db/migrations/0054_email_binding.sql` (`email_binding_tokens`, คอลัมน์ `code_*` บน `email_verification_tokens`, เพิ่ม `admin_email_change` ใน `password_reset_tokens`)
+  - `packages/db/migrations/0055_recovery_and_email_controls.sql` (ส่วนต่อขยาย `AU11–AU16`)
+  - ไฟล์ที่จะแก้ไขเมื่อกลับมาทำต่อ: `apps/web/src/server/auth/*`, `apps/web/src/server/admin/password.service.ts`, `apps/web/src/server/admin/users.service.ts`, `apps/web/src/components/auth/*`, `apps/web/src/components/admin/PasswordAdminPanel.tsx`, `packages/infra/src/mailer.ts`, `packages/infra/src/rate-limit.ts`, `scripts/legacy-accounts/*`, `tests/e2e/email-binding.e2e.ts`
+- ตรวจผ่าน (คำสั่ง/หลักฐาน):
+  - `origin/main` (`fa461ac`) ผ่าน CI ชุดเต็ม Run `52128140259` (`branch-guard`, `secrets-scan`, `codeql`, `check`, `e2e`)
+  - สาขา `feat/email-binding-admin-email-change` (เอกสารประกาศสถานะ) ผ่าน `pnpm typecheck` และ `pnpm lint` (`content:check` + `security:check`)
+- ยังไม่ตรวจ / ปัญหาที่ค้าง:
+  - ยังไม่เริ่มเขียนโค้ด `AU1–AU16` (พักชั่วคราวตามคำสั่งเจ้าของ)
+  - หมายเหตุเครื่องนักพัฒนา: clone หลักใน `~/Documents/GitHub/UpSkill.RIETC` ติด `fatal: mmap failed: Operation timed out` จาก iCloud Drive จึงทำงานผ่าน clone แยกที่ `~/UpSkill.RIETC-work` และถือสิทธิ์ผ่าน `scripts/agent-work.py` กลาง
+  - งานตรวจรับอุปกรณ์จริง (iPhone/Android/iPad/LINE), ประวัติ `0/10`, SMTP/DNS (Issue `#81` / `P1–P8`) ยังรอตรวจรับจริง
+- Production เปลี่ยนหรือไม่: ไม่ (ยังไม่ deploy รุ่น `fa461ac` และไม่แตะบัญชี superadmin)
+- ขั้นตอนถัดไป / ผู้รับช่วง: คืนสิทธิ์ lease ชั่วคราวระหว่างพักงาน หากพร้อมให้ Antigravity เดินหน้าต่อ จะจอง lease ใหม่แล้วพัฒนา `AU1–AU10` + `0054_email_binding.sql` + `scripts/legacy-accounts/` ต่อใน Draft PR นี้ทันที
