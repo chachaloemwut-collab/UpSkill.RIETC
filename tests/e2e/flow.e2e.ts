@@ -411,6 +411,20 @@ describe("certificate", () => {
     }, { timeout: 30000, interval: 500 });
   });
 
+  it("matches summary and detail exports for a filtered learner", async () => {
+    const query = new URLSearchParams({ course: courseId, status: "certified", q: learnerEmail });
+    for (const kind of ["summary", "trainees"]) {
+      const path = `/api/admin/reports/trainees?kind=${kind}&${query}`;
+      const matching = await admin.req(path);
+      expect(matching.status).toBe(200);
+      expect(matching.text.trim().split("\n")).toHaveLength(2);
+      const missing = await admin.req(path.replace("certified", "in_progress"));
+      expect(missing.text.trim().split("\n")).toHaveLength(1);
+      const absent = await admin.req(path.replace(encodeURIComponent(learnerEmail), "no-such-user-95"));
+      expect(absent.text.trim().split("\n")).toHaveLength(1);
+    }
+  });
+
   it("admin revocation shows on the public page", async () => {
     expect((await admin.req(`/api/admin/certificates/${certCode}/revoke`, { body: { reason: "E2E revocation test" } })).status).toBe(200);
     const r = await new Client().req(`/api/public/verify/${certCode}`);

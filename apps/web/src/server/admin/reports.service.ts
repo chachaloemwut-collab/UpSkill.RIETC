@@ -38,7 +38,7 @@ export function parseReportFilter(sp: URLSearchParams | Record<string, string | 
   };
 }
 
-export async function listTrainees(f: TraineeReportFilter, limit = 20_000) {
+function filteredTrainees(f: TraineeReportFilter) {
   const { db } = ctx();
   let q = db
     .selectFrom("enrollments as e")
@@ -46,28 +46,6 @@ export async function listTrainees(f: TraineeReportFilter, limit = 20_000) {
     .innerJoin("users as u", "u.id", "e.user_id")
     .leftJoin("user_profiles as p", "p.user_id", "u.id")
     .leftJoin("certificates as cert", "cert.enrollment_id", "e.id")
-    .select([
-      "e.id as enrollment_id",
-      "e.status",
-      "e.enrolled_at",
-      "e.completed_at",
-      "c.id as course_id",
-      "c.title as course_title",
-      "u.id as user_id",
-      "u.email",
-      "u.legal_full_name_th",
-      "p.title_th",
-      "p.first_name_th",
-      "p.last_name_th",
-      "p.phone",
-      "p.province",
-      "cert.certificate_code",
-      "cert.issued_at",
-      "cert.revoked_at as certificate_revoked_at",
-      sql<number>`(select coalesce(sum(lp.accumulated_valid_sec), 0)::int from lesson_progress lp where lp.enrollment_id = e.id)`.as("study_sec"),
-      sql<number>`(select count(*)::int from lesson_progress lp where lp.enrollment_id = e.id and lp.is_completed)`.as("lessons_done"),
-      sql<number>`(select count(*)::int from lessons l where l.course_id = c.id)`.as("lessons_total"),
-    ])
     .where("u.deleted_at", "is", null);
 
   if (f.courseId) q = q.where("e.course_id", "=", f.courseId);
@@ -92,7 +70,34 @@ export async function listTrainees(f: TraineeReportFilter, limit = 20_000) {
     );
   }
 
-  const rows = await q.orderBy("c.title").orderBy("e.enrolled_at", "desc").limit(limit).execute();
+  return q;
+}
+
+export async function listTrainees(f: TraineeReportFilter, limit = 20_000, offset = 0) {
+  const q = filteredTrainees(f)
+    .select([
+      "e.id as enrollment_id",
+      "e.status",
+      "e.enrolled_at",
+      "e.completed_at",
+      "c.id as course_id",
+      "c.title as course_title",
+      "u.id as user_id",
+      "u.email",
+      "u.legal_full_name_th",
+      "p.title_th",
+      "p.first_name_th",
+      "p.last_name_th",
+      "p.phone",
+      "p.province",
+      "cert.certificate_code",
+      "cert.issued_at",
+      "cert.revoked_at as certificate_revoked_at",
+      sql<number>`(select coalesce(sum(lp.accumulated_valid_sec), 0)::int from lesson_progress lp where lp.enrollment_id = e.id)`.as("study_sec"),
+      sql<number>`(select count(*)::int from lesson_progress lp where lp.enrollment_id = e.id and lp.is_completed)`.as("lessons_done"),
+      sql<number>`(select count(*)::int from lessons l where l.course_id = c.id)`.as("lessons_total"),
+    ]);
+  const rows = await q.orderBy("c.title").orderBy("e.enrolled_at", "desc").orderBy("e.id").limit(limit).offset(offset).execute();
   return rows.map((r) => ({
     ...r,
     // Thai convention: the title is written attached to the first name ("นายสมชาย ใจดี")
@@ -102,14 +107,9 @@ export async function listTrainees(f: TraineeReportFilter, limit = 20_000) {
 
 export type TraineeRow = Awaited<ReturnType<typeof listTrainees>>[number];
 
-/** One line per course: enrolment funnel for the same filters (status/search ignored so the funnel is complete). */
+/** Totals across all pages, with exactly the same filters as the detail export. */
 export async function courseSummary(f: TraineeReportFilter) {
-  const { db } = ctx();
-  let q = db
-    .selectFrom("enrollments as e")
-    .innerJoin("courses as c", "c.id", "e.course_id")
-    .innerJoin("users as u", "u.id", "e.user_id")
-    .leftJoin("certificates as cert", "cert.enrollment_id", "e.id")
+  return filteredTrainees(f)
     .select([
       "c.id as course_id",
       "c.title as course_title",
@@ -118,12 +118,7 @@ export async function courseSummary(f: TraineeReportFilter) {
       sql<number>`count(*) filter (where e.status = 'completed')::int`.as("completed"),
       sql<number>`count(cert.certificate_code) filter (where cert.revoked_at is null)::int`.as("certified"),
     ])
-    .where("u.deleted_at", "is", null)
-    .groupBy(["c.id", "c.title"]);
-  if (f.courseId) q = q.where("e.course_id", "=", f.courseId);
-  if (f.from) q = q.where(sql<boolean>`(e.enrolled_at at time zone 'Asia/Bangkok')::date >= ${f.from}::date`);
-  if (f.to) q = q.where(sql<boolean>`(e.enrolled_at at time zone 'Asia/Bangkok')::date <= ${f.to}::date`);
-  return q.orderBy("c.title").execute();
+    .groupBy(["c.id", "c.title"]).orderBy("c.title").orderBy("c.id").execute();
 }
 
 export async function listReportCourses() {
