@@ -1,4 +1,4 @@
--- Legacy accounts vs. the email binding rule (migration 0054). READ ONLY: counts, never names, emails or ID numbers.
+-- Legacy accounts vs. the email binding rule (migration 0054) and the recovery changes (0055). READ ONLY: counts, never names, emails or ID numbers.
 -- Run before deploying, again before turning EMAIL_BINDING_REQUIRED on, and after running fix.sql:
 --   psql "$DATABASE_MIGRATION_URL" -f scripts/legacy-accounts/report.sql
 -- Each row is one group from docs/EMAIL_BINDING_ROLLOUT_TH.md (section "กลุ่มบัญชีเดิม").
@@ -41,4 +41,18 @@ SELECT 'G10 อีเมลสำรองที่ไม่ได้ยืน�
 UNION ALL
 SELECT 'G11 เรื่องกู้บัญชีที่ยังเปิดอยู่', count(*)::int
   FROM recovery_cases WHERE status NOT IN ('resolved', 'declined', 'recovered', 'cancelled', 'expired')
+UNION ALL
+-- G12 (handbook section 14: counted only, nobody is asked to verify again): the admin pressed "verify email for the
+-- member" and the account still relies on that address, so the owner never proved it
+SELECT 'G12 อีเมลที่แอดมินเคยกดยืนยันแทนและบัญชียังใช้อยู่ (นับไว้ ไม่บังคับยืนยันใหม่)', count(DISTINCT p.id)::int
+  FROM people p JOIN audit_logs a ON a.entity_id = p.id
+  WHERE a.action = 'user.admin_updated' AND a.details->>'emailVerifiedManually' = 'true'
+    AND p.email_verified_at IS NOT NULL AND p.email_verified_at <= a.created_at + interval '1 minute'
+UNION ALL
+-- 0055 (AU12): cases opened before the short tracking code keep the long code; they stay trackable as they are.
+-- Read through to_jsonb so the report also runs on a database still at 0052-0054 (production before this release),
+-- where every open case is such a case.
+SELECT 'G14 เรื่องกู้บัญชีที่เปิดก่อนมีรหัสติดตาม 8 ตัว (ยังติดตามด้วยรหัสเดิมได้)', count(*)::int
+  FROM recovery_cases r WHERE to_jsonb(r)->>'tracking_code_hash' IS NULL
+    AND r.status NOT IN ('resolved', 'declined', 'recovered', 'cancelled', 'expired')
 ORDER BY 1;

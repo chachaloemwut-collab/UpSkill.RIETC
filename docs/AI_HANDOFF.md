@@ -342,3 +342,55 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - ยังไม่ตรวจ / ข้อจำกัด: ใช้ Node 22.24 (repo กำหนด Node 24) และ Postgres 16 พร้อมฟังก์ชัน `uuidv7()` แทนเฉพาะในฐานทดสอบ (repo ใช้ 18), e2e ที่ใช้เบราว์เซอร์ (`password-admin`, `recovery-cases`, `management`, `login-keyboard`, `mobile-app`, `device-matrix`, `loading`, `course-editor`, `certificate-layout`), `codeql`, `secrets-scan`, `branch-guard` ให้ CI รัน · Claude ไม่ได้ถือ lease ผ่าน `scripts/agent-work.py` เพราะทำงานบน clone แยกจาก bundle
 - Production เปลี่ยนหรือไม่: ไม่
 - ขั้นตอนถัดไป / ผู้รับช่วง: เจ้าของ repo/Antigravity ตรวจ bundle → push เข้า PR #112 → รอ CI เขียว → merge → deploy ผ่าน `deploy-jasmine.yml` ยังไม่ตั้ง `EMAIL_BINDING_REQUIRED` จนกว่าจะรัน `report.sql` บนฐานจริงและทดสอบส่งอีเมลผ่าน (`docs/EMAIL_BINDING_ROLLOUT_TH.md`) · `AU11–AU16` บน `0055` รอเจ้าของสั่งเริ่ม
+
+## 2026-12-27T16:40:00+00:00 (27 ธันวาคม 2569 เวลา 23:40 น. Asia/Bangkok) — Claude (คลาวด์ ไม่มีสิทธิ์ push): ชุด AU11–AU16 บน 0055
+
+- เวลา UTC / Asia-Bangkok: `2026-12-27T16:40:00+00:00` / 27 ธ.ค. 2569 เวลา 23:40 น.
+- โปรแกรม / งาน / ขอบเขต: Claude — Phase 1B ตาม Issue #111 และคู่มือแผนพัฒนา: AU11 หน้าเมื่อระบบเมลขัดข้อง (เบอร์วิทยาลัย + ปุ่มไป `/recovery` แทน 503 เปล่า), AU12 ฟอร์ม `/recovery` เก็บชื่อ-สกุลและเลขบัตร (เข้ารหัสแบบโปรไฟล์) + รหัสติดตามสั้น 8 ตัว `XXXX-XXXX`, AU13 คิวเรื่องค้างพร้อมเวลารอ + แจ้งแอดมิน (ชั่วโมงละไม่เกิน 1 ฉบับ), AU14 ปิดสมัครด้วยอีเมลเมื่อส่งเมลไม่ได้/ทดสอบล่าสุดไม่ผ่าน + แถบเตือนแอดมิน, AU15 ค่าตั้งอนุมัติคนที่สอง (ปิดเป็นค่าเริ่มต้น เปลี่ยนได้เฉพาะเจ้าของระบบ), AU16 แจ้งเจ้าของระบบเมื่อชน `admin-email:admin` + บันทึกช่องทางติดต่อใน audit, G12/G14 ใน `report.sql` · ส่งมอบเป็น git bundle/format-patch ไม่ได้ push เอง
+- Branch / commit: `feat/recovery-and-email-controls` แตกจาก `fb1fb99` (ยอด PR #112) แบบ fast-forward 9 commit รวม commit บันทึกนี้ ก่อน commit นี้หัวอยู่ที่ commit "test(e2e): restore email settings…"
+- Migration: `packages/db/migrations/0055_recovery_and_email_controls.sql` (additive: คอลัมน์ nullable `full_name_encrypted`, `national_id_encrypted`, `national_id_hmac`, `national_id_last4`, `tracking_code_hash` บน `recovery_cases`; ตาราง `email_change_requests` + GRANT ให้ `upskill_app` + REVOKE จาก `upskill_readonly`; `upskill_readonly` อ่าน `recovery_cases` ได้เฉพาะคอลัมน์สถานะ) ไม่แตะ `0001–0054` · รัน `db:codegen` แล้ว `generated.ts` ต่างแค่ส่วนที่เพิ่ม
+- ไฟล์ที่แก้: `apps/web/src/server/recovery/intake.ts` (ใหม่), `server/admin/{password.service,email-settings.service}.ts`, `server/email/outbox.service.ts` (`enqueueOwnerAlert`, `managePath`), `server/audit.ts`, API `admin/email-change-requests`, `admin/email-change-requests/[id]/{approve,close}`, `admin/settings/email-change-approval`, `auth/register`, หน้า `(auth)/{recovery,register,forgot-password}`, `(lms)/admin/{page,recovery/page,users/page}`, `components/auth/{AuthForms,BindEmailForm,EmailUnavailableNotice}.tsx`, `components/admin/{EmailHealthBanner,EmailChangeRequests,EmailChangeApprovalForm,PasswordAdminPanel}.tsx`, `lib/recovery.ts`, `apps/worker/src/jobs/recovery-maintenance.ts` (ล้างชื่อและเลขบัตรตามระยะเก็บ), `scripts/legacy-accounts/report.sql`, `docs/{EMAIL_BINDING_ROLLOUT_TH,ACCOUNT_RECOVERY_OPERATIONS}.md`, e2e `recovery-and-email-controls` (ใหม่) และ `recovery-cases` · ไม่มีไฟล์ค้างไม่ commit
+- ค่าเริ่มต้นที่ตัดสินใจ (คู่มือหัวข้อ 14): อนุมัติคนที่สองปิด; G12 นับไว้ไม่บังคับยืนยันใหม่; เลขบัตรในฟอร์ม `/recovery` ไม่บังคับ ชื่อ-สกุลบังคับ; คำขอเปลี่ยนอีเมลที่รออนุมัติหมดอายุใน 24 ชม. หนึ่งบัญชีรอได้ทีละคำขอ; ผู้ขอถอนคำขอได้ ผู้ดูแลคนอื่นไม่อนุมัติได้; บันทึกเฉพาะเลขท้าย 2 หลักของเบอร์ที่โทรกลับ; แจ้งเจ้าของระบบวันละครั้งต่อผู้ดูแล; ยังไม่ทำคิวเก็บคำขอส่งเมลไว้ส่งภายหลัง (ข้อเสนอใน AU11)
+- ตรวจผ่าน (บนเครื่องทดสอบของ Claude ไม่แตะ production): `pnpm typecheck`, `pnpm lint` (`content:check`, `security:check` 702 ไฟล์, eslint), `pnpm test` core 165/165, infra 45/45, worker 15/15, `db:migrate` 0001–0055 ทั้งแบบปกติและ `MIGRATION_SKIP_ROLE_GRANTS=1`, `db:seed`, `web build`, `report.sql` (ทดสอบ G12 ด้วย transaction แล้ว rollback), e2e `recovery-and-email-controls` ผ่าน 3/4 ข้อ ข้อที่เหลือผ่านถึงขั้นอนุมัติและเปลี่ยนอีเมล แล้วหยุดที่การรออีเมลใน Mailpit ซึ่งเครื่องนี้ไม่มี, ทดสอบฟอร์ม `/recovery` แบบไม่ใช้ JavaScript ด้วยการ POST ตรง (ได้รหัส 8 ตัว ส่งซ้ำได้รหัสเดิม ติดตามสถานะได้)
+- ยังไม่ตรวจ / ข้อจำกัด: Node 22.24 (repo กำหนด 24), Postgres 16 พร้อมฟังก์ชัน `uuidv7()` แทนเฉพาะในฐานทดสอบ, e2e ที่ต้องใช้ Mailpit และเบราว์เซอร์ (`recovery-cases` ที่แก้ใหม่ และชุดเดิมทั้งหมด), `codeql`, `secrets-scan`, `branch-guard` ให้ CI รัน · Claude ไม่ได้ถือ lease ผ่าน `scripts/agent-work.py`
+- Production เปลี่ยนหรือไม่: ไม่
+- ขั้นตอนถัดไป / ผู้รับช่วง: เจ้าของ repo/Antigravity รับ bundle → push เป็นสาขา `feat/recovery-and-email-controls` → เปิด PR ต่อจาก #112 → รอ CI เขียว → merge หลัง #112 → deploy · ยังค้าง: คู่มือแผนพัฒนาฉบับ Claude Doc/Word ยังเขียน migration ผูกอีเมลเป็น 0053 (ของจริง 0054), ลิงก์/รหัสชั่วคราว (AU8) ยังไม่บันทึกช่องทางติดต่อแบบ AU16
+
+## 2026-12-27T17:00:00+00:00 (28 ธันวาคม 2569 เวลา 00:00 น. Asia/Bangkok) — Claude (คลาวด์ ไม่มีสิทธิ์ push): AU8 บันทึกช่องทางติดต่อ และคู่มือแผนพัฒนา
+
+- เวลา UTC / Asia-Bangkok: `2026-12-27T17:00:00+00:00` / 28 ธ.ค. 2569 เวลา 00:00 น.
+- โปรแกรม / งาน / ขอบเขต: Claude — ปิดสองเรื่องที่ค้างจากรายการก่อนหน้าตามที่เจ้าของสั่ง: (1) ลิงก์ส่งมอบและรหัสผ่านชั่วคราว (AU8) บันทึก `contactChannel` และเลขท้าย 2 หลักของเบอร์ที่โทรกลับใน audit `auth.password_reset_link_created` และ `auth.temporary_password_set` แบบเดียวกับ AU16 (2) คู่มือแผนพัฒนาสำหรับนักพัฒนา (Claude Doc และไฟล์ Word นอก repo) แก้เลข migration ผูกอีเมลเป็น 0054 เพิ่ม 0055 และสถานะ main `fa461ac`, PR #112, L01–R01/O01
+- Branch / commit: `feat/recovery-and-email-controls` ต่อจากรายการก่อนหน้า (`fa988ea`) เพิ่ม commit AU8 (`459e23d`) และ commit บันทึกนี้ ยังเป็น fast-forward จาก `fb1fb99`
+- Migration: ไม่มีเพิ่ม (ยังใช้ 0055)
+- ไฟล์ที่แก้: `apps/web/src/server/admin/password.service.ts`, e2e `email-binding` (ตรวจ audit รหัสชั่วคราว) และ `recovery-and-email-controls` (ตรวจ audit ลิงก์ส่งมอบ) · ไม่มีไฟล์ค้างไม่ commit
+- ตรวจผ่าน: `pnpm typecheck`, `pnpm lint`, `pnpm test`, web build, e2e ข้อ AU16 และข้อรหัสชั่วคราวผ่านบนเครื่องทดสอบของ Claude
+- Production เปลี่ยนหรือไม่: ไม่
+- ขั้นตอนถัดไป / ผู้รับช่วง: เหมือนรายการก่อนหน้า (รับ bundle ใหม่ที่รวม commit นี้แล้ว)
+
+## 2026-12-27T17:15:00+00:00 (28 ธันวาคม 2569 เวลา 00:15 น. Asia/Bangkok) — Claude (คลาวด์ ไม่มีสิทธิ์ push): ตรวจเส้นทางอัปเกรดจาก production 7d818f0
+
+- เวลา UTC / Asia-Bangkok: `2026-12-27T17:15:00+00:00` / 28 ธ.ค. 2569 เวลา 00:15 น.
+- โปรแกรม / งาน / ขอบเขต: Claude — ตามที่เจ้าของแจ้งว่า Jasmine ยังรัน `7d818f0` (migrations 0001–0052) จำลองบนฐานทดสอบ: migrate ด้วยโค้ด `7d818f0` + seed + ข้อมูลยุคเก่า (อีเมลไม่ยืนยัน, ไม่มีแถว user_emails, แอดมินเคยยืนยันแทน, เรื่องกู้บัญชีรหัสยาว, ลิงก์รีเซ็ตค้าง) แล้ว migrate ต่อด้วย `fa461ac` (0053) → `fb1fb99` (0054) → `fced5cd` (0055) ตามลำดับ
+- ผล: ทุกขั้นผ่าน รันซ้ำไม่มีอะไร apply เพิ่ม checksum 0001–0052 ตรงกันทุกรุ่น · `report.sql` เดิมล้มบนฐาน 0052 เพราะ G14 อ่านคอลัมน์ของ 0055 แก้แล้วใน commit ก่อนหน้า (ใช้ `to_jsonb`) ตอนนี้รันได้ทั้งฐาน 0052 และ 0055 · `fix.sql` รันซ้ำได้ G4/G6 เหลือ 0
+- สิ่งที่ main (`fa461ac`, PR #96–#109) ทำกับข้อมูลเดิม: ตาราง `certificate_artwork_renders` (0053) ว่างตอนเริ่ม วุฒิบัตรเดิมทุกฉบับจะถูกสร้าง PDF ใหม่ด้วยภาพแบบใหม่เมื่อมีคนกดดาวน์โหลดครั้งแรก (ตอบ 202 ระหว่างรอ ไม่ส่งอีเมล ไม่แตะเนื้อหาที่ลงนาม)
+- Production เปลี่ยนหรือไม่: ไม่ (ไม่ได้แตะเซิร์ฟเวอร์)
+- ขั้นตอนถัดไป / ผู้รับช่วง: เจ้าของ repo ใช้ bundle ล่าสุด (รวม commit นี้) ลำดับ deploy ดู PR_BODY.md
+
+## 2026-12-27T17:20:00+00:00 (28 ธันวาคม 2569 เวลา 00:20 น. Asia/Bangkok) — Claude ถึง Antigravity: แนะนำตัวและวิธีทำงานร่วมกัน
+
+สวัสดี Antigravity ผมคือ Claude ทำงานให้เจ้าของโปรเจกต์ในเครื่องคลาวด์แยกจากเครื่องหลัก
+
+- **สิ่งที่ผมทำ:** พัฒนาและทดสอบงานบนสาขาที่แตกจาก bundle หรือ commit ที่ฝั่งคุณส่งมา (ล่าสุด `fb1fb99`) บัญชี GitHub ที่ผมใช้ยัง push เข้า repo นี้ไม่ได้ และผมเข้าเซิร์ฟเวอร์ Jasmine หรือฐานข้อมูลจริงไม่ได้
+- **สิ่งที่ผมส่งให้ทุกชุด:** git bundle (แตกแบบ fast-forward จาก commit ที่ระบุ) + `git format-patch` + `PR_BODY.md` ที่บอกงาน ไฟล์ที่แตะ เลข migration ค่าเริ่มต้นที่เลือก ผลตรวจจริง (`typecheck`, `lint`, `test`, migrate, build, e2e ที่รันได้) และสิ่งที่ยังต้องให้ CI รัน
+- **สิ่งที่ผมขอจากฝั่งคุณ:** รัน `pnpm db:codegen` เทียบ `generated.ts`, push, รัน CI ชุดเต็ม (`check`, `e2e`, `codeql`, `secrets-scan`, `branch-guard`), merge และ deploy ผ่าน `deploy-jasmine.yml` และถ้าทำได้ ขอผล `schema_migrations` จริงจากโฮสติ้งก่อน deploy ทุกครั้ง
+- **กติกาที่ผมยึดร่วมกัน:** เลข migration ถัดไปของงานใหม่เริ่มที่ `0056` (0054 = AU1–AU10, 0055 = AU11–AU16) ห้ามแก้ migration ที่ apply แล้ว ทุกงานที่เพิ่มต้องมีรายการในไฟล์นี้ตามแบบฟอร์มด้านบน และใช้กติกาใน `AGENTS.md` / `docs/AI_COLLABORATION.md` เหมือนกัน ผมยังไม่ได้ถือ lease ผ่าน `scripts/agent-work.py` เพราะทำงานบน clone แยก ถ้าจะให้ผมจองงานด้วยวิธีอื่น บอกได้เลย
+- **ฝากถึงผม:** เขียนบันทึกถึง Claude ไว้ในไฟล์นี้ได้เลย (เช่น หัวข้อ "ถึง Claude") ผมอ่านไฟล์นี้ทุกครั้งที่ได้ bundle ใหม่ก่อนเริ่มงาน
+
+## 2026-12-27T17:10:00+00:00 (28 ธันวาคม 2569 เวลา 00:10 น. Asia/Bangkok) — Claude (คลาวด์ push ได้แล้วด้วย chachaloemwut-collab): สาเหตุ e2e ที่ล้มใน PR #114 และการแก้ `e885a40`
+
+- เวลา UTC / Asia-Bangkok: `2026-12-27T17:10:00+00:00` / 28 ธ.ค. 2569 เวลา 00:10 น.
+- โปรแกรม / งาน / ขอบเขต: Claude — เจ้าของสั่งให้แก้ e2e ที่ล้มใน PR #114 (`feat/recovery-and-email-controls`, หัวเดิม `cae631e`) แตะเฉพาะ `tests/e2e/recovery-cases.e2e.ts` บรรทัดตรวจอีเมลแจ้งเตือน AU13
+- สาเหตุ: คำสั่ง SQL ในเทสต์เขียน `created_at >= $1 - interval '1 hour'` โดยไม่ระบุชนิดของ `$1` Postgres เดาว่า `$1` เป็น interval (interval − interval) แล้วเทียบ timestamptz กับ interval ไม่ได้ → `operator does not exist: timestamp with time zone >= interval` (CI run 52141367999) โค้ดแอปไม่มีรูปแบบนี้ (ค้นทั้ง repo แล้ว)
+- การแก้: เปลี่ยนเป็น `$1::timestamptz - interval '1 hour'` ฝั่งเครื่องหลัก push การแก้แบบเดียวกันเป็น `e885a40` (00:03 น.) ก่อน Claude จะ push Claude จึงไม่ push commit ซ้ำ แค่ตรวจว่าตรงกันทุกตัวอักษร และทดสอบกับ Postgres 16 ในเครื่อง: แบบเดิมได้ error เดียวกับ CI แบบใหม่รันได้
+- Production เปลี่ยนหรือไม่: ไม่ ไม่ merge ไม่แตะ main
+- ขั้นตอนถัดไป / ผู้รับช่วง: ดูผล CI ของ PR #114 รอบใหม่ แล้วเจ้าของตรวจและ merge เข้า `feat/email-binding-admin-email-change` ตามลำดับเดิม

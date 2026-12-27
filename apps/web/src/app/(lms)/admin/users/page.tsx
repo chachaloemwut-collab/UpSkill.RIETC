@@ -9,6 +9,8 @@ import { ROLE_LABEL, formatDateTh } from "@/lib/format";
 import { listUsersAdmin } from "@/server/admin/users.service";
 import { NationalIdLookup } from "@/components/admin/NationalIdLookup";
 import { requireAdminPage } from "@/server/programs/admin-page";
+import { listEmailChangeRequests } from "@/server/admin/password.service";
+import { EmailChangeRequests } from "@/components/admin/EmailChangeRequests";
 
 export const metadata: Metadata = { title: "จัดการสมาชิก", robots: { index: false } };
 
@@ -31,12 +33,13 @@ function pageNumbers(current: number, total: number): number[] {
 }
 
 export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<{ q?: string; idRecord?: string; role?: string; status?: string; page?: string }> }) {
-  await requireAdminPage();
-  return <Suspense fallback={<LoadingSkeleton label="กำลังโหลดรายชื่อสมาชิก" />}><MemberDirectory searchParams={searchParams} /></Suspense>;
+  const admin = await requireAdminPage();
+  return <Suspense fallback={<LoadingSkeleton label="กำลังโหลดรายชื่อสมาชิก" />}><MemberDirectory searchParams={searchParams} me={admin.id} /></Suspense>;
 }
 
-async function MemberDirectory({ searchParams }: { searchParams: Promise<{ q?: string; idRecord?: string; role?: string; status?: string; page?: string }> }) {
+async function MemberDirectory({ searchParams, me }: { me: string; searchParams: Promise<{ q?: string; idRecord?: string; role?: string; status?: string; page?: string }> }) {
   const sp = await searchParams;
+  const emailChanges = await listEmailChangeRequests();
   const data = await listUsersAdmin({ query: sp.q, idRecord: sp.idRecord, role: sp.role, status: sp.status, page: Number(sp.page ?? 1) });
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
   const pageLink = (p: number) =>
@@ -47,6 +50,7 @@ async function MemberDirectory({ searchParams }: { searchParams: Promise<{ q?: s
       <PageHeader title="จัดการสมาชิก" description={`สมาชิกทั้งหมด ${data.total} คน · ค้นหา กรอง เปลี่ยนบทบาท/สถานะ ดูประวัติอย่างละเอียด`} />
 
       <Link href="/admin/recovery" className={buttonClass("outline", "md")}>จัดการเรื่องขอกู้บัญชี</Link>
+      <EmailChangeRequests requests={emailChanges} me={me} />
       <Card className="mb-4 p-4">
         <div className="mb-3"><NationalIdLookup /></div>
         <form action="/admin/users" method="get" className="flex flex-wrap items-center gap-2">

@@ -108,11 +108,12 @@ export function PasswordAdminPanel({ userId, email, emailVerified, mustChange }:
     setEmailError(null);
     if (!(await confirm({ title: `เปลี่ยนอีเมลของบัญชีเป็น ${next}?`, description: "ผู้ใช้จะถูกออกจากระบบทุกอุปกรณ์ ลิงก์เดิมทั้งหมดใช้ไม่ได้ ระบบส่งลิงก์ยืนยันอีเมลและตั้งรหัสผ่านไปที่อีเมลใหม่ และแจ้งไปที่อีเมลเดิม", destructive: true }))) return;
     setBusy("email-change");
-    const r = await api<{ sentTo: string; expiresAt: string }>(`/api/admin/users/${userId}/email`, { body: { email: next, proof: String(f.get("proof") ?? "") } });
+    const r = await api<{ pending: boolean; sentTo: string; expiresAt: string }>(`/api/admin/users/${userId}/email`, { body: { email: next, proof: String(f.get("proof") ?? "") } });
     setBusy(null);
     if (!r.ok) return setEmailError(r.message);
     setEmailOpen(false);
-    toast({ title: "เปลี่ยนอีเมลแล้ว", description: `ส่งลิงก์ไปที่ ${r.data.sentTo} ใช้ได้ถึง ${new Date(r.data.expiresAt).toLocaleString("th-TH")} แจ้งผู้ใช้ให้เปิดอีเมลใหม่`, variant: "success" });
+    if (r.data.pending) toast({ title: "ส่งคำขอเปลี่ยนอีเมลแล้ว รอผู้ดูแลคนที่สองอนุมัติ", description: `อีเมลใหม่ ${r.data.sentTo} · ยังไม่เปลี่ยนบัญชีและยังไม่ส่งลิงก์จนกว่าจะอนุมัติ คำขอหมดอายุ ${new Date(r.data.expiresAt).toLocaleString("th-TH")}`, variant: "success" });
+    else toast({ title: "เปลี่ยนอีเมลแล้ว", description: `ส่งลิงก์ไปที่ ${r.data.sentTo} ใช้ได้ถึง ${new Date(r.data.expiresAt).toLocaleString("th-TH")} แจ้งผู้ใช้ให้เปิดอีเมลใหม่`, variant: "success" });
     router.refresh();
   }
 

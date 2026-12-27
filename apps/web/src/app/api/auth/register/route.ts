@@ -3,6 +3,7 @@ import { RATE_LIMITS } from "@upskill/infra/rate-limit";
 import { route } from "@/server/http";
 import { register } from "@/server/auth/auth.service";
 import { ProfileBody } from "@/server/auth/profile.service";
+import { requireEmailSignup } from "@/server/admin/email-settings.service";
 
 const Body = z.strictObject({
   next: z.string().max(300).optional(),
@@ -16,6 +17,8 @@ const Body = z.strictObject({
 export const POST = route<typeof Body>(
   { auth: "none", body: Body, rateLimit: ({ ip }) => [[RATE_LIMITS.registerPerIp, ip]] },
   async ({ body, ip, userAgent }) => {
+    // AU14: refused for everyone alike (before any lookup), so it reveals nothing about existing accounts
+    await requireEmailSignup();
     await register(body, { ip, userAgent });
     // Same response whether or not the email already exists (anti-enumeration)
     return { ok: true, message: "หากอีเมลนี้ยังไม่ได้ยืนยัน ระบบจะส่งลิงก์ยืนยันไปยังอีเมลที่กรอก" };

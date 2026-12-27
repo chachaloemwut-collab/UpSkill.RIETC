@@ -14,8 +14,11 @@ export async function maintainRecoveryCases(db: Database) {
   // The college chooses the retention period. Apply it only to closed requests.
   const days = Number(process.env.RECOVERY_CONTACT_RETENTION_DAYS);
   if (Number.isInteger(days) && days >= 1 && days <= 3650) {
-    await db.updateTable("recovery_cases").set({contact:"",identifier:""})
+    // The name and national ID kept since 0055 (AU12) go with the contact; the short code's digest stays so the
+    // learner can still read the final status
+    await db.updateTable("recovery_cases").set({contact:"",identifier:"",full_name_encrypted:null,national_id_encrypted:null,national_id_hmac:null,national_id_last4:null})
       .where("status","in",["resolved","declined","cancelled"])
-      .where("contact","!=","").where("updated_at","<",new Date(now.getTime()-days*86_400_000)).execute();
+      .where(eb=>eb.or([eb("contact","!=",""),eb("full_name_encrypted","is not",null),eb("national_id_hmac","is not",null)]))
+      .where("updated_at","<",new Date(now.getTime()-days*86_400_000)).execute();
   }
 }
