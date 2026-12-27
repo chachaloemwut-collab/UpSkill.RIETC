@@ -10,7 +10,7 @@ import { CourseEditor, type EditorData } from "@/components/instructor/CourseEdi
 import { ctx } from "@/server/context";
 import { HttpError } from "@/server/http";
 import { getCurrentUser } from "@/server/auth/session";
-import { getCourseForEditing, PUBLISH_RULES } from "@/server/courses/instructor.service";
+import { getCourseForEditing, getPublishReadiness } from "@/server/courses/instructor.service";
 import { listApplications } from "@/server/courses/applications.service";
 import { getCertificateDisplay, getCourseDefaults } from "@/server/system-settings.service";
 
@@ -30,10 +30,11 @@ export default async function EditCoursePage({ params }: { params: Promise<{ id:
     throw err;
   }
   const { env } = ctx();
-  const [applications, courseDefaults, certificateDisplay] = await Promise.all([
+  const [applications, courseDefaults, certificateDisplay, readiness] = await Promise.all([
     listApplications(user, id),
     getCourseDefaults(),
     getCertificateDisplay(),
+    getPublishReadiness(user, id),
   ]);
   const editor: EditorData = {
     course: data.course,
@@ -46,7 +47,7 @@ export default async function EditCoursePage({ params }: { params: Promise<{ id:
       options: q.options as EditorData["questions"][number]["options"],
     })),
     devManualDuration: !env.YOUTUBE_API_KEY && env.APP_ENV !== "production",
-    publishRules: PUBLISH_RULES,
+    checks: readiness.checks,
     courseDefaults,
     certificateDisplay,
     isAdmin: user.role === "admin",
