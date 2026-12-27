@@ -45,3 +45,16 @@ Git เป็นที่เก็บรุ่นและหลักฐาน 
 ไฟล์กติกาไม่ได้รับประกันว่าแชตเก่าจะอ่านใหม่ ให้แต่ละโปรแกรมอ่านเอกสารนี้และรายงานเวลา/commit/
 สถานะ lease ก่อนเริ่มงานครั้งถัดไป ถ้าโปรแกรมไม่อ่าน instructions อัตโนมัติ ให้แนบ `AGENTS.md` และเอกสารนี้ในแชต
 ห้ามตอบว่าโปรแกรมอื่นรับทราบแล้วจนเห็นการยืนยันจริง
+
+## การทำงานร่วมกันหลายเครื่อง / หลายผู้พัฒนา (Claude / Duet / Remote Contributors)
+
+เมื่อมีผู้พัฒนาหรือ AI หลายตัวทำงานจากต่างเครื่องหรือสภาพแวดล้อมคลาวด์ที่ไม่มีสิทธิ์ push GitHub ให้ใช้กติกาเพิ่มเติมนี้:
+
+1. **แบ่งบทบาทชัดเจน:**
+   - **Integrator (ผู้ที่มีสิทธิ์ GitHub Push + Deploy Jasmine เช่น Antigravity / เจ้าของ repo):** รับผิดชอบการตรวจสอบโค้ด, rebase บน `main`, รัน `pnpm db:codegen`, push สาขา, เปิด/อัปเดต PR, ตรวจ CI (`check`, `e2e`, `codeql`, `secrets-scan`, `branch-guard`) และสั่ง release ผ่าน `scripts/deploy-jasmine.sh release` (เมื่อเจ้าของอนุมัติเท่านั้น)
+   - **Contributors ต่างเครื่อง / คลาวด์ (เช่น Claude / Duet / ผู้พัฒนาอื่น):** ทำงานจากฐาน commit ล่าสุดที่ระบุใน Issue/Draft PR เท่านั้น ห้ามคาดเดาสถานะจากบันทึกเก่า และส่งมอบงานกลับมาเป็น `git bundle` หรือ `git format-patch` พร้อม `PR_BODY.md`, รายการไฟล์ที่แตะ และผลรันทดสอบ
+2. **จองขอบเขตบน GitHub ก่อนเขียนโค้ด:**
+   - เนื่องจาก `scripts/agent-work.py` ป้องกันชนได้เฉพาะเครื่องเดียวกัน งานต่างเครื่องทุกชิ้นต้องประกาศใน **Tracking Issue และ Draft PR** โดยระบุ (ก) ชื่อสาขา (ข) ไฟล์หลักที่จะแตะ และ (ค) เลข migration `NNNN_*.sql` ที่จองไว้ เพื่อป้องกันเลข migration ชนกัน
+3. **เกณฑ์รับเข้า PR และการ Deploy:**
+   - ก่อนส่งต่อหรือรวมงานต้องผ่าน `pnpm typecheck`, `pnpm lint` (`content:check` + `security:check`) และ `pnpm test` (รวม `pnpm test:e2e` เมื่อแตะ flow หลัก)
+   - ห้าม deploy จากเครื่องที่ไม่มีการยืนยัน CI บน `main` — ทุก release ต้องเดินผ่าน `deploy-jasmine.yml` และตรวจ `release-status` + `/api/health` จริงเสมอ
