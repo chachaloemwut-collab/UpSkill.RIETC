@@ -13,7 +13,7 @@ it("accepts a learner without a session or JavaScript and gives a short private 
     const fullName = "ผู้เรียน "+randomUUID().slice(0,8);
     const nationalId = randomNationalId();
     await page.getByLabel("ชื่อและนามสกุลที่ใช้สมัครเรียน").fill(fullName);
-    await page.getByLabel(/เลขประจำตัวประชาชน/).fill(nationalId);
+    await page.getByRole("textbox", { name: /เลขประจำตัวประชาชน/ }).fill(nationalId);
     await page.getByLabel("อีเมลหรือเบอร์โทรศัพท์ที่ติดต่อได้").fill(contact);
     await page.getByRole("button",{name:"ส่งเรื่องให้ทะเบียน"}).click();
     const codes = page.locator("code");
