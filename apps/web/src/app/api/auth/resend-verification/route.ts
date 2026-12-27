@@ -6,7 +6,7 @@ import { LoginIdentifier } from "@/server/auth/login-identifier";
 import { emailKey } from "@/server/rate-keys";
 import { resendVerification } from "@/server/auth/auth.service";
 
-const Body = z.strictObject({ email: LoginIdentifier });
+const Body = z.strictObject({ email: LoginIdentifier, next: z.string().max(300).optional() });
 
 // The per-account limit applies whether or not the account exists, so a 429 reveals nothing
 export const POST = route<typeof Body>(
@@ -20,7 +20,7 @@ export const POST = route<typeof Body>(
   },
   async ({ body }) => {
     await requireOutboundEmail();
-    await resendVerification(body.email);
+    await resendVerification(body.email, body.next);
     return { ok: true };
   },
 );

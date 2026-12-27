@@ -67,10 +67,10 @@ function PasswordStrengthMeter({ password }: { password: string }) {
   );
 }
 
-function GoogleButton({ mode = "login", label }: { mode?: "login" | "reset"; label: string }) {
+function GoogleButton({ mode = "login", label, returnTo }: { returnTo?: string | null; mode?: "login" | "reset"; label: string }) {
   // Full-page navigation (not fetch): the OAuth flow is a chain of top-level redirects
   return (
-    <a href={`/api/auth/google?mode=${mode}`} className={buttonClass("outline", "lg", "w-full")}>
+    <a href={`/api/auth/google?mode=${mode}${returnTo ? "&next=" + encodeURIComponent(returnTo) : ""}`} className={buttonClass("outline", "lg", "w-full")}>
       <GoogleMark /> {label}
     </a>
   );
@@ -161,7 +161,7 @@ export function LoginForm({ googleEnabled, initialError, notice, initialIdentifi
       {googleEnabled && (
         <>
           <div className="grid gap-2">
-            <GoogleButton label="เข้าสู่ระบบด้วย Google" />
+            <GoogleButton returnTo={returnTo} label="เข้าสู่ระบบด้วย Google" />
             <p className="text-sm text-muted-foreground">หากเคยสมัครด้วย Google ให้เลือกบัญชี Google เดิมที่ใช้สมัคร</p>
           </div>
           <OrDivider />
@@ -196,7 +196,7 @@ export function LoginForm({ googleEnabled, initialError, notice, initialIdentifi
             variant="outline"
             className="w-full"
             onClick={async () => {
-              const response = await api("/api/auth/resend-verification", { body: { email: unverifiedEmail } });
+              const response = await api("/api/auth/resend-verification", { body: { email: unverifiedEmail, next: returnTo ?? undefined } });
               setError(null);
               if (!response.ok) { setError(response.message); return; }
               setUnverifiedEmail(null);
@@ -234,7 +234,7 @@ export function LoginForm({ googleEnabled, initialError, notice, initialIdentifi
       </form>
       <p className="text-center text-sm text-muted-foreground">
         ยังไม่มีบัญชี?{" "}
-        <Link href="/register" className="font-medium text-foreground underline-offset-4 hover:underline">
+        <Link href={returnTo ? "/register?next=" + encodeURIComponent(returnTo) : "/register"} className="font-medium text-foreground underline-offset-4 hover:underline">
           สมัครสมาชิก
         </Link>
       </p>
@@ -273,7 +273,7 @@ function StepIndicator({ step }: { step: number }) {
  * form, so values survive Back/Next and a single request is sent at the end; each step is checked with the same
  * rules as the server before moving on.
  */
-export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
+export function RegisterForm({ googleEnabled, returnTo }: { returnTo?: string | null; googleEnabled: boolean }) {
   const s = useSubmit();
   const [step, setStep] = useState(0);
   const [pwd, setPwd] = useState("");
@@ -365,7 +365,7 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
     const r = await api<{ message: string }>("/api/auth/register", {
       // The server validates again, so it needs the applicant's guardian confirmation too: the normalized profile
       // does not carry it, and without it every applicant under 20 was refused.
-      body: { email: f.get("email"), password: f.get("password"), profile: { ...all.profile, guardianConsent: f.get("guardianConsent") === "on" }, pdpaConsent: consent },
+      body: { email: f.get("email"), password: f.get("password"), profile: { ...all.profile, guardianConsent: f.get("guardianConsent") === "on" }, pdpaConsent: consent, next: returnTo ?? undefined },
     });
     s.setBusy(false);
     if (r.ok) {
@@ -405,7 +405,7 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
               <Printer className="h-4 w-4" /> พิมพ์ใบสมัคร
             </Button>
           )}
-          <Link href="/login" className={buttonClass("default", "md")}>
+          <Link href={returnTo ? "/login?next=" + encodeURIComponent(returnTo) : "/login"} className={buttonClass("default", "md")}>
             ไปหน้าเข้าสู่ระบบ
           </Link>
         </div>
@@ -419,7 +419,7 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
     <div data-auth-wide className="grid gap-5">
       {googleEnabled && step === 0 && (
         <>
-          <GoogleButton label="สมัครด้วยบัญชี Google (เร็วที่สุด)" />
+          <GoogleButton returnTo={returnTo} label="สมัครด้วยบัญชี Google (เร็วที่สุด)" />
           <OrDivider />
         </>
       )}
@@ -482,7 +482,7 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
       </form>
       <p className="text-center text-sm text-muted-foreground">
         มีบัญชีแล้ว?{" "}
-        <Link href="/login" className="font-medium text-foreground underline-offset-4 hover:underline">
+        <Link href={returnTo ? "/login?next=" + encodeURIComponent(returnTo) : "/login"} className="font-medium text-foreground underline-offset-4 hover:underline">
           เข้าสู่ระบบ
         </Link>
       </p>
@@ -709,13 +709,13 @@ export function ResetLinkExpired() {
   );
 }
 
-export function VerifyEmailButton({ token }: { token: string }) {
+export function VerifyEmailButton({ token, returnTo }: { returnTo?: string | null; token: string }) {
   const s = useSubmit();
   if (s.notice)
     return (
       <div className="grid gap-4">
         <Alert variant="success" title={s.notice} />
-        <Link href="/login" className={buttonClass("default", "lg", "w-full")}>
+        <Link href={returnTo ? "/login?next=" + encodeURIComponent(returnTo) : "/login"} className={buttonClass("default", "lg", "w-full")}>
           ไปหน้าเข้าสู่ระบบ
         </Link>
       </div>

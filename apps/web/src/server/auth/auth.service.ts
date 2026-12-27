@@ -1,3 +1,4 @@
+import { learnerReturn } from "@/lib/learner-return";
 /**
  * Email/password + Google account flows (spec 5.1).
  *
@@ -32,7 +33,8 @@ function assertPassword(pw: string) {
   if (problem) throw new HttpError(400, "WEAK_PASSWORD", problem);
 }
 
-export async function addVerificationEmail(db: Database | Tx, userId: string, email: string) {
+export async function addVerificationEmail(db: Database | Tx, userId: string, email: string, next?: string) {
+  const destination = learnerReturn(next);
   const { env } = ctx();
   const retired = await db.selectFrom("users").select("id").where("id","=",userId).where("email","=",email)
     .where("registrar_recovered_at","is not",null).where("email_verified_at","is",null).executeTakeFirst();
@@ -45,7 +47,7 @@ export async function addVerificationEmail(db: Database | Tx, userId: string, em
     .executeTakeFirstOrThrow();
   await addEmailToOutbox(
     db,
-    { template: "verify-email", to: email, link: `${env.APP_ORIGIN}/verify-email?token=${token}` },
+    { template: "verify-email", to: email, link: `${env.APP_ORIGIN}/verify-email?token=${token}${destination ? "&next=" + encodeURIComponent(destination) : ""}` },
     { userId, deduplicationKey: `verify-email:${row.id}` },
   );
 }
@@ -55,7 +57,7 @@ export async function addVerificationEmail(db: Database | Tx, userId: string, em
  * (and its national ID is never compared). A national ID already in use is reported, because one person must
  * not hold two accounts; the per-IP rate limit bounds how fast IDs can be probed.
  */
-export async function register(input: { email: string; password: string; profile: ProfileInput; pdpaConsent: boolean }, meta: Meta): Promise<void> {
+export async function register(input: { next?: string | undefined; email: string; password: string; profile: ProfileInput; pdpaConsent: boolean }, meta: Meta): Promise<void> {
   assertPassword(input.password);
   if (input.pdpaConsent !== true) throw new HttpError(400, "PDPA_CONSENT_REQUIRED", "กรุณายอมรับประกาศความเป็นส่วนตัวก่อนสมัครสมาชิก");
   const profile = checkedProfile(input.profile);
@@ -65,7 +67,7 @@ export async function register(input: { email: string; password: string; profile
   const existing = await db.selectFrom("users").select(["id", "email_verified_at"]).where("email", "=", email).executeTakeFirst();
   if (existing) {
     // Re-send only to unverified accounts; the response is identical either way
-    if (!existing.email_verified_at) await db.transaction().execute((trx) => addVerificationEmail(trx, existing.id, email));
+    if (!existing.email_verified_at) await db.transaction().execute((trx) => addVerificationEmail(trx, existing.id, email, input.next));
     return;
   }
   if (await nationalIdInUse(profile.nationalId)) throw new HttpError(409, "NATIONAL_ID_IN_USE", NATIONAL_ID_IN_USE);
@@ -84,7 +86,7 @@ export async function register(input: { email: string; password: string; profile
         .values({ user_id: user.id, email, is_primary: true, verified_at: null, created_at: user.created_at })
         .execute();
       await insertProfile(trx, user.id, profile);
-      await addVerificationEmail(trx, user.id, email);
+      await addVerificationEmail(trx, user.id, email, input.next);
       // A pending instructor invitation for this email is auto-accepted at registration:
       // the new account starts as an instructor without any self-promotion step.
       const invite = await trx
@@ -109,11 +111,11 @@ export async function register(input: { email: string; password: string; profile
   await audit(db, { action: "user.pdpa_consent", userId, ip: meta.ip, userAgent: meta.userAgent, details: { notice: PDPA_NOTICE_VERSION, via: "register" } });
 }
 
-export async function resendVerification(emailRaw: string): Promise<void> {
+export async function resendVerification(emailRaw: string, next?: string): Promise<void> {
   const { db } = ctx();
   const email = emailRaw.trim().toLowerCase();
   const user = await db.selectFrom("users").select(["id", "email", "email_verified_at"]).where(email.includes("@") ? "email" : "username", "=", email).executeTakeFirst();
-  if (user && !user.email_verified_at) await db.transaction().execute((trx) => addVerificationEmail(trx, user.id, user.email));
+  if (user && !user.email_verified_at) await db.transaction().execute((trx) => addVerificationEmail(trx, user.id, user.email, next));
 }
 
 export async function verifyEmail(token: string): Promise<void> {

@@ -1,3 +1,4 @@
+import { learnerReturn } from "@/lib/learner-return";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthHeading, RegisterForm } from "@/components/auth/AuthForms";
@@ -6,13 +7,14 @@ import { getCurrentUser } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "สมัครสมาชิก" };
 
-export default async function RegisterPage() {
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const returnTo = learnerReturn((await searchParams).next);
   const current = await getCurrentUser();
-  if (current) redirect(current.isSystemOwner ? "/admin" : "/");
+  if (current) redirect(current.isSystemOwner ? "/admin" : returnTo ?? "/");
   return (
     <>
       <AuthHeading title="สร้างบัญชีใหม่" description="สมัครสมาชิกเพื่อเข้าถึงหลักสูตรและติดตามผลการเรียน" />
-      <RegisterForm googleEnabled={await isGoogleEnabled()} />
+      <RegisterForm returnTo={returnTo} googleEnabled={await isGoogleEnabled()} />
     </>
   );
 }

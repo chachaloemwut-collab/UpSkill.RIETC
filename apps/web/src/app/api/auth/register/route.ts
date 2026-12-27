@@ -5,6 +5,7 @@ import { register } from "@/server/auth/auth.service";
 import { ProfileBody } from "@/server/auth/profile.service";
 
 const Body = z.strictObject({
+  next: z.string().max(300).optional(),
   email: z.email().max(254),
   password: z.string().min(1).max(256),
   profile: ProfileBody,
