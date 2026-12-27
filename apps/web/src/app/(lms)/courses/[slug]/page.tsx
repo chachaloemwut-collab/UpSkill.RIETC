@@ -2,7 +2,7 @@ import { formatStudyDurationTh } from "@upskill/core/study-hours";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Award, BadgeCheck, ClipboardList, BookOpen, ChevronRight, Clock, Eye, ListOrdered, Pencil, PlayCircle, Target, Timer, TriangleAlert, UserRound } from "lucide-react";
+import { ArrowRight, Award, BadgeCheck, ClipboardList, BookOpen, ChevronRight, Clock, Eye, ListOrdered, Pencil, Target, Timer, TriangleAlert, UserRound } from "lucide-react";
 import { Alert, Badge, Card, Progress, buttonClass } from "@/components/ui";
 import { EnrollButton } from "@/components/course/EnrollButton";
 import { ClampText } from "@/components/common/ClampText";
@@ -26,16 +26,12 @@ export default async function CoursePage({ params }: Props) {
   const user = await getCurrentUser();
   const data = await getCourseForViewer(slug, user);
   if (!data) notFound();
-  const { course, enrollment, lessons, certificate, manager, units, lessonTests } = data;
+  const { course, enrollment, lessons, manager, units, lessonTests } = data;
   const free = data.navigationMode === "free_complete";
   const averageRule = data.completionRule === "lesson_tests_average";
-  const next = lessons.find((l) => l.unlocked && !l.completed && !l.broken);
-  const pendingLessonTest = lessons.find((l) => l.completed && l.lessonTestRequired && !l.lessonTestDone);
   const enrolled = !!enrollment && enrollment.status !== "revoked";
-  const done = lessons.filter((l) => l.completed && l.lessonTestDone).length;
-  const pendingCheckpoint = lessons.find((l) => l.unlocked && !l.checkpointPassed && l.watchedPercent > 0);
-  // average rule: every test answered but the combined score is short -> retake the tests not yet passed
-  const retakeLesson = averageRule && lessonTests.answered === lessonTests.tests && !lessonTests.passed ? lessons.find((l) => l.lessonTestRequired && !l.lessonTestPassed) : undefined;
+  const { action } = data;
+  const done = action.finished;
   const progress = lessons.length ? Math.round((done / lessons.length) * 100) : 0;
   const vis = VISIBILITY[course.visibility];
 
@@ -76,10 +72,10 @@ export default async function CoursePage({ params }: Props) {
           <div className="mb-3 flex flex-wrap items-center gap-2">
             {course.is_verified_course ? (
               <Badge variant="success" className="gap-1 shadow-xs">
-                <BadgeCheck className="h-3.5 w-3.5" /> Verified Course
+                <BadgeCheck className="h-3.5 w-3.5" /> หลักสูตรที่ผ่านการรับรอง
               </Badge>
             ) : (
-              <Badge variant="secondary">Community Course</Badge>
+              <Badge variant="secondary">หลักสูตรชุมชน</Badge>
             )}
             <Badge variant="outline" className="gap-1 bg-background/60">
               <Award className="h-3.5 w-3.5 text-primary" /> {COURSE_TYPE_INFO[data.courseType].label}
@@ -110,6 +106,11 @@ export default async function CoursePage({ params }: Props) {
             </dl>
           )}
 
+          <p className="mt-4 max-w-3xl text-sm font-medium">
+            {data.programOnly ? "สมัครผ่านรุ่นอบรม" : "สมัครรายหลักสูตร"} ·
+            ดูแต่ละคลิปอย่างน้อย {free ? 100 : course.min_watch_percentage}% ·
+            {averageRule ? " คะแนนรวมท้ายคลิป" : " คะแนนสอบท้ายหลักสูตร"}อย่างน้อย {course.passing_quiz_score}%
+          </p>
           {course.description && (
             <ClampText className="mt-4 max-w-3xl text-sm leading-relaxed text-foreground/80 sm:text-base">{course.description}</ClampText>
           )}
@@ -276,47 +277,21 @@ export default async function CoursePage({ params }: Props) {
                     <ClipboardList className="h-4 w-4" /> กรอกใบสมัครเพื่อลงทะเบียน
                   </Link>
                 ) : (
-                  <Link href="/login" className={buttonClass("default", "lg", "w-full")}>เข้าสู่ระบบเพื่อสมัครเรียน</Link>
+                  <Link href={`/login?next=${encodeURIComponent(`/courses/${course.slug}/apply`)}`} className={buttonClass("default", "lg", "w-full")}>เข้าสู่ระบบเพื่อสมัครเรียน</Link>
                 )
               ) : !enrolled ? (
-                <EnrollButton courseId={course.id} loggedIn={!!user} />
-              ) : enrollment?.status === "completed" ? (
-                <>
-                  <Alert variant="success" title="คุณเรียนจบและสอบผ่านหลักสูตรนี้แล้ว" />
-                  {course.credential_enabled && <Link href={`/courses/${course.slug}/certificate`} className={buttonClass("default", "lg", "w-full")}>
-                    <Award className="h-4 w-4" /> {certificate ? `ดู${course.credential_name_th}` : `รับ${course.credential_name_th}`}
-                  </Link>}
-                </>
-              ) : data.preTest.required && !data.preTest.completed ? (
-                <Link href={`/courses/${course.slug}/pre-test`} className={buttonClass("default", "lg", "w-full")}>
-                  ทำ Pre-test ก่อนเริ่มเรียน <ArrowRight className="h-4 w-4" />
-                </Link>
-              ) : pendingLessonTest ? (
-                <Link href={`/courses/${course.slug}/lessons/${pendingLessonTest.id}/test`} className={buttonClass("default", "lg", "w-full")}>
-                  ทำแบบทดสอบท้ายคลิปที่ {pendingLessonTest.order} <ArrowRight className="h-4 w-4" />
-                </Link>
-              ) : retakeLesson ? (
-                <>
-                  <Alert variant="warning" title={`คะแนนรวมยังไม่ถึง ${course.passing_quiz_score}%`}>ทำแบบทดสอบท้ายคลิปที่ยังตอบไม่ถูกใหม่ได้ ระบบใช้คะแนนครั้งที่ดีที่สุด</Alert>
-                  <Link href={`/courses/${course.slug}/lessons/${retakeLesson.id}/test`} className={buttonClass("default", "lg", "w-full")}>
-                    ทำแบบทดสอบคลิปที่ {retakeLesson.order} ใหม่ <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </>
-              ) : data.readyForPostTest ? (
-                <Link href={`/courses/${course.slug}/quiz`} className={buttonClass("default", "lg", "w-full")}>
-                  ทำ Post-test ท้ายหลักสูตร <ArrowRight className="h-4 w-4" />
-                </Link>
-              ) : !next && pendingCheckpoint ? (
-                <Link href={`/courses/${course.slug}/lessons/${pendingCheckpoint.id}`} className={buttonClass("default", "lg", "w-full")}>
-                  ตอบคำถามระหว่างคลิปที่ {pendingCheckpoint.order} <ArrowRight className="h-4 w-4" />
-                </Link>
-              ) : next ? (
-                <Link href={`/courses/${course.slug}/lessons/${next.id}`} className={buttonClass("default", "lg", "w-full")}>
-                  <PlayCircle className="h-4 w-4" />
-                  <span className="truncate">{done > 0 || lessons.some((l) => l.watchedPercent > 0) ? "เรียนต่อ" : "เริ่มเรียน"}: คลิปที่ {next.order}</span>
-                </Link>
+                <EnrollButton slug={course.slug} courseId={course.id} loggedIn={!!user} />
               ) : (
-                <Alert variant="warning" title="บางบทเรียนใช้งานไม่ได้ชั่วคราว">ระบบแจ้งผู้สอนแล้ว</Alert>
+                <>
+                  {action.review ? <Alert variant="warning" title="ผลการเรียนเดิมต่างจากบทเรียนปัจจุบัน">ติดต่อผู้สอนเพื่อตรวจสอบผลการเรียนเดิม</Alert>
+                    : enrollment?.status === "completed" && <Alert variant="success" title="คุณเรียนจบและสอบผ่านหลักสูตรนี้แล้ว" />}
+                  {action.reason === "retry" && <Alert variant="warning" title={`คะแนนรวมยังไม่ถึง ${course.passing_quiz_score}%`}>ระบบใช้คะแนนครั้งที่ดีที่สุดของแต่ละคลิป</Alert>}
+                  {action.href !== `/courses/${course.slug}` ? (
+                    <Link href={action.href} className={buttonClass("default", "lg", "w-full")}>
+                      {action.label} <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  ) : action.reason !== "completed" && <Alert variant="warning" title={action.label} />}
+                </>
               )}
               <ul className="grid gap-2 text-sm text-muted-foreground">
                 {enrolled && data.myApplication && (

@@ -78,10 +78,10 @@ export function CourseCard({
           <div className="absolute left-2.5 top-2.5 flex gap-1.5">
             {course.is_verified_course ? (
               <Badge title="หลักสูตรที่ผ่านการรับรองมาตรฐาน มีระบบบันทึกเวลาเรียนจริงและออกวุฒิบัตร Ed25519" className="border-transparent bg-background/95 text-foreground shadow-xs backdrop-blur cursor-help">
-                <BadgeCheck className="h-3.5 w-3.5 text-success" /> Verified
+                <BadgeCheck className="h-3.5 w-3.5 text-success" /> ผ่านการรับรอง
               </Badge>
             ) : (
-              <Badge className="border-transparent bg-background/95 text-muted-foreground shadow-xs backdrop-blur">Community</Badge>
+              <Badge className="border-transparent bg-background/95 text-muted-foreground shadow-xs backdrop-blur">หลักสูตรชุมชน</Badge>
             )}
             <CourseTypeBadge type={course.course_type} />
           </div>
@@ -124,10 +124,10 @@ export function CourseCard({
         <div className="absolute left-3 top-3 flex gap-1.5">
           {course.is_verified_course ? (
             <Badge title="หลักสูตรที่ผ่านการรับรองมาตรฐาน มีระบบบันทึกเวลาเรียนจริงและออกวุฒิบัตร Ed25519" className="border-transparent bg-background/95 text-foreground shadow-xs backdrop-blur cursor-help">
-              <BadgeCheck className="h-3.5 w-3.5 text-success" /> Verified
+              <BadgeCheck className="h-3.5 w-3.5 text-success" /> ผ่านการรับรอง
             </Badge>
           ) : (
-            <Badge className="border-transparent bg-background/95 text-muted-foreground shadow-xs backdrop-blur">Community</Badge>
+            <Badge className="border-transparent bg-background/95 text-muted-foreground shadow-xs backdrop-blur">หลักสูตรชุมชน</Badge>
           )}
           <CourseTypeBadge type={course.course_type} />
         </div>

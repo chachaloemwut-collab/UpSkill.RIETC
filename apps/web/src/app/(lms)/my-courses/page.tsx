@@ -75,18 +75,18 @@ function Grid({ items, empty }: { items: Enrollment[]; empty: string }) {
           index={i}
           course={e}
           progress={e.progressPercent}
-          href={e.status === "in_progress" && e.next_lesson_id ? `/courses/${e.slug}/lessons/${e.next_lesson_id}` : `/courses/${e.slug}`}
+          href={e.action.href}
           footer={
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {e.status === "completed" ? (
                 <Badge variant="success">
-                  <Award className="h-3.5 w-3.5" /> เรียนจบแล้ว
+                  <Award className="h-3.5 w-3.5" /> {e.action.review ? "ผลเดิมต่างจากบทเรียนปัจจุบัน" : "เรียนจบแล้ว"}
                 </Badge>
               ) : e.status === "revoked" ? (
                 <Badge variant="destructive">ถูกเพิกถอน</Badge>
               ) : (
                 <Badge variant="secondary">
-                  <PlayCircle className="h-3.5 w-3.5" /> {e.next_lesson_title ? `ต่อ: ${e.next_lesson_title}` : "พร้อมทำแบบทดสอบ"}
+                  <PlayCircle className="h-3.5 w-3.5" /> {e.action.label}
                 </Badge>
               )}
             </div>

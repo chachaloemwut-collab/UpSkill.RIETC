@@ -92,8 +92,8 @@ export function CourseCatalog({ courses, initialQuery, initialType = "all" }: { 
             onValueChange={(v) => setFilter(v as Filter)}
             options={[
               { value: "all", label: "ทั้งหมด" },
-              { value: "verified", label: "Verified" },
-              { value: "community", label: "Community" },
+              { value: "verified", label: "ผ่านการรับรอง" },
+              { value: "community", label: "หลักสูตรชุมชน" },
             ]}
           />
         </div>
