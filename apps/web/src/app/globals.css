@@ -441,8 +441,8 @@
   .account-task { display: flex; align-items: center; gap: .8rem; min-height: 3.25rem; padding: .8rem 1rem; border: 1px solid hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--card)); }
   .account-task > :last-child { margin-left: auto; }
   .account-screen { display: none; scroll-margin-top: 5rem; }
-  .account-screen:target { display: grid; grid-template-columns: minmax(0,1fr); }
-  .account-index:has(.account-screen:target) > :not(:target) { display: none; }
+  .account-screen:is(:target, [data-current-section]) { display: grid; grid-template-columns: minmax(0,1fr); }
+  .account-index:has(.account-screen:is(:target, [data-current-section])) > :not(:target, [data-current-section]) { display: none; }
   .account-return { display: inline-flex; align-items: center; min-height: 44px; color: hsl(var(--primary)); }
 }
 

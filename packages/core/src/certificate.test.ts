@@ -138,3 +138,15 @@ describe("certificate", () => {
     expect(formatStudyDurationTh(600)).toBe("0 ชั่วโมง");
   });
 });
+
+it("keeps old signatures verifiable when rotating the active signing key", () => {
+  const next = generateKeyPairSync("ed25519");
+  const nextPrivate = next.privateKey.export({ format: "der", type: "pkcs8" }).toString("base64url");
+  const nextPublic = next.publicKey.export({ format: "der", type: "spki" }).toString("base64url");
+  const keys = { previous: pub, current: nextPublic };
+  const old = signCertificate(payload, "previous", priv);
+  const fresh = signCertificate(payload, "current", nextPrivate);
+  expect(verifyCertificate(old, keys, record).ok).toBe(true);
+  expect(verifyCertificate(fresh, keys, record).ok).toBe(true);
+  expect(verifyCertificate(old, { current: nextPublic }, record).ok).toBe(false);
+});
