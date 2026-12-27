@@ -1,3 +1,4 @@
+import { approvedSnapshot } from "@/server/certificates/transfer";
 import { PdfStatus, RefreshPendingPdf } from "@/components/certificate/PdfStatus";
 import { CERTIFICATE_TITLE } from "@upskill/core/certificate-patterns";
 import type { Metadata } from "next";
@@ -65,7 +66,7 @@ export default async function CertificatePage({ params }: { params: Promise<{ sl
             align: snap.text_align_snapshot,
             documentType: snap.document_type_snapshot,
             documentName: snap.document_name_snapshot,
-            achievement: snap.achievement_snapshot,
+            approvedAchievement: await approvedSnapshot(snap.certificate_code, snap.achievement_snapshot),
             courseTitle: snap.course_title_snapshot,
             signerName: snap.instructor_name_snapshot,
             signerTitle: snap.signer_title_snapshot,

@@ -89,3 +89,10 @@ describe("certificate artwork", () => {
     assert.ok(long.includes("#4a2a9c"));
   });
 });
+
+it("prints only approved course text and leaves test documents unchanged", () => {
+  const achievement = "ข้อความทดสอบเฉพาะหลักสูตร";
+  assert.ok(!buildCertificateHtml({ ...view, achievement }, assets).includes(achievement));
+  assert.ok(buildCertificateHtml({ ...view, achievement, approvedTransfer: true }, assets).includes(achievement));
+  assert.ok(!buildCertificateHtml({ ...view, achievement, approvedTransfer: true, documentType: "development_test" }, assets).includes(achievement));
+});

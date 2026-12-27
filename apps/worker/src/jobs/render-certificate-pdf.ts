@@ -34,6 +34,8 @@ export async function renderCertificatePdf(db: Database, env: Env, code: string,
   const c = await db.selectFrom("certificates").selectAll().where("certificate_code", "=", code).executeTakeFirstOrThrow();
 
   // Site-wide layout options (issuing body); a missing row means the defaults
+  const approval = await db.selectFrom("system_settings").select("value").where("key", "=", `transfer_issued:${code}`).executeTakeFirst();
+  const value = approval?.value;
   const displayRow = await db.selectFrom("system_settings").select("value").where("key", "=", "certificate_display").executeTakeFirst();
   const display = parseCertificateDisplay(displayRow?.value);
 
@@ -88,6 +90,7 @@ export async function renderCertificatePdf(db: Database, env: Env, code: string,
       courseTitle: c.course_title_snapshot,
       signerName: c.instructor_name_snapshot,
       signerTitle: c.signer_title_snapshot,
+      approvedTransfer: !!value && typeof value === "object" && !Array.isArray(value) && value.text === c.achievement_snapshot,
       achievement: c.achievement_snapshot,
       studySec: c.total_actual_study_sec,
       quizScore: c.quiz_score_snapshot,

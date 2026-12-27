@@ -33,6 +33,7 @@ export function CertificatePreview({
   template,
   align,
   documentType,
+  approvedAchievement,
   courseTitle,
   signerName,
   signerTitle,
@@ -47,6 +48,7 @@ export function CertificatePreview({
   /** Kept for callers; the printed title/sentence are the fixed วุฒิบัตร wording (CERTIFICATE_TITLE) */
   documentName?: string;
   achievement?: string | null;
+  approvedAchievement?: string | null;
   courseTitle: string;
   signerName?: string | null;
   signerTitle?: string | null;
@@ -112,7 +114,7 @@ export function CertificatePreview({
             {r.recipientName}
           </p>
           <div style={{ height: "0.12cqw", width: "46cqw", background: p.accent, marginTop: "0.3cqw" }} aria-hidden />
-          <p style={{ fontSize: "1.8cqw", marginTop: "0.7cqw" }}>{certificateAchievement(documentType)}</p>
+          <p style={{ fontSize: "1.8cqw", marginTop: "0.7cqw" }}>{(!isTest && approvedAchievement) || certificateAchievement(documentType)}</p>
           <p className="font-semibold" style={{ fontSize: courseTitle.length > 60 ? "1.9cqw" : "2.4cqw", lineHeight: 1.35, color: p.title, fontFamily: prompt }}>
             หลักสูตร {courseTitle}
           </p>
