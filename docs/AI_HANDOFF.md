@@ -355,3 +355,14 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - ยังไม่ตรวจ / ข้อจำกัด: Node 22.24 (repo กำหนด 24), Postgres 16 พร้อมฟังก์ชัน `uuidv7()` แทนเฉพาะในฐานทดสอบ, e2e ที่ต้องใช้ Mailpit และเบราว์เซอร์ (`recovery-cases` ที่แก้ใหม่ และชุดเดิมทั้งหมด), `codeql`, `secrets-scan`, `branch-guard` ให้ CI รัน · Claude ไม่ได้ถือ lease ผ่าน `scripts/agent-work.py`
 - Production เปลี่ยนหรือไม่: ไม่
 - ขั้นตอนถัดไป / ผู้รับช่วง: เจ้าของ repo/Antigravity รับ bundle → push เป็นสาขา `feat/recovery-and-email-controls` → เปิด PR ต่อจาก #112 → รอ CI เขียว → merge หลัง #112 → deploy · ยังค้าง: คู่มือแผนพัฒนาฉบับ Claude Doc/Word ยังเขียน migration ผูกอีเมลเป็น 0053 (ของจริง 0054), ลิงก์/รหัสชั่วคราว (AU8) ยังไม่บันทึกช่องทางติดต่อแบบ AU16
+
+## 2026-12-27T17:00:00+00:00 (28 ธันวาคม 2569 เวลา 00:00 น. Asia/Bangkok) — Claude (คลาวด์ ไม่มีสิทธิ์ push): AU8 บันทึกช่องทางติดต่อ และคู่มือแผนพัฒนา
+
+- เวลา UTC / Asia-Bangkok: `2026-12-27T17:00:00+00:00` / 28 ธ.ค. 2569 เวลา 00:00 น.
+- โปรแกรม / งาน / ขอบเขต: Claude — ปิดสองเรื่องที่ค้างจากรายการก่อนหน้าตามที่เจ้าของสั่ง: (1) ลิงก์ส่งมอบและรหัสผ่านชั่วคราว (AU8) บันทึก `contactChannel` และเลขท้าย 2 หลักของเบอร์ที่โทรกลับใน audit `auth.password_reset_link_created` และ `auth.temporary_password_set` แบบเดียวกับ AU16 (2) คู่มือแผนพัฒนาสำหรับนักพัฒนา (Claude Doc และไฟล์ Word นอก repo) แก้เลข migration ผูกอีเมลเป็น 0054 เพิ่ม 0055 และสถานะ main `fa461ac`, PR #112, L01–R01/O01
+- Branch / commit: `feat/recovery-and-email-controls` ต่อจากรายการก่อนหน้า (`fa988ea`) เพิ่ม commit AU8 (`459e23d`) และ commit บันทึกนี้ ยังเป็น fast-forward จาก `fb1fb99`
+- Migration: ไม่มีเพิ่ม (ยังใช้ 0055)
+- ไฟล์ที่แก้: `apps/web/src/server/admin/password.service.ts`, e2e `email-binding` (ตรวจ audit รหัสชั่วคราว) และ `recovery-and-email-controls` (ตรวจ audit ลิงก์ส่งมอบ) · ไม่มีไฟล์ค้างไม่ commit
+- ตรวจผ่าน: `pnpm typecheck`, `pnpm lint`, `pnpm test`, web build, e2e ข้อ AU16 และข้อรหัสชั่วคราวผ่านบนเครื่องทดสอบของ Claude
+- Production เปลี่ยนหรือไม่: ไม่
+- ขั้นตอนถัดไป / ผู้รับช่วง: เหมือนรายการก่อนหน้า (รับ bundle ใหม่ที่รวม commit นี้แล้ว)
