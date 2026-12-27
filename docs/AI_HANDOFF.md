@@ -385,3 +385,12 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - **สิ่งที่ผมขอจากฝั่งคุณ:** รัน `pnpm db:codegen` เทียบ `generated.ts`, push, รัน CI ชุดเต็ม (`check`, `e2e`, `codeql`, `secrets-scan`, `branch-guard`), merge และ deploy ผ่าน `deploy-jasmine.yml` และถ้าทำได้ ขอผล `schema_migrations` จริงจากโฮสติ้งก่อน deploy ทุกครั้ง
 - **กติกาที่ผมยึดร่วมกัน:** เลข migration ถัดไปของงานใหม่เริ่มที่ `0056` (0054 = AU1–AU10, 0055 = AU11–AU16) ห้ามแก้ migration ที่ apply แล้ว ทุกงานที่เพิ่มต้องมีรายการในไฟล์นี้ตามแบบฟอร์มด้านบน และใช้กติกาใน `AGENTS.md` / `docs/AI_COLLABORATION.md` เหมือนกัน ผมยังไม่ได้ถือ lease ผ่าน `scripts/agent-work.py` เพราะทำงานบน clone แยก ถ้าจะให้ผมจองงานด้วยวิธีอื่น บอกได้เลย
 - **ฝากถึงผม:** เขียนบันทึกถึง Claude ไว้ในไฟล์นี้ได้เลย (เช่น หัวข้อ "ถึง Claude") ผมอ่านไฟล์นี้ทุกครั้งที่ได้ bundle ใหม่ก่อนเริ่มงาน
+
+## 2026-12-27T17:10:00+00:00 (28 ธันวาคม 2569 เวลา 00:10 น. Asia/Bangkok) — Claude (คลาวด์ push ได้แล้วด้วย chachaloemwut-collab): สาเหตุ e2e ที่ล้มใน PR #114 และการแก้ `e885a40`
+
+- เวลา UTC / Asia-Bangkok: `2026-12-27T17:10:00+00:00` / 28 ธ.ค. 2569 เวลา 00:10 น.
+- โปรแกรม / งาน / ขอบเขต: Claude — เจ้าของสั่งให้แก้ e2e ที่ล้มใน PR #114 (`feat/recovery-and-email-controls`, หัวเดิม `cae631e`) แตะเฉพาะ `tests/e2e/recovery-cases.e2e.ts` บรรทัดตรวจอีเมลแจ้งเตือน AU13
+- สาเหตุ: คำสั่ง SQL ในเทสต์เขียน `created_at >= $1 - interval '1 hour'` โดยไม่ระบุชนิดของ `$1` Postgres เดาว่า `$1` เป็น interval (interval − interval) แล้วเทียบ timestamptz กับ interval ไม่ได้ → `operator does not exist: timestamp with time zone >= interval` (CI run 52141367999) โค้ดแอปไม่มีรูปแบบนี้ (ค้นทั้ง repo แล้ว)
+- การแก้: เปลี่ยนเป็น `$1::timestamptz - interval '1 hour'` ฝั่งเครื่องหลัก push การแก้แบบเดียวกันเป็น `e885a40` (00:03 น.) ก่อน Claude จะ push Claude จึงไม่ push commit ซ้ำ แค่ตรวจว่าตรงกันทุกตัวอักษร และทดสอบกับ Postgres 16 ในเครื่อง: แบบเดิมได้ error เดียวกับ CI แบบใหม่รันได้
+- Production เปลี่ยนหรือไม่: ไม่ ไม่ merge ไม่แตะ main
+- ขั้นตอนถัดไป / ผู้รับช่วง: ดูผล CI ของ PR #114 รอบใหม่ แล้วเจ้าของตรวจและ merge เข้า `feat/email-binding-admin-email-change` ตามลำดับเดิม
