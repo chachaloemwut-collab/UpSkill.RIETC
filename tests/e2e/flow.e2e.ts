@@ -94,6 +94,34 @@ describe("sign-up and login", () => {
     expect((await learner.req("/api/user/me")).json.email).toBe(learnerEmail);
   });
 
+  it("reopens account sections and reads persisted notification choices", async () => {
+    const path = "/api/user/email-preferences";
+    expect((await learner.req(path, { method: "PATCH", body: {
+      course_updates_enabled: false, learning_reminders_enabled: true, weekly_summary_enabled: true, preferred_locale: "th",
+    } })).status).toBe(200);
+    const page = await learner.req("/me");
+    for (const id of ["profile", "credential", "notifications", "password", "devices", "privacy", "emails", "tokens"]) {
+      expect(page.text.includes(`id="${id}"`)).toBe(true);
+    }
+    expect((await learner.req(path)).json).toMatchObject({ courseUpdatesEnabled: false, weeklySummaryEnabled: true });
+    expect((await learner.req("/api/user/emails")).status).toBe(200);
+    const exported = await learner.req("/api/user/data-export");
+    expect(exported.status).toBe(200);
+    expect(exported.headers.get("content-disposition")).toContain("attachment");
+  });
+
+  it("shows a new personal token once and persists revocation", async () => {
+    const path = "/api/user/api-tokens";
+    const created = await learner.req(path, { body: { name: "account review" } });
+    expect(created.status).toBe(200);
+    const { token, id } = created.json;
+    const list = await learner.req(path);
+    expect(list.text.includes(token)).toBe(false);
+    expect(list.json.tokens[0].id).toBe(id);
+    expect((await learner.req(path, { method: "DELETE", body: { id } })).status).toBe(200);
+    expect((await learner.req(path)).json.tokens[0].revoked_at).toBeTruthy();
+  });
+
   it("accepts normalized identifiers and requires verification of secondary addresses", async () => {
     const username = "member" + run;
     const alias = `secondary-${run}@e2e.test`;
