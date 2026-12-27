@@ -49,7 +49,10 @@ SELECT 'G12 อีเมลที่แอดมินเคยกดยืน�
   WHERE a.action = 'user.admin_updated' AND a.details->>'emailVerifiedManually' = 'true'
     AND p.email_verified_at IS NOT NULL AND p.email_verified_at <= a.created_at + interval '1 minute'
 UNION ALL
--- 0055 (AU12): cases opened before the short tracking code keep the long code; they stay trackable as they are
+-- 0055 (AU12): cases opened before the short tracking code keep the long code; they stay trackable as they are.
+-- Read through to_jsonb so the report also runs on a database still at 0052-0054 (production before this release),
+-- where every open case is such a case.
 SELECT 'G14 เรื่องกู้บัญชีที่เปิดก่อนมีรหัสติดตาม 8 ตัว (ยังติดตามด้วยรหัสเดิมได้)', count(*)::int
-  FROM recovery_cases WHERE tracking_code_hash IS NULL AND status NOT IN ('resolved', 'declined', 'recovered', 'cancelled', 'expired')
+  FROM recovery_cases r WHERE to_jsonb(r)->>'tracking_code_hash' IS NULL
+    AND r.status NOT IN ('resolved', 'declined', 'recovered', 'cancelled', 'expired')
 ORDER BY 1;
