@@ -362,10 +362,11 @@ export async function approveEmailChangeRequest(approverId: string, requestId: s
     await db.updateTable("email_change_requests").set({ status: "expired", decided_at: new Date() }).where("id", "=", requestId).where("status", "=", "pending").execute();
     throw new HttpError(409, "EMAIL_CHANGE_REQUEST_CLOSED", "คำขอนี้หมดอายุแล้ว กรุณาให้ผู้ดูแลส่งคำขอใหม่");
   }
-  const user = await loadTarget(approverId, request.user_id);
-  await requireDirectHandover(approverId, request.user_id);
-  await requireOutboundEmail();
   const proof = request.proof_method as ProofMethod;
+  const user = await loadTarget(approverId, request.user_id);
+  // The approver applies the same rules as a direct change, with the proof the requester recorded
+  await requireDirectHandover(approverId, request.user_id, proof);
+  await requireOutboundEmail();
   const contact = await contactRecord(user.id, proof);
   return applyEmailChange(request.requested_by, user, request.new_email.toLowerCase(), proof, contact, meta, { requestId, approvedBy: approverId });
 }
