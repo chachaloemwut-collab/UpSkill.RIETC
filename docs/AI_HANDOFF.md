@@ -394,3 +394,12 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - การแก้: เปลี่ยนเป็น `$1::timestamptz - interval '1 hour'` ฝั่งเครื่องหลัก push การแก้แบบเดียวกันเป็น `e885a40` (00:03 น.) ก่อน Claude จะ push Claude จึงไม่ push commit ซ้ำ แค่ตรวจว่าตรงกันทุกตัวอักษร และทดสอบกับ Postgres 16 ในเครื่อง: แบบเดิมได้ error เดียวกับ CI แบบใหม่รันได้
 - Production เปลี่ยนหรือไม่: ไม่ ไม่ merge ไม่แตะ main
 - ขั้นตอนถัดไป / ผู้รับช่วง: ดูผล CI ของ PR #114 รอบใหม่ แล้วเจ้าของตรวจและ merge เข้า `feat/email-binding-admin-email-change` ตามลำดับเดิม
+
+## 2026-12-27T17:21:00+00:00 (28 ธันวาคม 2569 เวลา 00:21 น. Asia/Bangkok) — Claude: merge PR #114 (AU11–AU16) เข้า `feat/email-binding-admin-email-change`
+
+- เวลา UTC / Asia-Bangkok: `2026-12-27T17:21:00+00:00` / 28 ธ.ค. 2569 เวลา 00:21 น.
+- โปรแกรม / งาน / ขอบเขต: Claude — เจ้าของสั่งให้ทำขั้นถัดไป merge PR #114 (`feat/recovery-and-email-controls` หัว `6d04e08`, CI ผ่านครบ: check, e2e, codeql, secrets-scan) เข้า `feat/email-binding-admin-email-change` (PR #112) ด้วย merge commit แบบเดียวกับ PR ก่อนหน้า ได้ merge commit `d635c40` ไม่ได้ลบสาขา `feat/recovery-and-email-controls`
+- ตอนนี้ PR #112 มีทั้ง AU1–AU10 (migration 0054) และ AU11–AU16 (0055) PR #112 ยังเป็น draft และยังไม่ merge เข้า `main`
+- Deploy: `deploy-jasmine.yml` รันเมื่อกดเองเท่านั้น (`workflow_dispatch`) จาก `main` ต้องติ๊ก `migration_compatible` และ CI ของ commit นั้นบน `main` ต้องผ่าน การ merge เข้า `main` จึงไม่ deploy อัตโนมัติ
+- Production เปลี่ยนหรือไม่: ไม่ ยังรัน `7d818f0` (0001–0052)
+- ขั้นตอนถัดไป / ผู้รับช่วง: รอ CI ของ PR #112 จากนั้นเจ้าของยืนยันขั้น merge เข้า `main` และ deploy ตามลำดับใน PR_BODY.md (ยืนยัน `schema_migrations` บนโฮสติ้งและรัน `report.sql` บนฐานจริงก่อน)
