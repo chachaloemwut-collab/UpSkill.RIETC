@@ -28,7 +28,7 @@ it("accepts a learner without a session or JavaScript and gives a short private 
     const stored = await withDb(async c=>(await c.query("SELECT national_id_last4 FROM recovery_cases WHERE created_at >= $1 AND national_id_last4 = $2",[started,nationalId.slice(-4)])).rows);
     expect(stored.length).toBeGreaterThan(0);
     // AU13: the admins hear about it (one mail per hour, without the requester's details)
-    const alerts = await withDb(async c=>(await c.query("SELECT count(*)::int AS n FROM email_outbox WHERE deduplication_key LIKE 'recovery-new:%' AND created_at >= $1 - interval '1 hour'",[started])).rows[0].n);
+    const alerts = await withDb(async c=>(await c.query("SELECT count(*)::int AS n FROM email_outbox WHERE deduplication_key LIKE 'recovery-new:%' AND created_at >= $1::timestamptz - interval '1 hour'",[started])).rows[0].n);
     expect(alerts).toBeGreaterThan(0);
     await page.getByLabel(/รหัสติดตาม 8 ตัว/).fill(code.toLowerCase().replace("-"," "));
     await page.getByRole("button",{name:"ตรวจสอบสถานะ"}).click();
