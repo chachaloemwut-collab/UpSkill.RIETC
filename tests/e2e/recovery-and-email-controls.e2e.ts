@@ -58,7 +58,9 @@ describe("AU14 email sign-up while email is down", () => {
       const overview = await admin.req("/admin");
       expect(overview.text).toContain("email-health-banner");
     } finally {
-      if (existing) await withDb(async (c) => c.query("update email_provider_settings set last_test_status = null where id = 1"));
+      await withDb(async (c) => existing
+        ? c.query("update email_provider_settings set last_test_status = null where id = 1")
+        : c.query("delete from email_provider_settings where id = 1 and sender_email = 'e2e-controls@upskill.test'"));
     }
     // Back to normal: sign-up works again
     expect((await register(`up-${run}@e2e.test`)).status).toBe(200);
