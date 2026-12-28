@@ -584,3 +584,10 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 
 - โปรแกรม / งาน / ขอบเขต: Claude — `components/admin/ReportFunnel.tsx` (ใหม่) แสดงวงเรียนจบ/ลงทะเบียน และวงได้รับวุฒิบัตร/ลงทะเบียน แยกกัน (ไม่บวกกัน ตามหมายเหตุเดิมของหน้า) พร้อมจำนวนลงทะเบียนและกำลังเรียน ใส่ที่ `app/(lms)/admin/reports/page.tsx` เหนือสรุปรายหลักสูตร ซ่อนตอนพิมพ์ (`no-print`) ตัวเลขมาจาก `courseSummary` เดิม ไม่มี query ใหม่
 - Branch: `feat/ui-adopt-widgets-reports` · Migration: ไม่มี · Production: ไม่เปลี่ยน
+
+## 2026-12-28T14:40:00+00:00 (28 ธันวาคม 2569 เวลา 21:40 น. Asia/Bangkok) — Claude: ชุด 9 หน้าต่างซ้อน การ์ดขยาย สติกเกอร์ และอีโมจิเพิ่ม
+
+- โปรแกรม / งาน / ขอบเขต: Claude — `components/overlays` (ใหม่): `OriginSheet` (ขยายออกจากปุ่มที่กดด้วย FLIP + spring, หดกลับเมื่อปิด, บนมือถือเป็น bottom sheet ที่ลากลง/สะบัดเพื่อปิด, Escape/พื้นหลัง/ปุ่ม × ปิดได้, ดักโฟกัสในหน้าต่างและคืนโฟกัสให้ปุ่มเดิม, ล็อกการเลื่อนหน้า) และ `ExpandCard` (การ์ดที่ขยายเป็นรายละเอียด ใช้ `OriginSheet` แบบ `variant="expand"`)
+- `components/emoji`: อีโมจิเพิ่ม 6 ตัว (`tired` `sleepy` `focus` `book` `rocket` `bulb`) และ `Sticker.tsx` `CelebrationSticker` สติกเกอร์ฉลองเรียนจบ (ข้อความเป็นตัวอักษรจริง อ่านด้วยโปรแกรมอ่านหน้าจอได้) วาดเองทั้งหมด
+- ยังไม่ได้ใช้ในหน้าใดของระบบ (เพิ่มเข้าคลังก่อน) · อัปเดต `docs/UI_KIT_CATALOG_TH.md`
+- Branch: `feat/ui-kit-set9-overlays` · Migration: ไม่มี · Production: ไม่เปลี่ยน

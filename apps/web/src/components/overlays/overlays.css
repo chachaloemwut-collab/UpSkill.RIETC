@@ -1,0 +1,51 @@
+/*
+ * UpSkill overlays that move with weight: OriginSheet (grows from the button that opened it; a bottom sheet on
+ * phones that can be swiped away) and ExpandCard (a card that grows into its detail). Positions are driven by the
+ * springs in components/buttons/physics.ts; this file only lays things out. Reduced motion: the springs jump.
+ */
+.osh { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 1rem; }
+.osh-backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / 0.45); backdrop-filter: blur(2px); opacity: 0; }
+.osh-panel {
+  position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(34rem, 100%); max-height: min(85vh, 46rem);
+  border: 1px solid hsl(var(--border)); border-radius: 1.25rem; background: hsl(var(--card)); color: hsl(var(--card-foreground));
+  box-shadow: 0 30px 60px -24px rgb(0 0 0 / 0.5); transform-origin: center; will-change: transform; outline: none; overflow: hidden;
+}
+.osh-grip { display: grid; gap: 0.25rem; padding: 1rem 1rem 0.5rem 1.25rem; touch-action: none; }
+.osh-handle { display: none; justify-self: center; width: 2.75rem; height: 0.3rem; border-radius: 9999px; background: hsl(var(--muted-foreground) / 0.35); }
+.osh-head { display: flex; align-items: flex-start; gap: 0.75rem; }
+.osh-titles { display: grid; gap: 0.2rem; min-width: 0; flex: 1; }
+.osh-title { margin: 0; font-size: 1.1rem; font-weight: 600; line-height: 1.35; }
+.osh-desc { margin: 0; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+.osh-close {
+  display: inline-grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; margin: -0.35rem -0.35rem 0 0; border: 0; border-radius: 9999px;
+  background: transparent; color: hsl(var(--muted-foreground)); cursor: pointer; transition: background-color 200ms, scale 200ms var(--ease-spring-snappy);
+}
+.osh-close svg { width: 1.15rem; height: 1.15rem; }
+.osh-close:hover { background: hsl(var(--accent)); color: hsl(var(--foreground)); }
+.osh-close:active { scale: 0.9; }
+.osh-close:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
+.osh-body { overflow: auto; overscroll-behavior: contain; padding: 0.5rem 1.25rem 1.25rem; }
+
+@media (max-width: 639px) {
+  .osh { place-items: end stretch; padding: 0; }
+  .osh-panel[data-variant="sheet"] {
+    width: 100%; max-height: 88vh; border-radius: 1.25rem 1.25rem 0 0; border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .osh-panel[data-variant="sheet"] .osh-handle { display: block; }
+  .osh-panel[data-variant="sheet"] .osh-grip { padding-top: 0.6rem; cursor: grab; }
+  .osh:has(.osh-panel[data-variant="expand"]) { place-items: center; padding: 0.75rem; padding-top: max(0.75rem, env(safe-area-inset-top)); }
+  .osh-panel[data-variant="expand"] { width: 100%; max-height: calc(100dvh - 1.5rem); }
+}
+
+/* ---------- ExpandCard ---------- */
+.xcard {
+  display: block; width: 100%; padding: 0; border: 1px solid hsl(var(--border)); border-radius: 1rem; background: hsl(var(--card)); color: inherit;
+  font: inherit; text-align: start; cursor: pointer; overflow: hidden;
+  transition: translate 300ms var(--ease-spring-snappy), box-shadow 300ms, opacity 160ms, border-color 200ms;
+}
+.xcard:hover { translate: 0 -2px; box-shadow: 0 16px 30px -18px rgb(0 0 0 / 0.4); }
+.xcard:active { translate: 0 0; }
+.xcard:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); }
+/* while open the panel stands in for the card, so the card itself steps out of the list */
+.xcard[data-open] { opacity: 0; }
