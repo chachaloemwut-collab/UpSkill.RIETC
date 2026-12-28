@@ -472,3 +472,12 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - Migration: ไม่มี · Production: ไม่เปลี่ยน
 - ตรวจผ่าน: ไวยากรณ์ TS ผ่าน · typecheck/lint/test ดู CI
 - ขั้นตอนถัดไป: ชุด 5 ตามลำดับใน `docs/UI_KIT_CATALOG_TH.md`
+
+## 2026-12-28T12:05:00+00:00 (28 ธันวาคม 2569 เวลา 19:05 น. Asia/Bangkok) — Claude: ชุดที่ 5 ฟอร์มประกอบรอบสองและช่องกรอกพิเศษ
+
+- โปรแกรม / งาน / ขอบเขต: Claude — ทำต่อตามที่เจ้าของให้ทยอยเพิ่มจนครบ: `apps/web/src/components/forms/` `PasswordStrengthField` + `AccountFields` (กติกา 12–128 ตัว เท่ากับ `PASSWORD_POLICY` ใน `packages/infra/src/password.ts` ข้ออื่นเป็นคำแนะนำ), `GuardianField` (ใช้ `GUARDIAN_CONSENT_TEXT` และชื่อช่อง `guardianName`/`guardianConsent` เดิม เพิ่ม `guardianRelation`), `EducationField`, `ConsentCard`, `StepForm`, `OtpField`, `FileDropZone`, `CountTextarea`, `SearchExpand`, `ChoiceChips`
+- อัปเดต `docs/UI_KIT_CATALOG_TH.md` (ชุด 5 เสร็จ, เพิ่มชุด 10)
+- ข้อควรรู้: ถ้าจะใช้ `PASSWORD_MIN` ร่วมกับเซิร์ฟเวอร์จริง ควรย้ายค่าไปไว้ใน `packages/core` ภายหลัง (ตอนนี้ client import `@upskill/infra` ไม่ได้เพราะ argon2)
+- Branch / commit: `feat/ui-motion-forms2` (Draft PR, base `feat/ui-motion-emoji`)
+- Migration: ไม่มี · Production: ไม่เปลี่ยน
+- ตรวจผ่าน: ไวยากรณ์ TS ผ่าน · typecheck/lint/test ดู CI
