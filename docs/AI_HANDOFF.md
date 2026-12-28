@@ -445,3 +445,13 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - ยังไม่ตรวจ: ทดสอบด้วยมือบนเบราว์เซอร์จริงในแอป (Claude ไม่มีเบราว์เซอร์ที่เปิดหน้าในเครื่องได้), e2e ของปุ่มเหล่านี้ยังไม่มีเพราะยังไม่มีหน้าใดเรียกใช้
 - Production เปลี่ยนหรือไม่: ไม่
 - ขั้นตอนถัดไป / ผู้รับช่วง: เจ้าของลองบนหน้าตัวอย่าง แล้วเลือกขั้นแรกของแผนย้ายใน `docs/MOTION_BUTTONS_TH.md`
+
+## 2026-12-28T11:40:00+00:00 (28 ธันวาคม 2569 เวลา 18:40 น. Asia/Bangkok) — Claude: ช่องกรอกเคลื่อนไหวแบบประกอบสำหรับข้อมูลคนไทย (ชุดฟอร์ม)
+
+- โปรแกรม / งาน / ขอบเขต: Claude — เจ้าของให้ทำองค์ประกอบเว็บให้ครบทุกแบบ ทยอยเพิ่มเป็นชุด ชุดนี้คือฟอร์มประกอบ: `MotionInput`, `ThaiNameField`, `NationalIdField`, `PhoneField`, `ThaiBirthDateField`, `ThaiAddressField` ใน `apps/web/src/components/fields/` ใช้ชื่อช่องเดียวกับ `ProfileFields` และตรวจด้วยฟังก์ชันของ `@upskill/core/profile` ตัวเดียวกับฝั่งเซิร์ฟเวอร์
+- core: เพิ่ม `packages/core/src/thai-postal.ts` (รหัสไปรษณีย์ 2 หลักแรก → จังหวัด, 10xxx = กรุงเทพฯ หรือ สมุทรปราการ) + test และ export `./thai-postal` ใน `packages/core/package.json` ใช้เพื่อ "แนะนำ" จังหวัดเท่านั้น
+- Branch / commit: `feat/ui-motion-fields` (Draft PR #117, base `feat/ui-motion-buttons`)
+- Migration: ไม่มี (เลขถัดไปยังเป็น `0056`)
+- ตรวจผ่าน: ตารางรหัสไปรษณีย์ครอบคลุม 77 จังหวัดตรงกับ `THAI_PROVINCES` ไม่ซ้ำ (รันด้วย Node), ไวยากรณ์ TS ผ่าน · typecheck/lint/test ดู CI ของ PR #117
+- ระบบเก่าที่จะย้ายภายหลัง: `ProfileFields.tsx`, `ContactEditor.tsx`, `CourseApplicationForm.tsx` (ยังไม่แก้)
+- Production เปลี่ยนหรือไม่: ไม่

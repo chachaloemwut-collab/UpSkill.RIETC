@@ -12,6 +12,7 @@
     "./cohort": "./src/cohort.ts",
     "./eligibility": "./src/eligibility.ts",
     "./profile": "./src/profile.ts",
+    "./thai-postal": "./src/thai-postal.ts",
     "./completion": "./src/completion.ts",
     "./application": "./src/application.ts",
     "./certificate-patterns": "./src/certificate-patterns.ts",
