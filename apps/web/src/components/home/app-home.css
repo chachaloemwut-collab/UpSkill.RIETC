@@ -1,0 +1,50 @@
+/* Phone home (AppHome): greeting card with floating emoji, big tiles with animated emoji. Theme tokens only. */
+.ah-hello {
+  position: relative; overflow: hidden; display: grid; gap: 0.6rem; justify-items: start; padding: 1.4rem 1.25rem 1.3rem; border-radius: 1.5rem;
+  background:
+    radial-gradient(120% 90% at 100% 0%, hsl(var(--primary) / 0.22), transparent 60%),
+    radial-gradient(90% 80% at 0% 100%, hsl(43 96% 60% / 0.22), transparent 60%),
+    hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  animation: ah-in 620ms var(--ease-spring-snappy) both;
+}
+.ah-title { margin: 0.4rem 0 0; font-size: 1.6rem; font-weight: 700; line-height: 1.3; padding-inline-end: 3.5rem; }
+.ah-sub { margin: 0; max-width: 22rem; font-size: 0.95rem; line-height: 1.6; color: hsl(var(--muted-foreground)); }
+.ah-cta {
+  display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.9rem; margin-top: 0.35rem; padding: 0 1.2rem; border-radius: 9999px;
+  background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-weight: 600; box-shadow: 0 12px 24px -14px hsl(var(--primary));
+  transition: scale 220ms var(--ease-spring-bouncy), translate 220ms var(--ease-spring-bouncy);
+}
+.ah-cta:active { scale: 0.95; }
+.ah-cta svg { flex: none; transition: translate 260ms var(--ease-spring-snappy); }
+.ah-cta:hover svg { translate: 3px 0; }
+.ah-float { position: absolute; display: inline-grid; pointer-events: none; animation: ah-bob 4.5s ease-in-out infinite; }
+.ah-float-1 { top: 0.9rem; right: 1rem; }
+.ah-float-2 { top: 3.6rem; right: 3.6rem; animation-delay: -1.5s; animation-duration: 5.2s; }
+.ah-float-3 { bottom: 0.9rem; right: 1.2rem; animation-delay: -3s; animation-duration: 4s; }
+
+.ah-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 1.1rem 0; }
+.ah-tile {
+  display: grid; align-content: start; gap: 0.2rem; min-height: 8rem; padding: 0.95rem; border-radius: 1.25rem; border: 1px solid hsl(var(--border));
+  background: hsl(var(--card)); box-shadow: 0 10px 24px -20px rgb(0 0 0 / 0.5);
+  animation: ah-in 560ms var(--ease-spring-snappy) both; animation-delay: calc(120ms + var(--i, 0) * 60ms);
+  transition: scale 200ms var(--ease-spring-bouncy), border-color 200ms, box-shadow 200ms; -webkit-tap-highlight-color: transparent;
+}
+.ah-tile:hover { border-color: hsl(var(--primary) / 0.45); box-shadow: 0 14px 28px -18px hsl(var(--primary) / 0.6); }
+.ah-tile:active { scale: 0.95; }
+.ah-tile:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); }
+.ah-tile-emoji { display: inline-grid; place-items: center; width: 3.2rem; height: 3.2rem; margin-bottom: 0.45rem; border-radius: 1rem; background: hsl(var(--secondary)); }
+.ah-tile:nth-child(1) .ah-tile-emoji { background: hsl(var(--primary) / 0.12); }
+.ah-tile:nth-child(2) .ah-tile-emoji { background: hsl(199 92% 60% / 0.16); }
+.ah-tile:nth-child(3) .ah-tile-emoji { background: hsl(43 96% 56% / 0.18); }
+.ah-tile:nth-child(4) .ah-tile-emoji { background: hsl(142 65% 45% / 0.14); }
+.ah-tile-title { font-weight: 600; line-height: 1.35; }
+.ah-tile-hint { font-size: 0.8rem; line-height: 1.45; color: hsl(var(--muted-foreground)); }
+
+.ah-more { display: grid; padding-inline: 1rem; border: 1px solid hsl(var(--border)); border-radius: 1.25rem; background: hsl(var(--card)); animation: ah-in 560ms var(--ease-spring-snappy) 380ms both; }
+.ah-more-link { display: flex; align-items: center; gap: 0.75rem; min-height: 3rem; font-size: 0.9rem; }
+.ah-more-link + .ah-more-link { border-top: 1px solid hsl(var(--border)); }
+.ah-more-link svg { flex: none; }
+
+@keyframes ah-in { from { opacity: 0; translate: 0 12px; scale: 0.98; } }
+@keyframes ah-bob { 0%, 100% { translate: 0 0; rotate: -4deg; } 50% { translate: 0 -7px; rotate: 5deg; } }

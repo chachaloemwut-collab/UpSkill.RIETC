@@ -15,8 +15,11 @@ import { ANNOUNCEMENT_KIND, COHORT_PHASE, formatDateRangeTh, formatDateTh } from
 import { cohortWhen } from "@/components/programs/ProgramCard";
 import { COURSE_TYPES, COURSE_TYPE_INFO } from "@upskill/core/application";
 import { DEFAULT_ISSUER_TH } from "@upskill/core/certificate-patterns";
+import { AnimatedEmoji, type EmojiName } from "@/components/emoji";
 import { LandingNav } from "./LandingNav";
 import styles from "./landing.module.css";
+
+const stepEmoji: EmojiName[] = ["smile", "book", "focus", "trophy"];
 
 const steps = [
   ["ลงทะเบียน", "เลือกหลักสูตร ตรวจสอบคุณสมบัติ และกรอกใบสมัครตามที่หลักสูตรกำหนด"],
@@ -56,6 +59,9 @@ export function LandingPage() {
       <Suspense fallback={<LandingNav hasEvents={false} />}><EventNav /></Suspense>
       <main>
         <section className={styles.hero} aria-labelledby="home-title">
+          <span aria-hidden className={`${styles.float} ${styles.floatA}`}><AnimatedEmoji name="bulb" size={44} play="loop" label="" /></span>
+          <span aria-hidden className={`${styles.float} ${styles.floatB}`}><AnimatedEmoji name="rocket" size={40} play="loop" label="" /></span>
+          <span aria-hidden className={`${styles.float} ${styles.floatC}`}><AnimatedEmoji name="star" size={30} play="loop" label="" /></span>
           <div className={styles.heroGrid}>
             <div>
               <p className={styles.college}>{DEFAULT_ISSUER_TH}</p>
@@ -79,7 +85,7 @@ export function LandingPage() {
           <div className={styles.container}>
             <h2 className={styles.center}>ขั้นตอนการเรียนและรับวุฒิบัตร</h2>
             <ol className={styles.steps}>{steps.map(([title, body], i) => (
-              <li key={title}><span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span><h3>{title}</h3><p>{body}</p></li>
+              <li key={title} style={{ "--i": i } as React.CSSProperties}><span aria-hidden="true" className={styles.stepHead}><span className={styles.stepEmoji}><AnimatedEmoji name={stepEmoji[i] ?? "star"} size={38} play="hover" label="" /></span>{String(i + 1).padStart(2, "0")}</span><h3>{title}</h3><p>{body}</p></li>
             ))}</ol>
           </div>
         </section>
@@ -111,7 +117,9 @@ export function LandingPage() {
         </section>
 
         <section className={styles.closing}>
+          <span aria-hidden className={styles.closingEmoji}><AnimatedEmoji name="party" size={44} play="loop" label="" /><AnimatedEmoji name="clap" size={44} play="loop" label="" /><AnimatedEmoji name="love" size={44} play="loop" label="" /></span>
           <h2>สมัครเข้าอบรมกับวิทยาลัย</h2>
+          <p className={styles.closingLead}>เริ่มเรียนได้วันนี้ ทีละบทตามจังหวะของตัวเอง</p>
           <div className={styles.actions}><Link href="/register" className={buttonClass("default", "lg")}>สร้างบัญชีผู้เรียน</Link><Link href="/courses" className={buttonClass("outline", "lg")}>ดูหลักสูตรทั้งหมด</Link></div>
         </section>
       </main>

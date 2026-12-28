@@ -5,7 +5,7 @@
  */
 .em { --em-n: infinite; overflow: visible; flex: none; }
 .em[data-play="once"], .em[data-replay] { --em-n: 1; }
-.em[data-play="none"] *, .em[data-play="hover"]:not(:hover, :is(button, label, a):hover *, :is(button, label, a):focus-visible *) * { animation: none !important; }
+.em[data-play="none"] *, .em[data-play="hover"]:not(:hover, :is(button, label, a):hover *, :is(button, label, a):active *, :is(button, label, a):focus-visible *) * { animation: none !important; }
 .em * { transform-box: fill-box; transform-origin: center; }
 .em-body { transform-box: view-box; transform-origin: 32px 60px; }
 
