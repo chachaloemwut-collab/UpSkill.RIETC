@@ -481,3 +481,11 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - Branch / commit: `feat/ui-motion-forms2` (Draft PR, base `feat/ui-motion-emoji`)
 - Migration: ไม่มี · Production: ไม่เปลี่ยน
 - ตรวจผ่าน: ไวยากรณ์ TS ผ่าน · typecheck/lint/test ดู CI
+
+## 2026-12-28T12:20:00+00:00 (28 ธันวาคม 2569 เวลา 19:20 น. Asia/Bangkok) — Claude: ชุดที่ 6 การแจ้งเตือนและปุ่มลอย
+
+- โปรแกรม / งาน / ขอบเขต: Claude — `apps/web/src/components/notify/`: `MotionToaster` + `motionToast()` (store ภายในโมดูล ไม่ต้องมี provider, ซ้อนเป็นกอง, ปัดขวาทิ้ง, หยุดนับเวลาเมื่อชี้, `motionToast.promise`), `CountBadge`, `PresenceDot`, `AnnouncementBanner` (จำการปิดใน localStorage ตาม id), `SpeedDial`, `SplitButton` (จำทางเลือกล่าสุด), `useStoredValue`
+- ระบบเก่า: `components/ui/toast.tsx` + `useToast()` ยังใช้อยู่ 41 ไฟล์ ไม่ได้แตะ แผนย้าย N1–N3 อยู่ใน `docs/UI_KIT_CATALOG_TH.md` (แก้ไฟล์เดียวผ่าน adapter)
+- Branch / commit: `feat/ui-motion-notify` (Draft PR, base `feat/ui-motion-forms2`)
+- Migration: ไม่มี · Production: ไม่เปลี่ยน
+- ตรวจผ่าน: ไวยากรณ์ TS ผ่าน · typecheck/lint/test ดู CI
