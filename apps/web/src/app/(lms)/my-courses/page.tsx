@@ -8,6 +8,7 @@ import { Award, BookOpen, PlayCircle } from "lucide-react";
 import { Badge, EmptyState, Tabs, TabsContent, TabsList, TabsTrigger, buttonClass } from "@/components/ui";
 import { PageHeader } from "@/components/common/PageHeader";
 import { CourseCard } from "@/components/course/CourseCard";
+import { LearningSummary } from "@/components/course/LearningSummary";
 import { getCurrentUser } from "@/server/auth/session";
 import { learnerOverview } from "@/server/courses/courses.service";
 
@@ -22,7 +23,7 @@ export default async function MyCoursesPage() {
 }
 
 async function EnrolledCourses({ user }: { user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>> }) {
-  const { enrollments } = await learnerOverview(user.id);
+  const { enrollments, stats } = await learnerOverview(user.id);
   const inProgress = enrollments.filter((e) => e.status === "in_progress");
   const completed = enrollments.filter((e) => e.status === "completed");
 
@@ -45,6 +46,15 @@ async function EnrolledCourses({ user }: { user: NonNullable<Awaited<ReturnType<
           }
         />
       ) : (
+        <>
+        <LearningSummary
+          lessonsDone={inProgress.reduce((n, e) => n + e.completed_lessons, 0)}
+          lessonsTotal={inProgress.reduce((n, e) => n + e.lesson_count, 0)}
+          studySec={stats.studySec}
+          completedCourses={stats.completed}
+          certificates={stats.certificates}
+          current={inProgress[0] ? { title: inProgress[0].title, done: inProgress[0].completed_lessons, total: inProgress[0].lesson_count } : null}
+        />
         <Tabs defaultValue={inProgress.length ? "progress" : "done"}>
           <TabsList>
             <TabsTrigger value="progress">กำลังเรียน ({inProgress.length})</TabsTrigger>
@@ -61,6 +71,7 @@ async function EnrolledCourses({ user }: { user: NonNullable<Awaited<ReturnType<
             <Grid items={enrollments} empty="" />
           </TabsContent>
         </Tabs>
+        </>
       )}
     </>
   );

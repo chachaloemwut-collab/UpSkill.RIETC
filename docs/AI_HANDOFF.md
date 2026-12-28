@@ -538,6 +538,11 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - ระบบเก่า: ไม่มีข้อมูลในฐานข้อมูลเกี่ยวข้อง N3 (ลบโค้ดกล่องเก่า) ทำในไฟล์นี้แล้วเพราะแทนที่ทั้งไฟล์
 - Branch: `feat/ui-adopt-toasts` · Migration: ไม่มี · Production: ไม่เปลี่ยน
 
+## 2026-12-28T12:40:00+00:00 (28 ธันวาคม 2569 เวลา 19:40 น. Asia/Bangkok) — Claude: ใส่วิดเจ็ตในหน้าคอร์สของฉัน
+
+- โปรแกรม / งาน / ขอบเขต: Claude — `components/course/LearningSummary.tsx` ใหม่ (วงบทเรียนที่จบของคอร์สที่กำลังเรียน, เส้นทางหลักสูตรของคอร์สแรกในรายการ, ชั่วโมงเรียน/เรียนจบ/วุฒิบัตร) วางบนหน้า `app/(lms)/my-courses/page.tsx` ใช้ข้อมูลเดิมจาก `learnerOverview` (`completed_lessons`, `lesson_count`, `stats`) ไม่มี query ใหม่
+- แก้ใน `components/widgets/widgets.css`: กระเบื้อง เส้นกราฟ แท่ง ตารางความถี่ และหัวข้อ `RevealText` เคยถูกซ่อนจนกว่า JavaScript จะทำงาน ตอนนี้แสดงตั้งแต่ HTML จากเซิร์ฟเวอร์ แล้วค่อยเล่นแอนิเมชันเมื่อเลื่อนมาถึง (มือถือช้าจะไม่เห็นช่องว่าง)
+- Branch: `feat/ui-adopt-widgets-my-courses` · Migration: ไม่มี · Production: ไม่เปลี่ยน
 ## 2026-12-28T12:48:00+00:00 (28 ธันวาคม 2569 เวลา 19:48 น. Asia/Bangkok) — Claude: B1 ต่อ ปุ่มคัดลอกกุญแจ/ลิงก์เชิญ/token
 
 - โปรแกรม / งาน / ขอบเขต: Claude — `admin/PartnerClientsManager` (กุญแจพาร์ตเนอร์), `admin/AdminInvitations` (ลิงก์เชิญ), `account/ApiTokens` (token) ใช้ `CopyButton` เดิมสามจุดนี้ไม่บอกเมื่อคัดลอกไม่ได้ และ AdminInvitations ขึ้นว่าคัดลอกแล้วแม้คัดลอกไม่สำเร็จ
