@@ -516,7 +516,7 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - ตรวจแล้ว: ไล่ชื่อคลาสและ keyframes ของไฟล์ CSS ทั้งหมดใน `components/` และ `app/` ไม่มีชื่อชนกันอีก (มีแค่ `mf-msg-in` ที่นิยามเหมือนกันสองที่ ไม่มีผล)
 - Migration: ไม่มี · Production: ไม่เปลี่ยน
 
-## 2026-12-28T12:50:00+00:00 (28 ธันวาคม 2569 เวลา 19:50 น. Asia/Bangkok) — Claude: แก้ CSV รายชื่อผู้เรียนของผู้สอนให้กันสูตร Excel
+## 2026-12-28T12:29:00+00:00 (28 ธันวาคม 2569 เวลา 19:29 น. Asia/Bangkok) — Claude: แก้ CSV รายชื่อผู้เรียนของผู้สอนให้กันสูตร Excel
 
 - โปรแกรม / งาน / ขอบเขต: Claude — ระบบเก่าที่พบตอนทำชุด 8: `components/instructor/CourseLearnersRoster.tsx` สร้าง CSV เองโดยไม่ escape `"` และไม่กันเซลล์ที่ขึ้นต้นด้วย `= + - @` แก้ให้ใช้ `csvCell` จาก `lib/trainee-report.ts` แบบเดียวกับ export ฝั่งเซิร์ฟเวอร์ เซลล์ว่างเว้นว่างแทน `-` ขึ้นบรรทัดด้วย CRLF
 - Branch: `fix/roster-csv-escape` · Migration: ไม่มี · Production: ไม่เปลี่ยน
