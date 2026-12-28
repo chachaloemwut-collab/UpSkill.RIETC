@@ -6,15 +6,18 @@ import "./emoji.css";
 /*
  * UpSkill's own emoji, drawn as SVG with moving parts so each one acts out its feeling: the smile blinks, the
  * laughing face shakes and its tears fly, the heart eyes beat, the sad face's tear runs down, the angry face goes red
- * and lets off steam, the flame flickers, the trophy catches the light, the party popper bursts. Original drawings,
+ * and lets off steam, the flame flickers, the trophy catches the light, the party popper bursts. Round two: the tired
+ * face sags and a drop of sweat runs, the sleepy one nods off under floating Zs, the focused one narrows its eyes and
+ * its brow glints, the book's pages flip, the rocket rumbles on its flame, the bulb lights up. Original drawings,
  * not copies of any platform's emoji set.
  */
-export const emojiNames = ["smile", "laugh", "love", "wow", "sad", "angry", "think", "clap", "fire", "trophy", "party", "star", "check"] as const;
+export const emojiNames = ["smile", "laugh", "love", "wow", "sad", "angry", "think", "clap", "fire", "trophy", "party", "star", "check", "tired", "sleepy", "focus", "book", "rocket", "bulb"] as const;
 export type EmojiName = (typeof emojiNames)[number];
 
 export const emojiLabels: Record<EmojiName, string> = {
   smile: "ยิ้ม", laugh: "ขำ", love: "รักเลย", wow: "ว้าว", sad: "เศร้า", angry: "โกรธ", think: "สงสัย",
   clap: "ปรบมือ", fire: "ไฟลุก", trophy: "ถ้วยรางวัล", party: "ฉลอง", star: "ดาว", check: "เรียบร้อย",
+  tired: "เหนื่อย", sleepy: "ง่วง", focus: "ตั้งใจ", book: "หนังสือ", rocket: "จรวด", bulb: "ปิ๊งไอเดีย",
 };
 
 export interface AnimatedEmojiProps {
@@ -167,6 +170,70 @@ function Art({ name }: { name: EmojiName }) {
       );
     case "star":
       return <path d="M32 5l8 17 18.5 2.3-13.6 12.8 3.6 18.4L32 46.4 15.5 55.5l3.6-18.4L5.5 24.3 24 22z" className="em-gold em-twirl" />;
+    case "tired":
+      return (
+        <Face>
+          <path d="M16 26q7 4 13 0M35 26q6 4 13 0" className="em-stroke em-droop" />
+          <path d="M22 44q10-5 20 0" className="em-stroke" />
+          <path d="M51 14c-2 3-3 5-3 6.5a3 3 0 0 0 6 0c0-1.5-1-3.5-3-6.5z" className="em-tear em-sweat" />
+        </Face>
+      );
+    case "sleepy":
+      return (
+        <g className="em-nod">
+          <Face>
+            <path d="M17 28q6 3 11 0M36 28q6 3 11 0" className="em-stroke" />
+            <ellipse cx="32" cy="43" rx="3.5" ry="2.6" className="em-ink em-snore" />
+          </Face>
+          <g className="em-zs">
+            <path d="M44 6h6l-6 6h6" className="em-stroke em-z" />
+            <path d="M53 0h4l-4 4h4" className="em-stroke em-z em-z-2" />
+          </g>
+        </g>
+      );
+    case "focus":
+      return (
+        <Face>
+          <path d="M16 20l11 4M48 20l-11 4" className="em-stroke em-stroke-thick" />
+          <g className="em-narrow">
+            <ellipse cx="23" cy="29" rx="3.4" ry="3.6" className="em-ink" />
+            <ellipse cx="41" cy="29" rx="3.4" ry="3.6" className="em-ink" />
+          </g>
+          <path d="M24 43h16" className="em-stroke em-stroke-thick" />
+          <path d="M54 8l1.4 2.8 2.8 1.4-2.8 1.4L54 16.4l-1.4-2.8-2.8-1.4 2.8-1.4z" className="em-twinkle em-glint" />
+        </Face>
+      );
+    case "book":
+      return (
+        <g>
+          <path d="M6 16q13-5 26 2v38q-13-7-26-2z" className="em-page-l" />
+          <path d="M58 16q-13-5-26 2v38q13-7 26-2z" className="em-page-r" />
+          <path d="M32 18v38" className="em-stroke em-spine" />
+          <path d="M32 18q13-7 24-2v38q-11-5-24 2z" className="em-page-flip" />
+          <path d="M11 26q8-2 15 1M11 33q8-2 15 1M38 27q8-3 15-1M38 34q8-3 15-1" className="em-stroke em-lines" />
+        </g>
+      );
+    case "rocket":
+      return (
+        <g className="em-rumble">
+          <path d="M26 46l-7 9 2-12zM38 46l7 9-2-12z" className="em-fin" />
+          <path d="M32 4c9 7 12 18 10 34l-4 9H26l-4-9C20 22 23 11 32 4z" className="em-hull" />
+          <circle cx="32" cy="24" r="5" className="em-window" />
+          <circle cx="32" cy="24" r="2.4" className="em-window-in" />
+          <path d="M27 48c0 6 2 10 5 13 3-3 5-7 5-13z" className="em-flame-out em-thrust" />
+          <path d="M29.5 48c0 4 1 6 2.5 8 1.5-2 2.5-4 2.5-8z" className="em-flame-in em-thrust" />
+        </g>
+      );
+    case "bulb":
+      return (
+        <g>
+          <g className="em-rays"><path d="M32 2v6M11 11l4 4M53 11l-4 4M4 30h6M54 30h6" className="em-stroke em-ray" /></g>
+          <path d="M32 10a18 18 0 0 0-10 33c2 2 3 4 3 7h14c0-3 1-5 3-7a18 18 0 0 0-10-33z" className="em-glass" />
+          <path d="M27 36l5-7 5 7" className="em-stroke em-filament" />
+          <rect x="25" y="50" width="14" height="5" rx="1.5" className="em-cap" />
+          <rect x="27" y="55" width="10" height="4" rx="1.5" className="em-cap" />
+        </g>
+      );
     case "check":
       return (
         <g>
