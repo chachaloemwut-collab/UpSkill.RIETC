@@ -591,3 +591,9 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - `components/emoji`: อีโมจิเพิ่ม 6 ตัว (`tired` `sleepy` `focus` `book` `rocket` `bulb`) และ `Sticker.tsx` `CelebrationSticker` สติกเกอร์ฉลองเรียนจบ (ข้อความเป็นตัวอักษรจริง อ่านด้วยโปรแกรมอ่านหน้าจอได้) วาดเองทั้งหมด
 - ยังไม่ได้ใช้ในหน้าใดของระบบ (เพิ่มเข้าคลังก่อน) · อัปเดต `docs/UI_KIT_CATALOG_TH.md`
 - Branch: `feat/ui-kit-set9-overlays` · Migration: ไม่มี · Production: ไม่เปลี่ยน
+
+## 2026-12-28T15:00:00+00:00 (28 ธันวาคม 2569 เวลา 22:00 น. Asia/Bangkok) — Claude: ชุด 10 สื่อ
+
+- โปรแกรม / งาน / ขอบเขต: Claude — `components/media` (ใหม่): `PlayPauseButton` (รูปสามเหลี่ยมเปลี่ยนเป็นสองแท่งด้วย spring, มีวงความคืบหน้า), `LightboxGallery` (ภาพย่อที่ขยายเป็นเต็มจอแบบ FLIP, ปัดซ้ายขวา/ลูกศรเปลี่ยนรูป, ปัดลง/Escape ปิดแล้วหดกลับ, ล็อกการเลื่อนหน้า), `FlipCourseCard` (การ์ดพลิกแกนตั้ง ด้านที่ไม่หันหน้าเป็น `inert`, ลดการเคลื่อนไหวแล้วเปลี่ยนเป็นค่อย ๆ จาง)
+- ยังไม่ได้ใช้ในหน้าใดของระบบ · อัปเดต `docs/UI_KIT_CATALOG_TH.md`
+- Branch: `feat/ui-kit-set10-media` · Migration: ไม่มี · Production: ไม่เปลี่ยน
