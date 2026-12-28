@@ -78,7 +78,7 @@ export const HoldConfirmButton = React.forwardRef<HTMLButtonElement, HoldConfirm
         const b = el.current;
         if (b) {
           b.style.translate = "";
-          springs$.run("s", 0.95, 1, (s) => (b.style.scale = String(s)), { ...springs.bouncy, velocity: 4 });
+          springs$.run("s", 0.95, 1, (s) => (b.style.scale = String(s)), { ...springs.bouncy, velocity: 2 });
         }
         onConfirm();
         later("reset", () => {

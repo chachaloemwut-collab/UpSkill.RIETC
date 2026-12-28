@@ -97,7 +97,7 @@ export function NotifyBellButton({ subscribed, defaultSubscribed = false, onSubs
     if (next) {
       haptic(16);
       replay(waves.current, "data-ring");
-      swing(820);
+      swing(280);
     } else {
       replay(waves.current, "data-mute");
       swing(-160, { stiffness: 260, damping: 16, mass: 1 });

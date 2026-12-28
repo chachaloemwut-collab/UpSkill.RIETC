@@ -433,3 +433,15 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - ระบบเก่าที่พบ: `CheckpointEditorDialog.tsx` และ `LessonActivityEditor.tsx` ยังใช้ `confirm()` ของเบราว์เซอร์ (ConfirmProvider ระบุว่าใช้ไม่ได้บน iPad/ในแอปบางตัว) อยู่ในแผน B2
 - Production เปลี่ยนหรือไม่: ไม่
 - ขั้นตอนถัดไป / ผู้รับช่วง: ดู CI ของ Draft PR แล้วเจ้าของเลือกว่าจะเริ่มย้ายปุ่มเดิมชุดไหนก่อนตาม `docs/MOTION_BUTTONS_TH.md`
+
+## 2026-12-28T10:55:00+00:00 (28 ธันวาคม 2569 เวลา 17:55 น. Asia/Bangkok) — Claude: ปุ่มเล่าเรื่องขั้นสูงพร้อมฟิสิกส์สปริง (ต่อจากรายการ 17:20 น.)
+
+- เวลา UTC / Asia-Bangkok: `2026-12-28T10:55:00+00:00` / 28 ธ.ค. 2569 เวลา 17:55 น.
+- โปรแกรม / งาน / ขอบเขต: Claude — เจ้าของแจ้งว่าต้องการฟังก์ชันขั้นสูง ไม่ใช่การกดอย่างง่าย ต้องสื่อความหมาย มีแอนิเมชัน มีน้ำหนัก มีลูกเล่น จึงเพิ่มตัวจำลองสปริง (`physics.ts`: มวล/ความแข็ง/แรงหน่วง) และปุ่มเล่าเรื่อง 10 แบบ: `MorphSubmitButton`, `DownloadButton`, `HoldConfirmButton` (เขียนใหม่), `SlideToConfirm`, `DeleteUndoButton`, `FavoriteButton`, `NotifyBellButton`, `EnrollFlyButton`, `ShareSplitButton`, `QuantityStepper` · เอา `StatusButton` และ `CelebrateButton` ออก (แทนด้วย MorphSubmit/Favorite) · คง `MotionButton` 9 เอฟเฟกต์และ `CopyButton` เป็นลูกเล่นพื้นฐาน
+- Branch / commit: `feat/ui-motion-buttons` (Draft PR #116) ต่อจาก `4660166`: `a2afa08` (ปุ่มขั้นสูง), `8e8c5b6` (แก้ lint react-hooks/refs ใน stepper) และ commit เอกสารนี้
+- Migration: ไม่มี (เลขถัดไปยังเป็น `0056`)
+- ไฟล์ที่เพิ่ม/แก้: `apps/web/src/components/buttons/{physics.ts,shared.tsx,Progress.tsx,Confirm.tsx,Social.tsx,advanced-buttons.css,ActionButtons.tsx,index.ts,motion-buttons.css}`, `docs/MOTION_BUTTONS_TH.md` (ตารางปุ่มขั้นสูง + แผนย้าย B1–B5 ปรับตามชุดใหม่) · ไม่แตะ `components/ui/` · ยังไม่เปลี่ยนปุ่มเดิมหน้าใด
+- ตรวจผ่าน: CI รอบ `a2afa08` typecheck ผ่าน แต่ lint ล้ม 6 จุด (`react-hooks/refs` ใน `QuantityStepper` ที่สร้าง handler ระหว่าง render) แก้ใน `8e8c5b6` รอผล CI รอบใหม่ · หน้าตัวอย่างนอก repo รันโค้ดเดียวกัน (transpile ด้วย TypeScript 6.0.3 + React 18 UMD) โหลดโมดูลครบในการทดสอบด้วย Node
+- ยังไม่ตรวจ: ทดสอบด้วยมือบนเบราว์เซอร์จริงในแอป (Claude ไม่มีเบราว์เซอร์ที่เปิดหน้าในเครื่องได้), e2e ของปุ่มเหล่านี้ยังไม่มีเพราะยังไม่มีหน้าใดเรียกใช้
+- Production เปลี่ยนหรือไม่: ไม่
+- ขั้นตอนถัดไป / ผู้รับช่วง: เจ้าของลองบนหน้าตัวอย่าง แล้วเลือกขั้นแรกของแผนย้ายใน `docs/MOTION_BUTTONS_TH.md`

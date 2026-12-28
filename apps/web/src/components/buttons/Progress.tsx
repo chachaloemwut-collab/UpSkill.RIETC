@@ -87,7 +87,7 @@ export function MorphSubmitButton({ onAction, children, doneLabel = "ส่ง�
       await springs$.run("p", reported ? shown : 0.75, 1, (v) => setRing((shown = v)), springs.firm);
       setPhase("done");
       haptic(14);
-      springs$.run("s", 1, 1, (s) => (el.style.scale = String(s)), { ...springs.bouncy, velocity: 3.5 });
+      springs$.run("s", 1, 1, (s) => (el.style.scale = String(s)), { ...springs.bouncy, velocity: 2.5 });
       await new Promise((r) => setTimeout(r, 520));
     } else {
       ring.current?.removeAttribute("data-spin");

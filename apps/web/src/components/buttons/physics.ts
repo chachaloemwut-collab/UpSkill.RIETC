@@ -103,7 +103,7 @@ export function springGroup() {
 }
 
 /** A damped side-to-side shake driven by a spring kick, for "that didn't work". */
-export function shakeX(el: HTMLElement | null, strength = 900) {
+export function shakeX(el: HTMLElement | null, strength = 380) {
   if (!el) return Promise.resolve();
   return spring(0, 0, (x) => (el.style.translate = `${x}px 0`), { stiffness: 700, damping: 10, velocity: strength, precision: 0.2 }).done.then(() => {
     el.style.translate = "";
