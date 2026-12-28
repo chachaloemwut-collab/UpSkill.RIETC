@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { THAI_PROVINCES } from "@upskill/core/profile";
 import { Button, Dialog, Field, Input, Select, Alert, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
+import { SubmitMorphButton } from "@/components/buttons";
 
 type Contact = { phone: string; addressLine: string; subdistrict: string; district: string; province: string; postalCode: string };
 const labels = { phone: "โทรศัพท์", addressLine: "บ้านเลขที่ หมู่ ถนน", subdistrict: "ตำบล/แขวง", district: "อำเภอ/เขต", province: "จังหวัด", postalCode: "รหัสไปรษณีย์" } as const;
@@ -19,6 +20,7 @@ export function ContactEditor({ contact }: { contact: Contact }) {
     const changed = Object.fromEntries((Object.keys(contact) as (keyof Contact)[]).filter(k => data.get(k) !== contact[k]).map(k => [k, data.get(k)]));
     if (!Object.keys(changed).length) { setOpen(false); return; }
     setBusy(true);
+    setError("");
     try {
       const result = await api("/api/user/profile", { method: "PATCH", body: changed });
       if (!result.ok) { setError(result.message); return; }
@@ -31,6 +33,6 @@ export function ContactEditor({ contact }: { contact: Contact }) {
       {(Object.keys(labels) as (keyof Contact)[]).map(k => <Field key={k} label={labels[k]}>{k === "province" ?
         <Select name={k} defaultValue={contact[k]} required>{THAI_PROVINCES.map(p => <option key={p}>{p}</option>)}</Select> :
         <Input name={k} required defaultValue={contact[k]} type={k === "phone" ? "tel" : "text"} maxLength={k === "postalCode" ? 5 : k === "addressLine" ? 255 : k === "phone" ? 20 : 100} />}</Field>)}
-      <Button type="submit" loading={busy}>บันทึกข้อมูลติดต่อ</Button>
+      <SubmitMorphButton pending={busy} failed={!!error} failedLabel="บันทึกไม่สำเร็จ ลองอีกครั้ง" workingLabel="กำลังบันทึก">บันทึกข้อมูลติดต่อ</SubmitMorphButton>
     </form>}</Dialog></>;
 }
