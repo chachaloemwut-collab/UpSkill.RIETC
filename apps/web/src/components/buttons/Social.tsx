@@ -379,36 +379,46 @@ export function QuantityStepper({ value, defaultValue = 1, onValueChange, min = 
   };
   const stop = () => clearTimeout(timer.current);
 
-  const side = (dir: 1 | -1) => ({
-    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
-      if (e.button !== 0) return;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      hold(dir);
-    },
-    onPointerUp: stop,
-    onPointerCancel: stop,
-    onLostPointerCapture: stop,
-    onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => {
-      // Held keys repeat on their own, which gives the same speed-up as holding the button.
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        nudge(dir);
-      }
-    },
-    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
-  });
-
   return (
     <div ref={box} role="group" aria-label={label} className={cn("ab-stepper", className)}>
-      <button type="button" aria-label={`ลด${label}`} aria-disabled={current <= min || undefined} className="ab-step-btn" {...side(-1)}>
+      <StepButton label={`ลด${label}`} atLimit={current <= min} onHold={() => hold(-1)} onStep={() => nudge(-1)} onStop={stop}>
         <MinusIcon className="size-4" />
-      </button>
+      </StepButton>
       <output aria-live="polite" className="ab-step-value">
         <RollingNumber value={current} />
       </output>
-      <button type="button" aria-label={`เพิ่ม${label}`} aria-disabled={current >= max || undefined} className="ab-step-btn" {...side(1)}>
+      <StepButton label={`เพิ่ม${label}`} atLimit={current >= max} onHold={() => hold(1)} onStep={() => nudge(1)} onStop={stop}>
         <PlusIcon className="size-4" />
-      </button>
+      </StepButton>
     </div>
+  );
+}
+
+function StepButton({ label, atLimit, onHold, onStep, onStop, children }: { label: string; atLimit: boolean; onHold: () => void; onStep: () => void; onStop: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-disabled={atLimit || undefined}
+      className="ab-step-btn"
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        onHold();
+      }}
+      onPointerUp={onStop}
+      onPointerCancel={onStop}
+      onLostPointerCapture={onStop}
+      onKeyDown={(e) => {
+        // Held keys repeat on their own, which gives the same speed-up as holding the button.
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onStep();
+        }
+      }}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {children}
+    </button>
   );
 }
