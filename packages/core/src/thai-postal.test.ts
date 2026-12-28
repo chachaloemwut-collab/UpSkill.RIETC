@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { THAI_PROVINCES } from "./profile.js";
-import { POSTAL_PREFIX_PROVINCES, provincesForPostalCode } from "./thai-postal.js";
+import { THAI_PROVINCES } from "./profile.ts";
+import { POSTAL_PREFIX_PROVINCES, provincesForPostalCode } from "./thai-postal.ts";
 
 describe("thai postal prefixes", () => {
   it("names only provinces from THAI_PROVINCES and covers every one of them exactly once", () => {
