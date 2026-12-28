@@ -203,12 +203,9 @@ export function MotionToaster({ className }: { className?: string }) {
   if (!mounted) return null;
   const newestFirst = [...list].reverse();
   const front = newestFirst[0];
-  let acc = 0;
-  const offsets = newestFirst.map((t) => {
-    const o = acc;
-    acc += (heights[t.id] ?? 64) + 8;
-    return o;
-  });
+  const sizes = newestFirst.map((t) => (heights[t.id] ?? 64) + 8);
+  const offsets = sizes.map((_, i) => sizes.slice(0, i).reduce((a, b) => a + b, 0));
+  const acc = sizes.reduce((a, b) => a + b, 0);
   return createPortal(
     <section aria-label="การแจ้งเตือน" className={cn("mt-region", className)}>
       <ol
