@@ -6,6 +6,7 @@ import { FileSpreadsheet, Filter, Users } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Card, buttonClass } from "@/components/ui";
 import { PrintReportButton, ReportImageButton } from "@/components/admin/ReportImageButton";
+import { ReportFunnel } from "@/components/admin/ReportFunnel";
 import { requireAdminPage } from "@/server/programs/admin-page";
 import { courseSummary, listReportCourses, listTrainees, parseReportFilter } from "@/server/admin/reports.service";
 import { REPORT_COLUMNS, REPORT_STATUS_OPTIONS, reportCells } from "@/lib/trainee-report";
@@ -34,7 +35,7 @@ async function ReportDetails({ searchParams }: { searchParams: Promise<Record<st
   const courseName = filter.courseId ? courses.find((c) => c.id === filter.courseId)?.title ?? "หลักสูตรที่เลือก" : "ทุกหลักสูตร";
   const statusName = REPORT_STATUS_OPTIONS.find(([v]) => v === (filter.status ?? ""))?.[1] ?? "ทุกสถานะ";
   const subtitle = `${courseName} · ${statusName}${filter.from || filter.to ? ` · ลงทะเบียน ${filter.from ?? "…"} ถึง ${filter.to ?? "…"}` : ""} · ข้อมูล ณ ${formatDateTimeTh(new Date())}`;
-  const totals = summary.reduce((t, r) => ({ enrolled: t.enrolled + r.enrolled, completed: t.completed + r.completed, certified: t.certified + r.certified }), { enrolled: 0, completed: 0, certified: 0 });
+  const totals = summary.reduce((t, r) => ({ enrolled: t.enrolled + r.enrolled, inProgress: t.inProgress + r.in_progress, completed: t.completed + r.completed, certified: t.certified + r.certified }), { enrolled: 0, inProgress: 0, completed: 0, certified: 0 });
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -74,6 +75,8 @@ async function ReportDetails({ searchParams }: { searchParams: Promise<Record<st
           </div>
         </form>
       </Card>
+
+      <ReportFunnel enrolled={totals.enrolled} inProgress={totals.inProgress} completed={totals.completed} certified={totals.certified} />
 
       {/* Per-course funnel */}
       <Card className="mb-6 overflow-hidden">
