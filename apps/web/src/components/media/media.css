@@ -1,0 +1,84 @@
+/*
+ * UpSkill media pieces: PlayPauseButton (the triangle turns into the pause bars), LightboxGallery (thumbnails that
+ * grow into a full-screen, swipeable view) and FlipCourseCard (a course card that turns over). Springs come from
+ * components/buttons/physics.ts; reduced motion is handled there and in globals.css.
+ */
+
+/* ---------- PlayPauseButton ---------- */
+.ppb {
+  position: relative; display: inline-grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: 9999px;
+  background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); cursor: pointer; box-shadow: 0 10px 24px -12px hsl(var(--primary) / 0.9);
+  transition: scale 260ms var(--ease-spring-bouncy), box-shadow 260ms;
+}
+.ppb:hover { scale: 1.05; }
+.ppb:active { scale: 0.92; transition-duration: 90ms; }
+.ppb:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); }
+.ppb-icon { width: 46%; height: 46%; fill: currentColor; }
+.ppb-ring { position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); rotate: -90deg; pointer-events: none; }
+.ppb-ring-track, .ppb-ring-bar { fill: none; stroke-width: 2.4; }
+.ppb-ring-track { stroke: hsl(var(--primary) / 0.18); }
+.ppb-ring-bar { stroke: hsl(var(--primary)); stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset 300ms linear; }
+
+/* ---------- LightboxGallery ---------- */
+.lbg { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 30%), 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.lbg[data-layout="row"] { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.25rem; }
+.lbg[data-layout="row"] > li { flex: 0 0 min(9rem, 40%); scroll-snap-align: start; }
+.lbg-thumb { display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 0.75rem; overflow: hidden; background: hsl(var(--muted)); cursor: zoom-in; transition: scale 260ms var(--ease-spring-snappy), opacity 160ms; }
+.lbg-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lbg-thumb:hover { scale: 1.03; }
+.lbg-thumb:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); }
+/* the open picture stands in for its thumbnail */
+.lbg-thumb[data-hidden] { opacity: 0; }
+
+.lbx { position: fixed; inset: 0; z-index: 70; display: grid; }
+.lbx-shade { position: absolute; inset: 0; background: rgb(0 0 0 / 0.92); opacity: 0; }
+.lbx-stage { position: absolute; inset: 0; display: grid; place-items: center; padding: 3.5rem 0.75rem 4.5rem; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.lbx-pic { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 0.5rem; transform-origin: center; will-change: transform; -webkit-user-drag: none; }
+.lbx-bar {
+  position: absolute; inset-inline: 0; top: 0; display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; padding-top: max(0.75rem, env(safe-area-inset-top));
+  color: hsl(0 0% 100%); pointer-events: none;
+}
+.lbx-bar > * { pointer-events: auto; }
+.lbx-count { font-size: 0.9rem; font-variant-numeric: tabular-nums; opacity: 0.85; }
+.lbx-caption { flex: 1; min-width: 0; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lbx-btn {
+  display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 9999px;
+  background: rgb(255 255 255 / 0.14); color: hsl(0 0% 100%); cursor: pointer; transition: background-color 200ms, scale 200ms var(--ease-spring-snappy), opacity 200ms;
+}
+.lbx-btn svg { width: 1.25rem; height: 1.25rem; }
+.lbx-btn:hover { background: rgb(255 255 255 / 0.24); }
+.lbx-btn:active { scale: 0.9; }
+.lbx-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
+.lbx-btn:disabled { opacity: 0.3; cursor: default; }
+.lbx-close { margin-inline-start: auto; }
+.lbx-prev, .lbx-next { position: absolute; top: 50%; translate: 0 -50%; }
+.lbx-prev { inset-inline-start: 0.75rem; }
+.lbx-next { inset-inline-end: 0.75rem; }
+@media (pointer: coarse) { .lbx-prev, .lbx-next { display: none; } }
+
+/* ---------- FlipCourseCard ---------- */
+.fcc { perspective: 1200px; }
+.fcc-inner { position: relative; display: grid; transform-style: preserve-3d; transition: rotate 720ms var(--ease-spring-snappy), translate 360ms var(--ease-spring-snappy); }
+.fcc[data-flipped] .fcc-inner { rotate: y 180deg; }
+.fcc-inner:has(.fcc-turn:active) { translate: 0 -4px; }
+.fcc-side {
+  grid-area: 1 / 1; display: grid; align-content: start; gap: 0.6rem; min-width: 0; padding: 1rem; border: 1px solid hsl(var(--border)); border-radius: 1rem;
+  background: hsl(var(--card)); color: hsl(var(--card-foreground)); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  box-shadow: 0 14px 30px -22px rgb(0 0 0 / 0.45);
+}
+.fcc-back { rotate: y 180deg; }
+.fcc-turn {
+  justify-self: start; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; margin-top: auto; padding: 0 0.9rem; border: 1px solid hsl(var(--border)); border-radius: 9999px;
+  background: hsl(var(--background)); color: hsl(var(--foreground)); font: inherit; font-size: 0.9rem; white-space: nowrap; cursor: pointer;
+  transition: background-color 200ms, scale 200ms var(--ease-spring-snappy);
+}
+.fcc-turn svg { width: 1rem; height: 1rem; flex: none; }
+.fcc-turn:hover { background: hsl(var(--accent)); }
+.fcc-turn:active { scale: 0.95; }
+.fcc-turn:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
+@media (prefers-reduced-motion: reduce) {
+  .fcc-inner, .fcc[data-flipped] .fcc-inner { rotate: none; }
+  .fcc-back { rotate: none; }
+  .fcc-side { backface-visibility: visible; transition: opacity 200ms; }
+  .fcc:not([data-flipped]) .fcc-back, .fcc[data-flipped] .fcc-front { opacity: 0; }
+}
