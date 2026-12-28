@@ -3,9 +3,10 @@
 import { maskEmail } from "@/lib/mask-email";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { AtSign, Check, Copy, KeyRound, Link2, LockOpen, Mail, RefreshCw } from "lucide-react";
+import { AtSign, KeyRound, Link2, LockOpen, Mail, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
 import { Alert, Button, Dialog, Field, Input, useToast } from "@/components/ui";
+import { CopyButton } from "@/components/buttons";
 import { useConfirm } from "@/components/common/ConfirmProvider";
 
 type Result = { title: string; secret: string; lines: string[] } | null;
@@ -45,7 +46,6 @@ export function PasswordAdminPanel({ userId, email, emailVerified, mustChange }:
   const [emailError, setEmailError] = useState<string | null>(null);
   const [tempError, setTempError] = useState<string | null>(null);
   const [result, setResult] = useState<Result>(null);
-  const [copied, setCopied] = useState(false);
   const hasEmail = !email.endsWith(".invalid");
 
   async function call<T>(key: string, path: string, body: unknown = {}) {
@@ -122,13 +122,6 @@ export function PasswordAdminPanel({ userId, email, emailVerified, mustChange }:
     if (r.ok) toast({ title: "ปลดล็อกการเข้าสู่ระบบแล้ว", description: "ผู้ใช้ลองเข้าสู่ระบบได้ทันที", variant: "success" });
   }
 
-  async function copy() {
-    if (!result) return;
-    await navigator.clipboard.writeText(result.secret);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  }
-
   return (
     <div className="grid gap-4">
       {mustChange && <Alert variant="warning" title="ผู้ใช้กำลังใช้รหัสผ่านชั่วคราว">จะต้องตั้งรหัสผ่านใหม่เมื่อเข้าสู่ระบบครั้งถัดไป</Alert>}
@@ -195,9 +188,16 @@ export function PasswordAdminPanel({ userId, email, emailVerified, mustChange }:
           <div className="grid gap-3">
             <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3">
               <code className="min-w-0 flex-1 break-all font-mono text-sm">{result.secret}</code>
-              <Button size="sm" variant="outline" onClick={() => void copy()} aria-label="คัดลอก">
-                {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
-              </Button>
+              <CopyButton
+                text={result.secret}
+                size="sm"
+                aria-label="คัดลอก"
+                className="w-9 px-0"
+                copiedLabel={<span className="sr-only">คัดลอกแล้ว</span>}
+                failedLabel={<span className="sr-only">คัดลอกไม่ได้</span>}
+              >
+                {null}
+              </CopyButton>
             </div>
             {result.lines.map((l) => <p key={l} className="text-sm text-muted-foreground">{l}</p>)}
             <Button className="justify-self-end" onClick={() => setResult(null)}>ปิด</Button>

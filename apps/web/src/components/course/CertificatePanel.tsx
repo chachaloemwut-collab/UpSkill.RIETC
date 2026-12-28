@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Award, Check, Copy, ExternalLink, Lock, Maximize2, Printer, Sparkles } from "lucide-react";
+import { Award, ExternalLink, Lock, Maximize2, Printer, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDialog, Badge, Button, Card, Checkbox, Dialog, DownloadIcon, Field, Input, usePlay, useToast } from "@/components/ui";
 import { CertificatePreview } from "@/components/certificate/CertificatePreview";
+import { CopyButton, DownloadButton } from "@/components/buttons";
 
 export function LockLegalNameForm({ className, defaultTh, defaultEn }: { className?: string; defaultTh?: string | null; defaultEn?: string | null }) {
   const router = useRouter();
@@ -126,37 +127,66 @@ export function IssueCertificateButton({ courseId, nameTh, nameEn }: { courseId:
 }
 
 /** `compact` = icon-only (tables), with the label kept as the accessible name/tooltip. */
+/** Fetches the certificate PDF and saves it. The server answers 202 while the PDF is still being made; this waits and
+ *  retries for up to a minute, calling `onRendering(attempt)` each time. Resolves true once the file is saved. */
+async function saveCertificatePdf(code: string, onRendering: (attempt: number) => void): Promise<boolean> {
+  try {
+    for (let attempt = 0; attempt <= 12; attempt++) {
+      const res = await fetch(`/api/certificates/${code}/download`, { credentials: "same-origin", cache: "no-store" });
+      if (res.status === 202) {
+        onRendering(attempt);
+        if (attempt < 12) await new Promise((resolve) => setTimeout(resolve, 5000));
+        continue;
+      }
+      if (!res.ok || !res.headers.get("content-type")?.startsWith("application/pdf")) return false;
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${code}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+      return true;
+    }
+  } catch {
+    // Network and file-read failures share the retry message.
+  }
+  return false;
+}
+
 export function DownloadCertificateButton({ code, variant = "default", size = "md", compact = false }: { code: string; variant?: "default" | "outline"; size?: "sm" | "md"; compact?: boolean }) {
   const toast = useToast();
   const [play, replay] = usePlay();
   const [state, setState] = useState<"idle" | "working" | "rendering">("idle");
+  const failed = () => toast({ title: "ดาวน์โหลดไม่สำเร็จ", description: "กรุณาลองใหม่ภายหลัง", variant: "destructive" });
+
+  // The full button fills like a glass while the PDF is made and downloaded (components/buttons DownloadButton).
+  if (!compact && variant === "default") {
+    return (
+      <DownloadButton
+        size={size}
+        doneLabel="ดาวน์โหลดแล้ว"
+        onDownload={async (report) => {
+          const ok = await saveCertificatePdf(code, (attempt) => report(Math.min(0.85, (attempt + 1) / 14)));
+          if (!ok) {
+            failed();
+            throw new Error("download failed");
+          }
+          report(1);
+          toast({ brandState: "pdf-ready", title: "ไฟล์ PDF พร้อมดาวน์โหลดแล้ว", variant: "success" });
+        }}
+      >
+        ดาวน์โหลด PDF
+      </DownloadButton>
+    );
+  }
+
   async function download() {
     setState("working");
-    try {
-      for (let attempt = 0; attempt <= 12; attempt++) {
-        const res = await fetch(`/api/certificates/${code}/download`, { credentials: "same-origin", cache: "no-store" });
-        if (res.status === 202) {
-          setState("rendering");
-          if (attempt < 12) await new Promise((resolve) => setTimeout(resolve, 5000));
-          continue;
-        }
-        if (!res.ok || !res.headers.get("content-type")?.startsWith("application/pdf")) break;
-        const url = URL.createObjectURL(await res.blob());
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `${code}.pdf`;
-        link.click();
-        URL.revokeObjectURL(url);
-        replay();
-        toast({ brandState: "pdf-ready", title: "ไฟล์ PDF พร้อมดาวน์โหลดแล้ว", variant: "success" });
-        return;
-      }
-    } catch {
-      // Network and file-read failures share the retry message below.
-    } finally {
-      setState("idle");
-    }
-    toast({ title: "ดาวน์โหลดไม่สำเร็จ", description: "กรุณาลองใหม่ภายหลัง", variant: "destructive" });
+    const ok = await saveCertificatePdf(code, () => setState("rendering"));
+    setState("idle");
+    if (!ok) return failed();
+    replay();
+    toast({ brandState: "pdf-ready", title: "ไฟล์ PDF พร้อมดาวน์โหลดแล้ว", variant: "success" });
   }
   return (
     <Button
@@ -189,23 +219,6 @@ export function CertificateViewerCard({
 }) {
   const toast = useToast();
   const [zoomOpen, setZoomOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const copyLink = async () => {
-    if (typeof window !== "undefined") {
-      const url = `${window.location.origin}/verify/${code}`;
-      try {
-        await navigator.clipboard.writeText(url);
-      } catch {
-        toast({ title: "คัดลอกไม่สำเร็จ", variant: "destructive" });
-        return;
-      }
-      setCopied(true);
-      toast({ brandState: "sharing", title: "คัดลอกลิงก์ตรวจสอบแล้ว", variant: "success" });
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
   const handlePrint = () => {
     if (typeof window !== "undefined") {
       window.print();
@@ -250,10 +263,14 @@ export function CertificateViewerCard({
               <Maximize2 className="h-4 w-4" /> ดูแบบขยาย (Zoom)
             </Button>
 
-            <Button variant="outline" onClick={copyLink} className="gap-1.5">
-              {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
-              {copied ? "คัดลอกลิงก์แล้ว" : "คัดลอกลิงก์"}
-            </Button>
+            <CopyButton
+              text={() => `${window.location.origin}/verify/${code}`}
+              copiedLabel="คัดลอกลิงก์แล้ว"
+              onCopied={() => toast({ brandState: "sharing", title: "คัดลอกลิงก์ตรวจสอบแล้ว", variant: "success" })}
+              onFailed={() => toast({ title: "คัดลอกไม่สำเร็จ", variant: "destructive" })}
+            >
+              คัดลอกลิงก์
+            </CopyButton>
 
             <Button variant="outline" onClick={handlePrint} className="gap-1.5">
               <Printer className="h-4 w-4" /> พิมพ์เอกสาร

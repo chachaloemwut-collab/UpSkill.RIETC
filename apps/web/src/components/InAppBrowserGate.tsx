@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore } from "react";
 import { ExternalLink } from "lucide-react";
 import { detectInAppBrowser, externalBrowserUrl } from "@upskill/core/user-agent";
 import { Button, buttonClass } from "@/components/ui";
+import { CopyButton } from "@/components/buttons";
 
 const noopSubscribe = () => () => {};
 
@@ -12,7 +13,6 @@ export function InAppBrowserGate() {
   // The user agent never changes during a page's life: read it once on the client, "" on the server
   const ua = useSyncExternalStore(noopSubscribe, () => navigator.userAgent, () => "");
   const [dismissed, setDismissed] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const detected = ua ? detectInAppBrowser(ua) : null;
   const info = detected?.inApp && !dismissed ? detected : null;
@@ -37,20 +37,10 @@ export function InAppBrowserGate() {
               แตะเมนู <b>⋯</b> มุมขวาบน แล้วเลือก <b>เปิดในเบราว์เซอร์</b> หรือคัดลอกลิงก์ไปวางใน Safari
             </p>
           )}
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(window.location.href);
-                setCopied(true);
-              } catch {
-                /* some WebViews block the clipboard */
-              }
-            }}
-          >
-            {copied ? "คัดลอกแล้ว ✓" : "คัดลอกลิงก์"}
-          </Button>
+          {/* Some WebViews block the clipboard; the button then says so instead of staying silent. */}
+          <CopyButton text={() => window.location.href} size="lg" copiedLabel="คัดลอกแล้ว" failedLabel="คัดลอกไม่ได้ ลองกดค้างที่ลิงก์">
+            คัดลอกลิงก์
+          </CopyButton>
           <Button variant="ghost" onClick={() => setDismissed(true)} className="text-muted-foreground">
             ดำเนินการต่อในแอปนี้
           </Button>

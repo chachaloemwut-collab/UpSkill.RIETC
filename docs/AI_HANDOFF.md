@@ -516,6 +516,21 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - ตรวจแล้ว: ไล่ชื่อคลาสและ keyframes ของไฟล์ CSS ทั้งหมดใน `components/` และ `app/` ไม่มีชื่อชนกันอีก (มีแค่ `mf-msg-in` ที่นิยามเหมือนกันสองที่ ไม่มีผล)
 - Migration: ไม่มี · Production: ไม่เปลี่ยน
 
+## 2026-12-28T12:32:00+00:00 (28 ธันวาคม 2569 เวลา 19:32 น. Asia/Bangkok) — Claude: B3 ปุ่มดาวน์โหลดวุฒิบัตร
+
+- โปรแกรม / งาน / ขอบเขต: Claude — `course/CertificatePanel.tsx` `DownloadCertificateButton` แบบเต็ม (หน้าวุฒิบัตรของฉัน, หน้าเอกสารวุฒิบัตร, แผงวุฒิบัตรในคอร์ส) ใช้ `DownloadButton` ที่เติมน้ำตามความคืบหน้า ระหว่างที่เซิร์ฟเวอร์ตอบ 202 (กำลังสร้าง PDF) ความคืบหน้าขยับตามรอบที่รอ แบบไอคอนเล็กในหน้าผู้ดูแลยังเป็นปุ่มเดิม แยกโค้ดดึงไฟล์เป็น `saveCertificatePdf` ใช้ร่วมกันสองแบบ
+- ยังไม่ทำใน B3: ปุ่ม submit ในฟอร์ม (ส่งใบสมัคร ส่งงาน บันทึกคะแนน) เพราะ `MorphSubmitButton` ยังรับแค่ onClick ต้องเพิ่มโหมดใช้กับ `<form>` ก่อน
+- Branch: `feat/ui-adopt-buttons-b3` · Migration: ไม่มี · Production: ไม่เปลี่ยน
+## 2026-12-28T12:31:00+00:00 (28 ธันวาคม 2569 เวลา 19:31 น. Asia/Bangkok) — Claude: เปลี่ยนปุ่มเดิม B1 คัดลอก และ B2 ลบ
+
+- โปรแกรม / งาน / ขอบเขต: Claude — B1: ปุ่มคัดลอกที่เขียนเอง 5 ไฟล์ (`InAppBrowserGate`, `admin/PasswordAdminPanel`, `certificate/VerificationTrustCard` 2 จุด, `learning/LessonVideoShareButton`, `course/CertificatePanel`) เปลี่ยนเป็น `CopyButton` คงข้อความ toast เดิมผ่าน `onCopied`/`onFailed` (เพิ่มสองพร็อพนี้และ `icon` ให้ `CopyButton`) ปุ่มเล็ก 24–28px เดิมขยายเป็นขนาดแตะ 36px
+- B2: `confirm()` ของเบราว์เซอร์ 2 จุดที่ยังเหลือ (`instructor/CheckpointEditorDialog`, `instructor/LessonActivityEditor`) เปลี่ยนเป็น `DeleteUndoButton` ย้อนได้ 5 วินาที แก้ปัญหา iPad/ในแอปที่บล็อก `confirm()`
+- ระบบเก่า: ไม่มีข้อมูลเกี่ยวข้อง `navigator.clipboard` อีก 5 ไฟล์ (`AdminInvitations`, `CertificatesManager`, `PartnerClientsManager`, `ApiTokens`, `LessonPlayer`) ทำรอบถัดไป
+- Branch: `feat/ui-adopt-buttons-b1-b2` · Migration: ไม่มี · Production: ไม่เปลี่ยน
+## 2026-12-28T12:29:00+00:00 (28 ธันวาคม 2569 เวลา 19:29 น. Asia/Bangkok) — Claude: แก้ CSV รายชื่อผู้เรียนของผู้สอนให้กันสูตร Excel
+
+- โปรแกรม / งาน / ขอบเขต: Claude — ระบบเก่าที่พบตอนทำชุด 8: `components/instructor/CourseLearnersRoster.tsx` สร้าง CSV เองโดยไม่ escape `"` และไม่กันเซลล์ที่ขึ้นต้นด้วย `= + - @` แก้ให้ใช้ `csvCell` จาก `lib/trainee-report.ts` แบบเดียวกับ export ฝั่งเซิร์ฟเวอร์ เซลล์ว่างเว้นว่างแทน `-` ขึ้นบรรทัดด้วย CRLF
+- Branch: `fix/roster-csv-escape` · Migration: ไม่มี · Production: ไม่เปลี่ยน
 ## 2026-12-28T12:45:00+00:00 (28 ธันวาคม 2569 เวลา 19:45 น. Asia/Bangkok) — Claude: รวมชุด 1–8 เข้า main และเริ่มเปลี่ยนของเดิม (toast)
 
 - โปรแกรม / งาน / ขอบเขต: Claude — ตามที่เจ้าของขอให้นำคอมโพเนนต์ทั้งหมดเข้าระบบและไล่เปลี่ยนของเดิมทั้งระบบ: รวม PR #116–#123 เข้า `main` ทีละอัน (merge commit, CI ผ่านทุกอัน, main = 8b86bac) **ไม่ได้ deploy**
@@ -528,3 +543,8 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - โปรแกรม / งาน / ขอบเขต: Claude — `components/course/LearningSummary.tsx` ใหม่ (วงบทเรียนที่จบของคอร์สที่กำลังเรียน, เส้นทางหลักสูตรของคอร์สแรกในรายการ, ชั่วโมงเรียน/เรียนจบ/วุฒิบัตร) วางบนหน้า `app/(lms)/my-courses/page.tsx` ใช้ข้อมูลเดิมจาก `learnerOverview` (`completed_lessons`, `lesson_count`, `stats`) ไม่มี query ใหม่
 - แก้ใน `components/widgets/widgets.css`: กระเบื้อง เส้นกราฟ แท่ง ตารางความถี่ และหัวข้อ `RevealText` เคยถูกซ่อนจนกว่า JavaScript จะทำงาน ตอนนี้แสดงตั้งแต่ HTML จากเซิร์ฟเวอร์ แล้วค่อยเล่นแอนิเมชันเมื่อเลื่อนมาถึง (มือถือช้าจะไม่เห็นช่องว่าง)
 - Branch: `feat/ui-adopt-widgets-my-courses` · Migration: ไม่มี · Production: ไม่เปลี่ยน
+## 2026-12-28T12:48:00+00:00 (28 ธันวาคม 2569 เวลา 19:48 น. Asia/Bangkok) — Claude: B1 ต่อ ปุ่มคัดลอกกุญแจ/ลิงก์เชิญ/token
+
+- โปรแกรม / งาน / ขอบเขต: Claude — `admin/PartnerClientsManager` (กุญแจพาร์ตเนอร์), `admin/AdminInvitations` (ลิงก์เชิญ), `account/ApiTokens` (token) ใช้ `CopyButton` เดิมสามจุดนี้ไม่บอกเมื่อคัดลอกไม่ได้ และ AdminInvitations ขึ้นว่าคัดลอกแล้วแม้คัดลอกไม่สำเร็จ
+- ยังไม่เปลี่ยน: `admin/CertificatesManager` (คัดลอกจากเมนูในตาราง จัดการ toast เองครบแล้ว) และ `learning/LessonPlayer` (อยู่ในตัวเล่นวิดีโอ)
+- Branch: `feat/ui-adopt-copy-secrets` (ต่อจาก `feat/ui-adopt-buttons-b3`) · Migration: ไม่มี · Production: ไม่เปลี่ยน

@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Copy, KeyRound, Plus, ShieldOff } from "lucide-react";
+import { KeyRound, Plus, ShieldOff } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatDateTimeTh } from "@/lib/format";
 import { Alert, Badge, Button, Card, Dialog, Field, Input, Textarea, useToast } from "@/components/ui";
+import { CopyButton } from "@/components/buttons";
 import { useConfirm } from "@/components/common/ConfirmProvider";
 
 export interface PartnerClientRow {
@@ -79,15 +80,12 @@ export function PartnerClientsManager({ clients }: { clients: PartnerClientRow[]
           <p className="mb-2">คัดลอกแล้วส่งให้ผู้ดูแลระบบปลายทางผ่านช่องทางที่ปลอดภัย (ห้ามส่งในกลุ่มแชตหรืออีเมลที่ไม่เข้ารหัส) ระบบเก็บไว้เฉพาะค่า hash จึงแสดงซ้ำไม่ได้</p>
           <div className="flex flex-wrap items-center gap-2">
             <code className="min-w-0 break-all rounded bg-background px-2 py-1 font-mono text-xs">{newKey.key}</code>
-            <Button
+            <CopyButton
+              text={newKey.key}
               size="sm"
-              variant="outline"
-              onClick={() => {
-                void navigator.clipboard.writeText(newKey.key).then(() => toast({ title: "คัดลอกกุญแจแล้ว", variant: "success" }));
-              }}
-            >
-              <Copy className="h-4 w-4" /> คัดลอก
-            </Button>
+              onCopied={() => toast({ title: "คัดลอกกุญแจแล้ว", variant: "success" })}
+              onFailed={() => toast({ title: "คัดลอกไม่สำเร็จ", description: "เลือกข้อความแล้วคัดลอกเองได้", variant: "destructive" })}
+            />
             <Button size="sm" variant="ghost" onClick={() => setNewKey(null)}>ซ่อน</Button>
           </div>
         </Alert>
