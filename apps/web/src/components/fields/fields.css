@@ -51,10 +51,10 @@
 .nf-chip:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
 .nf-chip:disabled { opacity: 0.6; cursor: default; }
 .nf-other-inner { padding-top: 0.1rem; }
-.nf-names { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.nf-names { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); }
 .nf-preview { display: grid; gap: 0.15rem; padding: 0.8rem 1rem; border: 1px dashed hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--card)); transition: border-color 300ms, background-color 300ms; }
 .nf-preview-label { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
-.nf-preview-name { font-size: 1.15rem; font-weight: 600; color: hsl(var(--muted-foreground)); transition: color 300ms; }
+.nf-preview-name { font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; color: hsl(var(--muted-foreground)); transition: color 300ms; }
 .nf-preview[data-complete] { border-style: solid; border-color: hsl(var(--success) / 0.6); background: hsl(var(--success) / 0.06); animation: nf-stamp 520ms var(--ease-spring-bouncy); }
 .nf-preview[data-complete] .nf-preview-name { color: hsl(var(--foreground)); }
 @keyframes nf-stamp { 0% { scale: 1; } 30% { scale: 1.025; } 100% { scale: 1; } }
@@ -102,7 +102,7 @@
 .adf-ring-track { stroke: hsl(var(--border)); }
 .adf-ring-bar { stroke: hsl(var(--primary)); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--p, 0) * 100); transition: stroke-dashoffset 600ms var(--ease-spring-snappy), stroke 300ms; }
 .adf-ring[data-full] .adf-ring-bar { stroke: hsl(var(--success)); }
-.adf-grid { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.adf-grid { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); }
 .adf-province { display: grid; gap: 0.3rem; align-content: start; }
 .adf-province-label { font-size: 0.78rem; color: hsl(var(--muted-foreground)); padding-inline-start: 0.2rem; }
 .adf-suggest-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.9rem; color: hsl(var(--muted-foreground)); padding-block: 0.1rem; }
