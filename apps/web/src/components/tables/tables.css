@@ -77,3 +77,62 @@ tbody[data-dragging] .mt-row:not([data-dragging]) { transition: translate 260ms 
 .mt-bar button { min-height: 2.25rem; padding: 0 0.9rem; border: 0; border-radius: 9999px; background: hsl(var(--background) / 0.14); color: inherit; font: inherit; font-size: 0.85rem; cursor: pointer; }
 .mt-bar button[data-tone="danger"] { background: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }
 .mt-bar button:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
+
+/* ---------- card table ---------- */
+.ctb { container-type: inline-size; width: 100%; }
+.ctb table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 0.9rem; }
+.ctb-caption { text-align: start; padding-bottom: 0.5rem; font-weight: 600; }
+.ctb th, .ctb td { padding: 0.65rem 0.8rem; border-bottom: 1px solid hsl(var(--border)); text-align: start; vertical-align: middle; }
+.ctb th { position: relative; font-size: 0.78rem; font-weight: 600; color: hsl(var(--muted-foreground)); background: hsl(var(--secondary) / 0.6); user-select: none; }
+.ctb th:first-child { border-top-left-radius: calc(var(--radius) - 2px); }
+.ctb th:last-child { border-top-right-radius: calc(var(--radius) - 2px); }
+.ctb [data-align="end"] { text-align: end; }
+.ctb-in { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctb-resize { position: absolute; top: 20%; bottom: 20%; right: -3px; width: 7px; cursor: col-resize; touch-action: none; z-index: 1; }
+.ctb-resize::after { content: ""; position: absolute; inset-block: 0; left: 3px; width: 1.5px; border-radius: 1px; background: hsl(var(--border)); transition: background-color 150ms, scale 200ms var(--ease-spring-snappy); }
+.ctb-resize:hover::after, .ctb-resize[data-drag]::after, .ctb-resize:focus-visible::after { background: hsl(var(--primary)); scale: 1.6 1.3; }
+.ctb-resize:focus-visible { outline: none; }
+.ctb tbody tr { transition: background-color 150ms; }
+.ctb tbody tr:hover { background: hsl(var(--accent) / 0.5); }
+.ctb[data-cards] table, .ctb[data-cards] tbody, .ctb[data-cards] tr, .ctb[data-cards] td { display: block; }
+.ctb[data-cards] colgroup, .ctb[data-cards] thead { display: none; }
+.ctb[data-cards] tbody { display: grid; gap: 0.6rem; }
+.ctb[data-cards] tr { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.8rem; padding: 0.85rem 1rem; border: 1px solid hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--card)); animation: ctb-drop 520ms var(--ease-spring-bouncy) calc(var(--i) * 45ms) both; }
+.ctb[data-cards] td { display: contents; }
+.ctb[data-cards] td::before { content: attr(data-label); font-size: 0.75rem; color: hsl(var(--muted-foreground)); align-self: center; }
+.ctb[data-cards] td .ctb-in { white-space: normal; text-align: end; }
+.ctb[data-cards] td[data-primary]::before { display: none; }
+.ctb[data-cards] td[data-primary] .ctb-in { grid-column: 1 / -1; text-align: start; font-size: 1rem; font-weight: 600; margin-bottom: 0.2rem; }
+.ctb[data-cards] tr:hover { background: hsl(var(--card)); }
+@keyframes ctb-drop { from { opacity: 0; translate: 0 -10px; scale: 0.97; } }
+
+/* ---------- csv export ---------- */
+.csv { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding: 0 1rem; border: 1px solid hsl(var(--border)); border-radius: calc(var(--radius) - 2px); background: hsl(var(--background)); color: hsl(var(--foreground)); font: inherit; font-size: 0.88rem; font-weight: 500; cursor: pointer; transition: border-color 200ms, color 200ms, scale 200ms var(--ease-spring-snappy); }
+.csv:active { scale: 0.96; }
+.csv:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
+.csv-icon { width: 1.15rem; height: 1.15rem; overflow: visible; }
+.csv-rows { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.csv[data-go] .csv-rows { animation: csv-fill 600ms var(--ease-spring-smooth); }
+.csv[data-go] .csv-icon { animation: csv-drop 700ms var(--ease-spring-bouncy) 450ms; }
+.csv[data-done] { border-color: hsl(var(--success) / 0.5); color: hsl(var(--success)); }
+@keyframes csv-fill { from { stroke-dashoffset: 1; } }
+@keyframes csv-drop { 30% { translate: 0 4px; scale: 1.08 0.9; } 60% { translate: 0 -3px; } }
+
+/* ---------- pager ---------- */
+.pg { display: grid; justify-items: center; gap: 0.5rem; }
+.pg-range { font-size: 0.8rem; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
+.pg-row { display: flex; align-items: center; gap: 0.25rem; }
+.pg-nums { position: relative; display: flex; align-items: center; gap: 0.15rem; }
+.pg-hi { position: absolute; left: 0; top: 0; height: 100%; border-radius: 0.75rem; background: hsl(var(--primary)); box-shadow: 0 4px 12px -6px hsl(var(--primary) / 0.8); transition: translate 460ms var(--ease-spring-bouncy), width 300ms var(--ease-spring-snappy), opacity 200ms; }
+.pg-num, .pg-step { position: relative; display: grid; place-items: center; min-width: 2.5rem; height: 2.5rem; padding: 0 0.4rem; border: 0; border-radius: 0.75rem; background: none; color: hsl(var(--foreground)); font: inherit; font-size: 0.9rem; font-variant-numeric: tabular-nums; cursor: pointer; transition: color 250ms; }
+.pg-num[aria-current="page"] { color: hsl(var(--primary-foreground)); font-weight: 600; }
+.pg-num:not([aria-current]):hover, .pg-step:not(:disabled):hover { background: hsl(var(--accent)); }
+.pg-num:focus-visible, .pg-step:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
+.pg-step svg { width: 1.1rem; height: 1.1rem; }
+.pg-step:disabled { opacity: 0.35; cursor: default; }
+.pg-step[data-nudge][data-dir="-1"] svg { animation: pg-nudge-l 400ms var(--ease-spring-bouncy); }
+.pg-step[data-nudge][data-dir="1"] svg { animation: pg-nudge-r 400ms var(--ease-spring-bouncy); }
+@keyframes pg-nudge-l { 40% { translate: -4px 0; } }
+@keyframes pg-nudge-r { 40% { translate: 4px 0; } }
+.pg-gap { min-width: 1.6rem; text-align: center; color: hsl(var(--muted-foreground)); }
+@media (prefers-reduced-motion: reduce) { .ctb[data-cards] tr, .csv-icon, .csv-rows, .pg-hi, .pg-step svg { animation: none !important; transition: none !important; } }
