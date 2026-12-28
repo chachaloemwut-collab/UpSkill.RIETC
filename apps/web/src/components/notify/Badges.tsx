@@ -90,7 +90,7 @@ export function AnnouncementBanner({ id, tone = "info", children, action, rememb
   if ((remember && closedStored === "closed") || closedHere) return null;
   return (
     <div
-      className={cn("ab", className)}
+      className={cn("anb", className)}
       data-tone={tone}
       data-closing={closing || undefined}
       role="region"
@@ -101,16 +101,16 @@ export function AnnouncementBanner({ id, tone = "info", children, action, rememb
         setClosedHere(true);
       }}
     >
-      <div className="ab-inner">
-        <span className="ab-icon" aria-hidden>
+      <div className="anb-inner">
+        <span className="anb-icon" aria-hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1Z" />
-            <path className="ab-wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+            <path className="anb-wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
           </svg>
         </span>
-        <div className="ab-text">{children}</div>
+        <div className="anb-text">{children}</div>
         {action}
-        <button type="button" className="ab-close" aria-label="ปิดประกาศ" onClick={() => setClosing(true)}>
+        <button type="button" className="anb-close" aria-label="ปิดประกาศ" onClick={() => setClosing(true)}>
           <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
       </div>
