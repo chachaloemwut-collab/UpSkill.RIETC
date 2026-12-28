@@ -52,6 +52,8 @@ export interface GuardianFieldProps {
   errors?: Partial<Record<"guardianName" | "guardianConsent", string>>;
   /** Ask for the guardian's phone (the current application form no longer does). */
   askPhone?: boolean;
+  /** Ask how they are related (sent as guardianRelation). The current application form doesn't store it. */
+  askRelation?: boolean;
   className?: string;
 }
 
@@ -60,17 +62,19 @@ export interface GuardianFieldProps {
  * wording. The consent box lights up and ticks when checked. Uses the same names as ProfileFields
  * (guardianName, guardianConsent); the relation goes in guardianRelation.
  */
-export function GuardianField({ defaultValue = {}, errors = {}, askPhone = false, className }: GuardianFieldProps) {
+export function GuardianField({ defaultValue = {}, errors = {}, askPhone = false, askRelation = true, className }: GuardianFieldProps) {
   const [relation, setRelation] = React.useState(defaultValue.relation ?? "");
   const [consent, setConsent] = React.useState(!!defaultValue.consent);
   const [name, setName] = React.useState(defaultValue.name ?? "");
   return (
     <div className={cn("gdf", className)}>
       <MotionInput name="guardianName" label="ชื่อ-นามสกุลผู้ปกครอง" hint="เช่น นางสมศรี ใจดี" value={name} onChange={(e) => setName(e.currentTarget.value)} error={errors.guardianName} valid={name.trim().split(/\s+/).length >= 2} maxLength={255} required />
-      <div className="gdf-rel">
-        <span className="gdf-rel-label">เกี่ยวข้องเป็น</span>
-        <ChoiceChips name="guardianRelation" label="ความเกี่ยวข้องกับผู้สมัคร" options={RELATIONS} value={relation} onValueChange={setRelation} />
-      </div>
+      {askRelation && (
+        <div className="gdf-rel">
+          <span className="gdf-rel-label">เกี่ยวข้องเป็น</span>
+          <ChoiceChips name="guardianRelation" label="ความเกี่ยวข้องกับผู้สมัคร" options={RELATIONS} value={relation} onValueChange={setRelation} />
+        </div>
+      )}
       {askPhone && <PhoneField name="guardianPhone" label="เบอร์โทรผู้ปกครอง" defaultValue={defaultValue.phone} />}
       <label className="consent" data-on={consent || undefined} data-error={errors.guardianConsent ? "" : undefined}>
         <input type="checkbox" name="guardianConsent" checked={consent} onChange={(e) => setConsent(e.currentTarget.checked)} required />
@@ -79,7 +83,7 @@ export function GuardianField({ defaultValue = {}, errors = {}, askPhone = false
         </span>
         <span className="consent-text">{GUARDIAN_CONSENT_TEXT}</span>
       </label>
-      {errors.guardianConsent && <p className="mf-msg consent-error">{errors.guardianConsent}</p>}
+      {errors.guardianConsent && <p className="mf-msg consent-error text-destructive">{errors.guardianConsent}</p>}
     </div>
   );
 }

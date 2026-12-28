@@ -543,3 +543,12 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - โปรแกรม / งาน / ขอบเขต: Claude — `admin/PartnerClientsManager` (กุญแจพาร์ตเนอร์), `admin/AdminInvitations` (ลิงก์เชิญ), `account/ApiTokens` (token) ใช้ `CopyButton` เดิมสามจุดนี้ไม่บอกเมื่อคัดลอกไม่ได้ และ AdminInvitations ขึ้นว่าคัดลอกแล้วแม้คัดลอกไม่สำเร็จ
 - ยังไม่เปลี่ยน: `admin/CertificatesManager` (คัดลอกจากเมนูในตาราง จัดการ toast เองครบแล้ว) และ `learning/LessonPlayer` (อยู่ในตัวเล่นวิดีโอ)
 - Branch: `feat/ui-adopt-copy-secrets` (ต่อจาก `feat/ui-adopt-buttons-b3`) · Migration: ไม่มี · Production: ไม่เปลี่ยน
+
+## 2026-12-28T13:05:00+00:00 (28 ธันวาคม 2569 เวลา 20:05 น. Asia/Bangkok) — Claude: ฟอร์มสมัครและฟอร์มข้อมูลส่วนตัวใช้ช่องกรอกแบบใหม่
+
+- โปรแกรม / งาน / ขอบเขต: Claude — ผู้ใช้สั่งให้เปลี่ยนคอมโพเนนต์ทั้งระบบรวมฟอร์มสมัคร (ตกลงแบบช่องเดิม ไม่เพิ่มความสัมพันธ์ผู้ปกครอง ไม่มี migration 0056) `account/ProfileFields` ซึ่งใช้ทั้งหน้าสมัคร (`AuthForms` ขั้น 2–3) และ `/me/profile` (`ProfileForm`) เปลี่ยนเป็น `ThaiNameField` (ไทย/อังกฤษ เลือกคำนำหน้าไทยแล้วเติมคำนำหน้าอังกฤษให้), `NationalIdField`, `ThaiBirthDateField` (วัน/เดือน/ปี พ.ศ.), `PhoneField`, `ThaiAddressField`, `GuardianField`
+- ชื่อ input ทุกช่องเหมือนเดิม `readProfile`, API, `validateProfile` และฐานข้อมูลไม่เปลี่ยน
+- แก้คอมโพเนนต์: `GuardianField` เพิ่ม `askRelation` (ปิดในฟอร์มนี้), `ThaiAddressField` เพิ่ม `hideTitle`, ข้อความผิดพลาดของคำนำหน้า/วันเกิด/จังหวัด/ความยินยอมใส่ `text-destructive` ให้ `focusFirstError` เดิมหาเจอ, แถบเลือกคำนำหน้าเลื่อนตามแถวเมื่อชิปขึ้นบรรทัดใหม่บนมือถือ
+- e2e `mobile-app`: ช่องโทรศัพท์แสดง `081-234-5678` แทน `0812345678` (ค่าที่ส่งยังเป็นตัวเลขล้วน) จึงแก้ค่าที่คาดไว้
+- ข้อมูลเก่า: คำนำหน้าที่ไม่อยู่ในชิป เช่น ว่าที่ร้อยตรี เปิดช่อง "อื่น ๆ" พร้อมค่าเดิม, เบอร์เดิมจัดรูปให้เอง, `guardianPhone` เดิมยังเก็บไว้ในช่องซ่อน ไม่ต้องแก้ข้อมูลในฐานข้อมูล
+- Branch: `feat/ui-adopt-profile-fields` · Migration: ไม่มี · Production: ไม่เปลี่ยน

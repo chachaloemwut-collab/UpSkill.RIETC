@@ -67,6 +67,9 @@ export function ThaiNameField({ lang = "th", value, defaultValue, onValueChange,
     const to = { x: target.offsetLeft, w: target.offsetWidth };
     const from = pos.current.w ? pos.current : to;
     p.style.opacity = "1";
+    // The chips wrap on narrow phones, so the pill also moves to the chip's row
+    p.style.top = `${target.offsetTop}px`;
+    p.style.height = `${target.offsetHeight}px`;
     springs$.run("x", from.x, to.x, (x) => { pos.current.x = x; p.style.translate = `${x}px 0`; }, springs.snappy);
     springs$.run("w", from.w, to.w, (w) => { pos.current.w = w; p.style.width = `${w}px`; }, springs.snappy);
   }, [active, springs$]);
@@ -88,7 +91,7 @@ export function ThaiNameField({ lang = "th", value, defaultValue, onValueChange,
           {lang === "th" ? "อื่น ๆ" : "Other"}
         </button>
       </div>
-      {errors.title && <p className="mf-msg nf-title-error">{errors.title}</p>}
+      {errors.title && <p className="mf-msg nf-title-error text-destructive">{errors.title}</p>}
       <div className="nf-other" data-open={other || undefined}>
         <div className="nf-other-inner">
           <MotionInput label={lang === "th" ? "คำนำหน้าอื่น" : "Other title"} list={`${names.title}-list`} value={other ? v.title : ""} onChange={(e) => set({ title: e.currentTarget.value })} readOnly={locked} maxLength={40} tabIndex={other ? 0 : -1} />

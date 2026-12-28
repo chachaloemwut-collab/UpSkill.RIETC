@@ -2,8 +2,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
-import { ADULT_AGE, ELECTRONIC_SIGNATURE_STATEMENT, GUARDIAN_CONSENT_TEXT, THAI_PROVINCES, TITLES_EN, TITLES_TH, ageOn, type ProfileErrors, type ProfileInput } from "@upskill/core/profile";
-import { Checkbox, Field, Input, Select } from "@/components/ui";
+import { ADULT_AGE, ELECTRONIC_SIGNATURE_STATEMENT, ageOn, type ProfileErrors, type ProfileInput } from "@upskill/core/profile";
+import { Checkbox, Field, Input } from "@/components/ui";
+import { NationalIdField, PhoneField, TITLE_TH_TO_EN, ThaiAddressField, ThaiBirthDateField, ThaiNameField, type NameValue } from "@/components/fields";
+import { GuardianField } from "@/components/forms";
 
 export type ProfileDefaults = Partial<Record<keyof ProfileInput, string>> & { nationalIdMasked?: string | null };
 
@@ -42,8 +44,6 @@ function Section({ title, description, hidden, children }: { title: string; desc
   );
 }
 
-const titleOptions = (xs: readonly string[]) => xs.map((t) => ({ value: t, label: t }));
-
 /** Which groups are visible. Hidden groups keep their inputs mounted (values survive between sign-up steps). */
 export type ProfilePart = "identity" | "address";
 export const PROFILE_PART_FIELDS: Record<ProfilePart, ReadonlyArray<keyof ProfileErrors>> = {
@@ -51,76 +51,64 @@ export const PROFILE_PART_FIELDS: Record<ProfilePart, ReadonlyArray<keyof Profil
   address: ["addressLine", "subdistrict", "district", "province", "postalCode", "guardianName", "guardianPhone", "guardianConsent"],
 };
 
-/** Every member-profile input, grouped as on a Thai registration form. Errors come from validateProfile (core). */
+/**
+ * Every member-profile input, grouped as on a Thai registration form. Errors come from validateProfile (core).
+ * The inputs are the animated fields from components/fields and components/forms; each one submits the same input
+ * names as before, so readProfile, the API and the database are unchanged.
+ */
 export function ProfileFields({
   defaults = {}, errors = {}, namesLocked = false, show,
 }: { defaults?: ProfileDefaults; errors?: ProfileErrors; namesLocked?: boolean; show?: ProfilePart | "none" | undefined }) {
   const hide = (part: ProfilePart) => show !== undefined && show !== part;
   const [birthDate, setBirthDate] = useState(defaults.birthDate ?? "");
+  const [nameTh, setNameTh] = useState<NameValue>({ title: defaults.titleTh ?? "", first: defaults.firstNameTh ?? "", last: defaults.lastNameTh ?? "" });
+  const [nameEn, setNameEn] = useState<NameValue>({ title: defaults.titleEn ?? "", first: defaults.firstNameEn ?? "", last: defaults.lastNameEn ?? "" });
   const minor = /^\d{4}-\d{2}-\d{2}$/.test(birthDate) && ageOn(birthDate, new Date()) < ADULT_AGE;
   const hasId = !!defaults.nationalIdMasked;
-  const nameHint = namesLocked ? "ล็อกแล้วเพราะใช้พิมพ์บนวุฒิบัตร หากผิดกรุณาติดต่อผู้ดูแลระบบ" : undefined;
+  // Picking a Thai title fills the usual English one while the English title is still empty
+  const changeTh = (next: NameValue) => {
+    const en = TITLE_TH_TO_EN[next.title];
+    if (en && next.title !== nameTh.title && !nameEn.title) setNameEn({ ...nameEn, title: en });
+    setNameTh(next);
+  };
   return (
     <div className="grid gap-4">
-      <Section title="ชื่อ-นามสกุล ภาษาไทย" description="ตามบัตรประจำตัวประชาชน ใช้พิมพ์บนวุฒิบัตร" hidden={hide("identity")}>
-        <div className="grid gap-3 sm:grid-cols-[150px_1fr_1fr]">
-          <Field label="คำนำหน้า" error={errors.titleTh}>
-            {namesLocked ? <Input name="titleTh" defaultValue={defaults.titleTh} readOnly /> : <Select name="titleTh" defaultValue={defaults.titleTh} options={titleOptions(TITLES_TH)} creatable placeholder="เลือก…" />}
-          </Field>
-          <Field label="ชื่อ" error={errors.firstNameTh} hint={nameHint}><Input name="firstNameTh" defaultValue={defaults.firstNameTh} maxLength={100} required readOnly={namesLocked} autoComplete="off" /></Field>
-          <Field label="นามสกุล" error={errors.lastNameTh}><Input name="lastNameTh" defaultValue={defaults.lastNameTh} maxLength={100} required readOnly={namesLocked} autoComplete="off" /></Field>
-        </div>
+      <Section title="ชื่อ-นามสกุล ภาษาไทย" description={namesLocked ? "ล็อกแล้วเพราะใช้พิมพ์บนวุฒิบัตร หากผิดกรุณาติดต่อผู้ดูแลระบบ" : "ตามบัตรประจำตัวประชาชน ใช้พิมพ์บนวุฒิบัตร"} hidden={hide("identity")}>
+        <ThaiNameField lang="th" value={nameTh} onValueChange={changeTh} locked={namesLocked} errors={{ title: errors.titleTh, first: errors.firstNameTh, last: errors.lastNameTh }} />
       </Section>
       <Section title="ชื่อ-นามสกุล ภาษาอังกฤษ" description="ตามบัตรประจำตัวประชาชนหรือหนังสือเดินทาง" hidden={hide("identity")}>
-        <div className="grid gap-3 sm:grid-cols-[150px_1fr_1fr]">
-          <Field label="Title" error={errors.titleEn}>
-            {namesLocked ? <Input name="titleEn" defaultValue={defaults.titleEn} readOnly /> : <Select name="titleEn" defaultValue={defaults.titleEn} options={titleOptions(TITLES_EN)} creatable placeholder="Select…" />}
-          </Field>
-          <Field label="First name" error={errors.firstNameEn}><Input name="firstNameEn" defaultValue={defaults.firstNameEn} maxLength={100} required readOnly={namesLocked} autoComplete="given-name" /></Field>
-          <Field label="Last name" error={errors.lastNameEn}><Input name="lastNameEn" defaultValue={defaults.lastNameEn} maxLength={100} required readOnly={namesLocked} autoComplete="family-name" /></Field>
-        </div>
+        <ThaiNameField lang="en" value={nameEn} onValueChange={setNameEn} locked={namesLocked} errors={{ title: errors.titleEn, first: errors.firstNameEn, last: errors.lastNameEn }} />
       </Section>
       <Section title="ข้อมูลยืนยันตัวตนและการติดต่อ" hidden={hide("identity")}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field
-            label="เลขประจำตัวประชาชน"
-            error={errors.nationalId}
-            hint={hasId ? "บันทึกแล้ว แก้ไขไม่ได้" : "13 หลัก ใช้ตรวจว่าหนึ่งคนมีบัญชีเดียว ระบบเก็บแบบเข้ารหัส"}
-          >
-            {hasId ? (
-              <Input value={defaults.nationalIdMasked ?? ""} readOnly className="font-mono" aria-label="เลขประจำตัวประชาชน (ซ่อนบางส่วน)" />
-            ) : (
-              <Input name="nationalId" inputMode="numeric" maxLength={17} required placeholder="x-xxxx-xxxxx-xx-x" autoComplete="off" className="font-mono" />
-            )}
+        {hasId ? (
+          <Field label="เลขประจำตัวประชาชน" hint="บันทึกแล้ว แก้ไขไม่ได้">
+            <Input value={defaults.nationalIdMasked ?? ""} readOnly className="font-mono" aria-label="เลขประจำตัวประชาชน (ซ่อนบางส่วน)" />
           </Field>
-          <Field label="วันเกิด" error={errors.birthDate}>
-            <Input name="birthDate" type="date" value={birthDate} onChange={(e) => setBirthDate(e.currentTarget.value)} required max={new Date().toISOString().slice(0, 10)} autoComplete="bday" />
-          </Field>
-          <Field label="เบอร์โทรศัพท์มือถือ" error={errors.phone}><Input name="phone" type="tel" inputMode="tel" defaultValue={defaults.phone} maxLength={20} required placeholder="08x-xxx-xxxx" autoComplete="tel" /></Field>
-        </div>
+        ) : (
+          <div className="grid gap-1">
+            <NationalIdField required error={errors.nationalId} />
+            <p className="text-xs text-muted-foreground">ใช้ตรวจว่าหนึ่งคนมีบัญชีเดียว ระบบเก็บแบบเข้ารหัส</p>
+          </div>
+        )}
+        <ThaiBirthDateField defaultValue={defaults.birthDate ?? ""} onValueChange={setBirthDate} error={errors.birthDate} />
+        <PhoneField required defaultValue={defaults.phone ?? ""} error={errors.phone} />
       </Section>
       <Section title="ที่อยู่ที่ติดต่อได้" hidden={hide("address")}>
-        <Field label="บ้านเลขที่ หมู่ ซอย ถนน" error={errors.addressLine}><Input name="addressLine" defaultValue={defaults.addressLine} maxLength={255} required autoComplete="street-address" /></Field>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="ตำบล/แขวง" error={errors.subdistrict}><Input name="subdistrict" defaultValue={defaults.subdistrict} maxLength={100} required /></Field>
-          <Field label="อำเภอ/เขต" error={errors.district}><Input name="district" defaultValue={defaults.district} maxLength={100} required /></Field>
-          <Field label="จังหวัด" error={errors.province}>
-            <Select name="province" defaultValue={defaults.province} placeholder="เลือกจังหวัด…" options={THAI_PROVINCES.map((p) => ({ value: p, label: p }))} />
-          </Field>
-          <Field label="รหัสไปรษณีย์" error={errors.postalCode}><Input name="postalCode" inputMode="numeric" defaultValue={defaults.postalCode} maxLength={5} required autoComplete="postal-code" /></Field>
-        </div>
+        <ThaiAddressField
+          hideTitle
+          defaultValue={{ addressLine: defaults.addressLine ?? "", subdistrict: defaults.subdistrict ?? "", district: defaults.district ?? "", province: defaults.province ?? "", postalCode: defaults.postalCode ?? "" }}
+          errors={{ addressLine: errors.addressLine, subdistrict: errors.subdistrict, district: errors.district, province: errors.province, postalCode: errors.postalCode }}
+        />
       </Section>
       {minor && (
         <Section title="ความยินยอมของผู้ปกครอง" description={`ผู้สมัครอายุต่ำกว่า ${ADULT_AGE} ปี กรอกชื่อ-นามสกุลผู้ปกครอง และยืนยันว่าได้รับอนุญาตแล้ว`} hidden={hide("address")}>
-          <Field label="ชื่อ-นามสกุลผู้ปกครอง" error={errors.guardianName} hint="เช่น นางสมศรี ใจดี">
-            <Input name="guardianName" defaultValue={defaults.guardianName} maxLength={255} required autoComplete="off" />
-          </Field>
+          <GuardianField
+            askRelation={false}
+            defaultValue={{ name: defaults.guardianName ?? "", consent: !!defaults.guardianName }}
+            errors={{ guardianName: errors.guardianName, guardianConsent: errors.guardianConsent }}
+          />
           {/* not asked any more; a number saved by an older form is kept as it is */}
           <input type="hidden" name="guardianPhone" defaultValue={defaults.guardianPhone ?? ""} />
-          <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
-            <Checkbox name="guardianConsent" defaultChecked={!!defaults.guardianName} label={GUARDIAN_CONSENT_TEXT} />
-            {errors.guardianConsent && <p className="mt-1 text-xs text-destructive">{errors.guardianConsent}</p>}
-          </div>
         </Section>
       )}
     </div>
