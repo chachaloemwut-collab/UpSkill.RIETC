@@ -537,3 +537,9 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - งานนี้ (N1–N2 ในแผนแคตตาล็อก): `components/ui/toast.tsx` ให้ `useToast()` เดิมเรียก `motionToast` และวาง `MotionToaster` แทนกล่อง toast เก่า ผู้เรียกทั้ง 41 ไฟล์ไม่ต้องแก้ (variant destructive → error, brandState → icon เป็น BrandSignal)
 - ระบบเก่า: ไม่มีข้อมูลในฐานข้อมูลเกี่ยวข้อง N3 (ลบโค้ดกล่องเก่า) ทำในไฟล์นี้แล้วเพราะแทนที่ทั้งไฟล์
 - Branch: `feat/ui-adopt-toasts` · Migration: ไม่มี · Production: ไม่เปลี่ยน
+
+## 2026-12-28T12:48:00+00:00 (28 ธันวาคม 2569 เวลา 19:48 น. Asia/Bangkok) — Claude: B1 ต่อ ปุ่มคัดลอกกุญแจ/ลิงก์เชิญ/token
+
+- โปรแกรม / งาน / ขอบเขต: Claude — `admin/PartnerClientsManager` (กุญแจพาร์ตเนอร์), `admin/AdminInvitations` (ลิงก์เชิญ), `account/ApiTokens` (token) ใช้ `CopyButton` เดิมสามจุดนี้ไม่บอกเมื่อคัดลอกไม่ได้ และ AdminInvitations ขึ้นว่าคัดลอกแล้วแม้คัดลอกไม่สำเร็จ
+- ยังไม่เปลี่ยน: `admin/CertificatesManager` (คัดลอกจากเมนูในตาราง จัดการ toast เองครบแล้ว) และ `learning/LessonPlayer` (อยู่ในตัวเล่นวิดีโอ)
+- Branch: `feat/ui-adopt-copy-secrets` (ต่อจาก `feat/ui-adopt-buttons-b3`) · Migration: ไม่มี · Production: ไม่เปลี่ยน

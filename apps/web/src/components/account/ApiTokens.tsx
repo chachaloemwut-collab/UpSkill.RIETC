@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Copy, KeyRound, Trash2 } from "lucide-react";
+import { KeyRound, Trash2 } from "lucide-react";
 import { Button, Input } from "@/components/ui";
+import { CopyButton } from "@/components/buttons";
 import { formatDateTh } from "@/lib/format";
 
 type TokenRow = { id: string; name: string; last_used_at: string | null; created_at: string; revoked_at: string | null };
@@ -71,15 +72,7 @@ export function ApiTokens() {
           <p className="text-sm font-medium">สร้าง token แล้ว — แสดงครั้งเดียวเท่านั้น เก็บไว้เลย:</p>
           <div className="mt-2 flex items-center gap-2">
             <code className="min-w-0 flex-1 break-all rounded bg-background px-3 py-2 font-mono text-xs">{newToken}</code>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                void navigator.clipboard.writeText(newToken);
-              }}
-            >
-              <Copy className="h-4 w-4" /> คัดลอก
-            </Button>
+            <CopyButton text={newToken} size="sm" />
           </div>
           <p className="mt-2 text-xs text-muted-foreground">ใช้กับ MCP: URL {origin}/api/mcp + header Authorization: Bearer &lt;token&gt;</p>
         </div>
