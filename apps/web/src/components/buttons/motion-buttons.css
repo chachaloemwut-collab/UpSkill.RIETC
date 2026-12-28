@@ -61,23 +61,9 @@
 /* magnet: JS moves the button toward a mouse pointer; this only makes the return springy */
 .mb-magnet { transition: transform 600ms var(--ease-spring-bouncy), color 300ms, background-color 300ms; will-change: transform; }
 
-/* hold to confirm: the fill grows while held (driven by --mb-hold from JS, 0..1) */
-.mb-hold { -webkit-touch-callout: none; user-select: none; }
-.mb-hold-fill {
-  position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: hsl(0 0% 0% / 0.22); transform: scaleX(var(--mb-hold, 0)); transform-origin: left center;
-}
-.dark .mb-hold-fill { background: hsl(0 0% 100% / 0.22); }
-
 /* stacked labels keep the width steady while the text changes (status, copy) */
 .mb-stack { display: inline-grid; }
 .mb-stack > * { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; transition: opacity 200ms, translate 320ms var(--ease-spring-snappy); }
 .mb-stack > [data-on="false"] { opacity: 0; translate: 0 0.35em; visibility: hidden; transition: opacity 150ms, translate 320ms, visibility 0s linear 150ms; }
-
-/* status colors */
-.mb-ok { background-color: hsl(var(--success)); color: hsl(0 0% 100%); }
-.mb-ok:hover { background-color: hsl(var(--success)); }
-.mb-fail { background-color: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }
-.mb-fail:hover { background-color: hsl(var(--destructive)); }
 
 .mb-pop { animation: var(--animate-pop-sm); }
