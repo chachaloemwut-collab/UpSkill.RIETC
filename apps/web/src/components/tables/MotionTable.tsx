@@ -64,11 +64,11 @@ function useGlide(body: React.RefObject<HTMLTableSectionElement | null>, order: 
     last.current = now;
   }, [body, order]);
   // Remember where rows are on screen right now (including any drag offsets), so the next glide starts there.
-  return React.useCallback(() => {
+  return () => {
     const tb = body.current;
     if (!tb) return;
     last.current = new Map(Array.from(tb.querySelectorAll<HTMLTableRowElement>("tr[data-key]")).map((r) => [r.dataset.key ?? "", r.getBoundingClientRect().top]));
-  }, [body]);
+  };
 }
 
 /**
