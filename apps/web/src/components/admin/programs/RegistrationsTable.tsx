@@ -127,7 +127,7 @@ export function RegistrationsTable({ cohortId, registrations, form, cancelled }:
         <EmptyState title="ไม่มีผู้สมัครในสถานะนี้" />
       ) : (
         <div className="overflow-x-auto">
-          <Table className="[&_td]:py-2.5 [&_td]:align-top">
+          <Table className="mobile-records [&_td]:py-2.5 [&_td]:align-top">
             <thead>
               <tr>
                 <th className="w-10">
@@ -145,18 +145,18 @@ export function RegistrationsTable({ cohortId, registrations, form, cancelled }:
                 const st = REGISTRATION_STATUS[r.status];
                 return (
                   <tr key={r.id}>
-                    <td><Checkbox aria-label={`เลือก ${r.email}`} checked={selected.has(r.id)} disabled={!actionable(r)} onChange={() => toggle(r.id)} /></td>
-                    <td>
+                    <td data-label="เลือก"><Checkbox aria-label={`เลือก ${r.email}`} checked={selected.has(r.id)} disabled={!actionable(r)} onChange={() => toggle(r.id)} /></td>
+                    <td data-label="ผู้สมัคร">
                       <p className="font-medium">{r.name ?? "—"}</p>
                       <p className="text-xs text-muted-foreground">{r.email}{r.phone && ` · ${r.phone}`}</p>
                     </td>
-                    <td>
+                    <td data-label="สถานะ">
                       <Badge variant={st?.variant ?? "secondary"}>{st?.label ?? r.status}</Badge>
                       {r.decision_note && <p className="mt-1 max-w-48 text-xs text-muted-foreground">{r.decision_note}</p>}
                     </td>
-                    <td className="whitespace-nowrap text-muted-foreground">{formatDateTimeTh(r.applied_at)}</td>
-                    {form.map((f) => <td key={f.key} className="max-w-64 whitespace-pre-line break-words text-sm">{r.answers[f.key] ?? ""}</td>)}
-                    <td className="text-right">
+                    <td data-label="วันที่สมัคร" className="whitespace-nowrap text-muted-foreground">{formatDateTimeTh(r.applied_at)}</td>
+                    {form.map((f) => <td key={f.key} data-label={f.label} className="max-w-64 whitespace-pre-line break-words text-sm">{r.answers[f.key] ?? ""}</td>)}
+                    <td data-label="ดำเนินการ" className="text-right">
                       {actionable(r) && (
                         <div className="flex justify-end gap-1">
                           {r.status !== "approved" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void decide("approve", [r.id])}>อนุมัติ</Button>}
