@@ -573,3 +573,9 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 
 - โปรแกรม / งาน / ขอบเขต: Claude — ระบบมีตารางแบบการ์ดบนมือถืออยู่แล้ว (`.mobile-records` ใน `globals.css`) จึงต่อยอดแทนการเปลี่ยนเป็น `CardTable`: การ์ดขึ้นมาทีละใบ, ปุ่มในช่อง "ดำเนินการ" ชิดซ้ายและขึ้นบรรทัดใหม่ได้, `admin/programs/RegistrationsTable` (ผู้สมัครรุ่นอบรม) ใส่ `mobile-records` และ `data-label` ทุกช่อง เดิมต้องเลื่อนตารางไปด้านข้างบนมือถือ
 - Branch: `feat/ui-adopt-card-table` · Migration: ไม่มี · Production: ไม่เปลี่ยน
+## 2026-12-28T13:50:00+00:00 (28 ธันวาคม 2569 เวลา 20:50 น. Asia/Bangkok) — Claude: B3 ปุ่มบันทึกในหน้าบัญชี และไอคอนในปุ่มไม่หด
+
+- โปรแกรม / งาน / ขอบเขต: Claude — `SubmitMorphButton` เพิ่ม `resetMs` (กลับเป็นปุ่มปกติหลังแสดงผล) ใช้ที่ `account/EmailPreferencesForm` (บันทึก), `account/ChangePasswordForm` (เปลี่ยน/ตั้งรหัสผ่าน), `account/ContactEditor` (บันทึกข้อมูลติดต่อ แสดงเฉพาะตอนไม่สำเร็จ เพราะหน้าต่างปิดเมื่อสำเร็จ)
+- `components/ui/button-styles` `buttonClass` เพิ่ม `[&_svg]:shrink-0` ไอคอนในปุ่มเดิมทุกปุ่มจึงไม่ถูกบีบเมื่อข้อความยาวบนจอแคบ (ต่อจากปัญหาไอคอน/ตัวอักษรเหลื่อมที่ผู้ใช้แจ้ง)
+- หมายเหตุ: ระบบยังไม่มีหน้าส่งงานหรือหน้าบันทึกคะแนน (มีแต่แบบทดสอบใน `QuizRunner` ซึ่งยืนยันก่อนส่งอยู่แล้ว) จึงไม่มีปุ่มสองแบบนี้ให้เปลี่ยน
+- Branch: `feat/ui-adopt-submit-morph-2` · Migration: ไม่มี · Production: ไม่เปลี่ยน

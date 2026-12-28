@@ -144,6 +144,8 @@ export interface SubmitMorphButtonProps extends Omit<React.ButtonHTMLAttributes<
   doneLabel?: React.ReactNode;
   failedLabel?: React.ReactNode;
   workingLabel?: string;
+  /** Go back to the normal label this long after done/failed; 0 (default) keeps the result until the next send. */
+  resetMs?: number;
   variant?: keyof typeof buttonVariants;
   size?: keyof typeof buttonSizes;
 }
@@ -153,13 +155,16 @@ export interface SubmitMorphButtonProps extends Omit<React.ButtonHTMLAttributes<
  * state, and the button follows them. While `pending` it gathers into a spinning ring; when sending ends it opens
  * back out with a tick (`done`), red with a shake (`failed`), or as it was (the form stopped before sending).
  */
-export function SubmitMorphButton({ pending, done = false, failed = false, children, doneLabel = "ส่งแล้ว", failedLabel = "ส่งไม่สำเร็จ ลองอีกครั้ง", workingLabel = "กำลังส่ง", variant = "default", size = "md", type = "submit", className, disabled, ...props }: SubmitMorphButtonProps) {
+export function SubmitMorphButton({ pending, done = false, failed = false, children, doneLabel = "ส่งแล้ว", failedLabel = "ส่งไม่สำเร็จ ลองอีกครั้ง", workingLabel = "กำลังส่ง", resetMs = 0, variant = "default", size = "md", type = "submit", className, disabled, ...props }: SubmitMorphButtonProps) {
   const ref = React.useRef<HTMLButtonElement>(null);
   const ring = React.useRef<SVGSVGElement>(null);
   const wide = React.useRef(0);
   const was = React.useRef(pending);
   const springs$ = useSprings();
-  const phase: Phase = pending ? "working" : done ? "done" : failed ? "failed" : "idle";
+  const later = useTimers();
+  // Set once the result has been shown for resetMs; cleared when the next send starts
+  const [settled, setSettled] = React.useState(false);
+  const phase: Phase = pending ? "working" : settled ? "idle" : done ? "done" : failed ? "failed" : "idle";
 
   React.useEffect(() => {
     const el = ref.current;
@@ -172,8 +177,10 @@ export function SubmitMorphButton({ pending, done = false, failed = false, child
       ring.current?.setAttribute("data-spin", "");
       el.style.width = `${wide.current}px`;
       springs$.run("w", wide.current, tall, (w) => (el.style.width = `${w}px`), springs.snappy);
+      later("reset", () => setSettled(false), 0);
       return;
     }
+    if (resetMs > 0 && (done || failed)) later("reset", () => setSettled(true), resetMs);
     ring.current?.removeAttribute("data-spin");
     if (done) haptic(14);
     if (failed) {
@@ -184,7 +191,7 @@ export function SubmitMorphButton({ pending, done = false, failed = false, child
     void springs$.run("w", tall, wide.current || tall, (w) => (el.style.width = `${w}px`), springs.snappy).then(() => {
       el.style.width = "";
     });
-  }, [pending, done, failed, springs$]);
+  }, [pending, done, failed, resetMs, springs$, later]);
 
   return (
     <button
