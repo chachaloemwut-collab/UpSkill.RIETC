@@ -1,0 +1,175 @@
+/*
+ * UpSkill animated emoji. Each drawing's parts carry their own animation. --em-n is how many times it plays:
+ * forever for "loop" and "hover" (while hovered), once for "once" and after a replay. "hover" emoji stay still
+ * until they or the button/label holding them is pointed at; "none" never moves. Reduced motion: globals.css.
+ */
+.em { --em-n: infinite; overflow: visible; flex: none; }
+.em[data-play="once"], .em[data-replay] { --em-n: 1; }
+.em[data-play="none"] *, .em[data-play="hover"]:not(:hover, :is(button, label, a):hover *, :is(button, label, a):focus-visible *) * { animation: none !important; }
+.em * { transform-box: fill-box; transform-origin: center; }
+.em-body { transform-box: view-box; transform-origin: 32px 60px; }
+
+/* paint */
+.em-face { fill: hsl(45 96% 60%); }
+.em-face-shade { fill: hsl(32 92% 50% / 0.22); }
+.em-ink { fill: hsl(24 45% 17%); }
+.em-white { fill: hsl(0 0% 100%); }
+.em-stroke { fill: none; stroke: hsl(24 45% 17%); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.em-stroke-thick { stroke-width: 3.6; }
+.em-cheeks { fill: hsl(352 85% 66% / 0.45); }
+.em-tongue { fill: hsl(352 80% 64%); }
+.em-tear { fill: hsl(199 92% 64%); }
+.em-heart { fill: hsl(352 88% 56%); }
+.em-flush { fill: hsl(0 88% 54%); opacity: 0.18; }
+.em-crease { stroke: hsl(32 70% 40% / 0.5); stroke-width: 2; }
+.em-spark-line { stroke: hsl(43 95% 50%); }
+.em-flame-out { fill: hsl(18 95% 55%); }
+.em-flame-in { fill: hsl(46 100% 62%); }
+.em-gold { fill: hsl(43 96% 55%); }
+.em-gold-line { stroke: hsl(40 90% 45%); stroke-width: 3.4; }
+.em-gold-dark { fill: hsl(36 86% 44%); }
+.em-base { fill: hsl(var(--primary)); }
+.em-shine { fill: none; stroke: hsl(0 0% 100% / 0.85); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 22; stroke-dashoffset: 22; }
+.em-twinkle { fill: hsl(0 0% 100%); }
+.em-cone { fill: hsl(var(--primary)); }
+.em-cone-line { stroke: hsl(0 0% 100% / 0.7); stroke-width: 2.4; }
+.em-c1 { fill: hsl(352 88% 58%); }
+.em-c2 { fill: hsl(142 65% 45%); }
+.em-c3 { fill: hsl(43 96% 55%); }
+.em-c-ribbon { stroke: hsl(268 75% 62%); }
+.em-ok { fill: hsl(var(--success)); }
+.em-check { stroke: hsl(0 0% 100%); stroke-width: 5; stroke-dasharray: 1; stroke-dashoffset: 0; }
+
+/* smile: hops and blinks */
+.em-smile .em-body { animation: em-hop 2.4s var(--ease-spring-bouncy) var(--em-n); }
+.em-smile .em-eyes { animation: em-blink 2.4s var(--em-n); }
+@keyframes em-hop { 0%, 100% { transform: translateY(0); } 12% { transform: translateY(0) scale(1.06, 0.9); } 28% { transform: translateY(-6px) scale(0.96, 1.05); } 45% { transform: translateY(0) scale(1.04, 0.96); } 60% { transform: none; } }
+@keyframes em-blink { 0%, 70%, 80%, 100% { transform: scaleY(1); } 75% { transform: scaleY(0.1); } }
+
+/* laugh: rocks with laughter, tears fly out */
+.em-laugh .em-shake { transform-box: view-box; transform-origin: 32px 40px; animation: em-rock 0.9s ease-in-out var(--em-n); }
+.em-laugh .em-tear-fly { animation: em-fly 0.9s ease-out var(--em-n); }
+@keyframes em-rock { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-9deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(4deg); } }
+@keyframes em-fly { 0% { opacity: 0; transform: scale(0.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px) scale(1.2); } }
+
+/* love: heart eyes beat, a small heart floats up */
+.em-love .em-beat { animation: em-beat 0.9s var(--ease-spring-bouncy) var(--em-n); }
+.em-love .em-beat-2 { animation-delay: 0.08s; }
+.em-love .em-float { animation: em-float-up 1.8s ease-out var(--em-n); }
+@keyframes em-beat { 0%, 100% { transform: scale(1); } 25% { transform: scale(1.35); } 45% { transform: scale(0.95); } 60% { transform: scale(1.15); } }
+@keyframes em-float-up { 0% { opacity: 0; transform: translateY(8px) scale(0.5); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px) scale(1.1); } }
+
+/* wow: brows jump, eyes widen, mouth gasps */
+.em-wow .em-brows { animation: em-brows 1.4s var(--ease-spring-bouncy) var(--em-n); }
+.em-wow .em-widen { animation: em-widen 1.4s var(--ease-spring-bouncy) var(--em-n); }
+.em-wow .em-gasp { animation: em-gasp 1.4s var(--ease-spring-bouncy) var(--em-n); }
+@keyframes em-brows { 0%, 100% { transform: none; } 20%, 60% { transform: translateY(-4px); } }
+@keyframes em-widen { 0%, 100% { transform: scale(1); } 20%, 60% { transform: scale(1.2); } }
+@keyframes em-gasp { 0%, 100% { transform: scale(1); } 20%, 60% { transform: scale(1.25, 1.4); } }
+
+/* sad: a tear runs down, the face sinks a little */
+.em-sad .em-tear-run { animation: em-run 2s ease-in var(--em-n); }
+.em-sad .em-body { animation: em-sink 2s ease-in-out var(--em-n); }
+@keyframes em-run { 0% { opacity: 0; transform: translateY(-2px) scale(0.6); } 20% { opacity: 1; transform: none; } 80% { opacity: 1; transform: translateY(14px); } 100% { opacity: 0; transform: translateY(18px); } }
+@keyframes em-sink { 0%, 100% { transform: none; } 50% { transform: translateY(2px) scale(1, 0.97); } }
+
+/* angry: goes red, trembles, steam puffs */
+.em-angry .em-flush { animation: em-flush 1.6s ease-in-out var(--em-n); }
+.em-angry .em-shake-hard { transform-box: view-box; animation: em-tremble 0.35s linear var(--em-n); }
+.em-angry .em-steam { animation: em-steam 1.6s ease-out var(--em-n); }
+@keyframes em-flush { 0%, 100% { opacity: 0.18; } 50% { opacity: 0.6; } }
+@keyframes em-tremble { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1.2px); } 75% { transform: translateX(1.2px); } }
+@keyframes em-steam { 0% { opacity: 0; transform: translateY(4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px) scale(1.2); } }
+
+/* think: eyes look up, dots appear one by one */
+.em-think .em-look { animation: em-look 2.4s ease-in-out var(--em-n); }
+.em-think .em-dots { fill: hsl(24 45% 17% / 0.7); }
+.em-think .em-dots circle { animation: em-dot 2.4s ease-out var(--em-n); }
+.em-think .em-dots circle:nth-child(2) { animation-delay: 0.2s; }
+.em-think .em-dots circle:nth-child(3) { animation-delay: 0.4s; }
+@keyframes em-look { 0%, 100% { transform: none; } 30%, 70% { transform: translate(2px, -2px); } }
+@keyframes em-dot { 0% { opacity: 0; transform: scale(0.3); } 25%, 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+
+/* clap: hands meet, sparks fly */
+.em-clap .em-hand-l { transform-origin: 50% 100%; animation: em-clap-l 0.5s ease-in-out var(--em-n); }
+.em-clap .em-hand-r { transform-origin: 50% 100%; animation: em-clap-r 0.5s ease-in-out var(--em-n); }
+.em-clap .em-spark { animation: em-spark 0.5s ease-out var(--em-n); }
+@keyframes em-clap-l { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(4deg) translateX(2px); } }
+@keyframes em-clap-r { 0%, 100% { transform: rotate(14deg); } 50% { transform: rotate(-4deg) translateX(-2px); } }
+@keyframes em-spark { 0%, 45% { opacity: 0; transform: scale(0.6); } 60% { opacity: 1; } 100% { opacity: 0; transform: scale(1.2) translateY(-2px); } }
+
+/* fire: flickers from its base */
+.em-fire .em-flicker { transform-box: view-box; transform-origin: 32px 58px; animation: em-flicker 0.9s ease-in-out var(--em-n); }
+.em-fire .em-flame-in { transform-origin: 50% 100%; animation: em-flicker-in 0.45s ease-in-out var(--em-n); }
+@keyframes em-flicker { 0%, 100% { transform: scale(1, 1) skewX(0); } 25% { transform: scale(0.96, 1.06) skewX(-3deg); } 50% { transform: scale(1.03, 0.95) skewX(2deg); } 75% { transform: scale(0.98, 1.04) skewX(-1deg); } }
+@keyframes em-flicker-in { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.9, 1.12); } }
+
+/* trophy: light sweeps the cup, a sparkle twinkles */
+.em-trophy .em-shine { animation: em-shine 2.2s ease-in-out var(--em-n); }
+.em-trophy .em-twinkle { animation: em-twinkle 2.2s ease-in-out var(--em-n); }
+.em-trophy .em-body { animation: em-lift 2.2s var(--ease-spring-bouncy) var(--em-n); }
+@keyframes em-shine { 0%, 20% { stroke-dashoffset: 22; } 50% { stroke-dashoffset: 0; } 80%, 100% { stroke-dashoffset: -22; } }
+@keyframes em-twinkle { 0%, 40%, 100% { transform: scale(0) rotate(0); } 55% { transform: scale(1.2) rotate(45deg); } 70% { transform: scale(0.8) rotate(90deg); } }
+@keyframes em-lift { 0%, 100% { transform: none; } 15% { transform: translateY(-4px); } 30% { transform: none; } }
+
+/* party: the popper kicks back and confetti bursts out */
+.em-party .em-cone { transform-origin: 10% 90%; animation: em-kick 1.2s var(--ease-spring-bouncy) var(--em-n); }
+.em-party .em-burst > * { animation: em-burst-out 1.2s ease-out var(--em-n); }
+.em-party .em-burst > :nth-child(2) { animation-delay: 0.05s; }
+.em-party .em-burst > :nth-child(3) { animation-delay: 0.1s; }
+.em-party .em-burst > :nth-child(4) { animation-delay: 0.08s; }
+@keyframes em-kick { 0%, 100% { transform: rotate(0); } 12% { transform: rotate(-10deg) scale(0.94); } 30% { transform: rotate(4deg); } }
+@keyframes em-burst-out { 0%, 8% { opacity: 0; transform: translate(-12px, 12px) scale(0.3) rotate(0); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -4px) scale(1) rotate(180deg); } }
+
+/* star: twirls and settles */
+.em-star .em-twirl { animation: em-twirl 1.6s var(--ease-spring-bouncy) var(--em-n); }
+@keyframes em-twirl { 0%, 100% { transform: rotate(0) scale(1); } 30% { transform: rotate(72deg) scale(1.15); } 55% { transform: rotate(72deg) scale(0.95); } }
+
+/* check: the tick draws itself */
+.em-check .em-check { animation: em-check 1.4s var(--ease-spring-smooth) var(--em-n); }
+.em-check .em-ok { animation: em-pop 1.4s var(--ease-spring-bouncy) var(--em-n); }
+@keyframes em-check { 0%, 10% { stroke-dashoffset: 1; } 45%, 100% { stroke-dashoffset: 0; } }
+@keyframes em-pop { 0%, 100% { transform: scale(1); } 8% { transform: scale(0.85); } 30% { transform: scale(1.08); } }
+
+/* ---------- ReactionPicker ---------- */
+.rp { position: relative; display: inline-flex; }
+.rp-button {
+  display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; padding: 0 1rem 0 0.7rem; border: 1px solid hsl(var(--border)); border-radius: 9999px;
+  background: hsl(var(--background)); color: hsl(var(--foreground)); font: inherit; font-size: 0.9rem; cursor: pointer; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+  transition: border-color 200ms, background-color 200ms;
+}
+.rp-button:hover { background: hsl(var(--accent)); }
+.rp-button:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); }
+.rp-button[data-on] { border-color: hsl(var(--primary) / 0.45); background: hsl(var(--primary) / 0.07); }
+.rp-current { display: inline-grid; place-items: center; }
+.rp-count { font-size: 0.85rem; color: hsl(var(--muted-foreground)); }
+.rp-tray {
+  position: absolute; bottom: calc(100% + 0.6rem); inset-inline-start: 0; z-index: 30; display: flex; gap: 0.15rem; padding: 0.35rem 0.5rem; border-radius: 9999px;
+  background: hsl(var(--card)); border: 1px solid hsl(var(--border)); box-shadow: 0 18px 36px -16px rgb(0 0 0 / 0.45);
+  transform-origin: 20% 100%; scale: 0.6; opacity: 0; pointer-events: none; transition: scale 420ms var(--ease-spring-bouncy), opacity 160ms;
+}
+.rp[data-open] .rp-tray { scale: 1; opacity: 1; pointer-events: auto; }
+.rp-item {
+  position: relative; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; padding: 0; border: 0; border-radius: 9999px; background: none; cursor: pointer;
+  transform-origin: 50% 100%; translate: 0 10px; scale: 0.3; opacity: 0;
+  transition: translate 480ms var(--ease-spring-bouncy) calc(var(--i) * 35ms), scale 380ms var(--ease-spring-bouncy), opacity 200ms calc(var(--i) * 35ms);
+}
+.rp[data-open] .rp-item { translate: 0 calc(var(--mag, 0) * -6px); scale: calc(1 + var(--mag, 0) * 0.45); opacity: 1; }
+.rp-item:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
+.rp-item[aria-selected="true"]::after { content: ""; position: absolute; bottom: -2px; width: 5px; height: 5px; border-radius: 50%; background: hsl(var(--primary)); }
+.rp-tip { position: absolute; bottom: calc(100% + 4px); padding: 2px 8px; border-radius: 9999px; background: hsl(var(--foreground)); color: hsl(var(--background)); font-size: 0.72rem; white-space: nowrap; opacity: 0; translate: 0 4px; transition: opacity 150ms, translate 250ms var(--ease-spring-snappy); pointer-events: none; }
+.rp-item:hover .rp-tip, .rp-item:focus-visible .rp-tip { opacity: 1; translate: 0 0; }
+
+/* ---------- EmojiRating ---------- */
+.er { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 0.5rem; justify-items: center; }
+.er-label { padding: 0; margin-bottom: 0.3rem; font-weight: 500; text-align: center; }
+.er-row { display: flex; gap: 0.35rem; }
+.er-face { position: relative; display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 9999px; cursor: pointer; transition: scale 450ms var(--ease-spring-bouncy), translate 450ms var(--ease-spring-bouncy), opacity 250ms, filter 250ms; }
+.er-face input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.er-face:hover { scale: 1.08; }
+.er-face:has(input:focus-visible) { box-shadow: 0 0 0 2px hsl(var(--ring)); }
+.er[data-chosen] .er-face:not([data-on]) { opacity: 0.45; scale: 0.86; filter: saturate(0.4); }
+.er-face[data-on] { scale: 1.2; translate: 0 -4px; }
+.er-word { margin: 0; min-height: 1.4rem; font-size: 0.95rem; font-weight: 500; color: hsl(var(--muted-foreground)); animation: mf-msg-in 360ms var(--ease-spring-snappy); }
+.er[data-chosen] .er-word { color: hsl(var(--foreground)); }
+@keyframes mf-msg-in { from { opacity: 0; translate: 0 -4px; } }
