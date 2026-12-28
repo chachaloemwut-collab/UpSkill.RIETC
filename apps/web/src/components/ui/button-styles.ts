@@ -19,7 +19,7 @@ export const buttonSizes = {
 
 export function buttonClass(variant: keyof typeof buttonVariants = "default", size: keyof typeof buttonSizes = "md", className?: string) {
   return cn(
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-[color,background-color,box-shadow,transform,translate,scale,rotate] duration-[400ms] active:scale-[0.96] active:duration-75",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium [&_svg]:shrink-0 transition-[color,background-color,box-shadow,transform,translate,scale,rotate] duration-[400ms] active:scale-[0.96] active:duration-75",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
     "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
     buttonVariants[variant],

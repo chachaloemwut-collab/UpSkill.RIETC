@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { MailCheck } from "lucide-react";
 import { Alert, Button, Field, PasswordInput, useToast } from "@/components/ui";
+import { SubmitMorphButton } from "@/components/buttons";
 import { useConfirm } from "@/components/common/ConfirmProvider";
 
 /**
@@ -17,6 +18,7 @@ export function ChangePasswordForm({ hasPassword, canEmailReset = false, destina
   const [error, setError] = useState<string | null>(null);
   const [mismatch, setMismatch] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState<boolean | null>(null);
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -24,11 +26,13 @@ export function ChangePasswordForm({ hasPassword, canEmailReset = false, destina
     if (f.get("new") !== f.get("confirm")) return setMismatch(true);
     setMismatch(false);
     setError(null);
+    setSaved(null);
     setBusy(true);
     const r = await api("/api/user/password", {
       body: { ...(hasPassword ? { current_password: f.get("current") } : {}), new_password: f.get("new") },
     });
     setBusy(false);
+    setSaved(r.ok);
     if (r.ok) {
       form.reset();
       toast({ title: hasPassword ? "เปลี่ยนรหัสผ่านแล้ว" : "ตั้งรหัสผ่านแล้ว", description: "อุปกรณ์อื่นถูกออกจากระบบ", variant: "success" });
@@ -70,9 +74,9 @@ export function ChangePasswordForm({ hasPassword, canEmailReset = false, destina
           {destinations.map((dest, index) => <option key={dest.id} value={dest.id}>{dest.label} · {dest.primary ? "อีเมลหลัก" : `อีเมลสำรองลำดับ ${index + 1}`}</option>)}
         </select></label>}
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" loadingState="saving" loading={busy}>
+        <SubmitMorphButton pending={busy} done={saved === true} failed={saved === false} resetMs={2400} doneLabel={hasPassword ? "เปลี่ยนแล้ว" : "ตั้งแล้ว"} failedLabel="ไม่สำเร็จ ลองอีกครั้ง" workingLabel="กำลังบันทึกรหัสผ่าน">
           {hasPassword ? "เปลี่ยนรหัสผ่าน" : "ตั้งรหัสผ่าน"}
-        </Button>
+        </SubmitMorphButton>
         {canEmailReset && (
           <Button type="button" variant="ghost" loadingState="verify-email" loading={sending} onClick={() => void emailMeALink()}>
             <MailCheck className="h-4 w-4" /> {hasPassword ? "ลืมรหัสผ่านปัจจุบัน? ส่งลิงก์ทางอีเมล" : "ส่งลิงก์ตั้งรหัสผ่านทางอีเมล"}
