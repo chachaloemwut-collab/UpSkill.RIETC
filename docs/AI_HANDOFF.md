@@ -516,6 +516,11 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - ตรวจแล้ว: ไล่ชื่อคลาสและ keyframes ของไฟล์ CSS ทั้งหมดใน `components/` และ `app/` ไม่มีชื่อชนกันอีก (มีแค่ `mf-msg-in` ที่นิยามเหมือนกันสองที่ ไม่มีผล)
 - Migration: ไม่มี · Production: ไม่เปลี่ยน
 
+## 2026-12-28T12:32:00+00:00 (28 ธันวาคม 2569 เวลา 19:32 น. Asia/Bangkok) — Claude: B3 ปุ่มดาวน์โหลดวุฒิบัตร
+
+- โปรแกรม / งาน / ขอบเขต: Claude — `course/CertificatePanel.tsx` `DownloadCertificateButton` แบบเต็ม (หน้าวุฒิบัตรของฉัน, หน้าเอกสารวุฒิบัตร, แผงวุฒิบัตรในคอร์ส) ใช้ `DownloadButton` ที่เติมน้ำตามความคืบหน้า ระหว่างที่เซิร์ฟเวอร์ตอบ 202 (กำลังสร้าง PDF) ความคืบหน้าขยับตามรอบที่รอ แบบไอคอนเล็กในหน้าผู้ดูแลยังเป็นปุ่มเดิม แยกโค้ดดึงไฟล์เป็น `saveCertificatePdf` ใช้ร่วมกันสองแบบ
+- ยังไม่ทำใน B3: ปุ่ม submit ในฟอร์ม (ส่งใบสมัคร ส่งงาน บันทึกคะแนน) เพราะ `MorphSubmitButton` ยังรับแค่ onClick ต้องเพิ่มโหมดใช้กับ `<form>` ก่อน
+- Branch: `feat/ui-adopt-buttons-b3` · Migration: ไม่มี · Production: ไม่เปลี่ยน
 ## 2026-12-28T12:31:00+00:00 (28 ธันวาคม 2569 เวลา 19:31 น. Asia/Bangkok) — Claude: เปลี่ยนปุ่มเดิม B1 คัดลอก และ B2 ลบ
 
 - โปรแกรม / งาน / ขอบเขต: Claude — B1: ปุ่มคัดลอกที่เขียนเอง 5 ไฟล์ (`InAppBrowserGate`, `admin/PasswordAdminPanel`, `certificate/VerificationTrustCard` 2 จุด, `learning/LessonVideoShareButton`, `course/CertificatePanel`) เปลี่ยนเป็น `CopyButton` คงข้อความ toast เดิมผ่าน `onCopied`/`onFailed` (เพิ่มสองพร็อพนี้และ `icon` ให้ `CopyButton`) ปุ่มเล็ก 24–28px เดิมขยายเป็นขนาดแตะ 36px

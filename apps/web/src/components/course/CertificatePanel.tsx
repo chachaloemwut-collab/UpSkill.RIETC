@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDialog, Badge, Button, Card, Checkbox, Dialog, DownloadIcon, Field, Input, usePlay, useToast } from "@/components/ui";
 import { CertificatePreview } from "@/components/certificate/CertificatePreview";
-import { CopyButton } from "@/components/buttons";
+import { CopyButton, DownloadButton } from "@/components/buttons";
 
 export function LockLegalNameForm({ className, defaultTh, defaultEn }: { className?: string; defaultTh?: string | null; defaultEn?: string | null }) {
   const router = useRouter();
@@ -127,37 +127,66 @@ export function IssueCertificateButton({ courseId, nameTh, nameEn }: { courseId:
 }
 
 /** `compact` = icon-only (tables), with the label kept as the accessible name/tooltip. */
+/** Fetches the certificate PDF and saves it. The server answers 202 while the PDF is still being made; this waits and
+ *  retries for up to a minute, calling `onRendering(attempt)` each time. Resolves true once the file is saved. */
+async function saveCertificatePdf(code: string, onRendering: (attempt: number) => void): Promise<boolean> {
+  try {
+    for (let attempt = 0; attempt <= 12; attempt++) {
+      const res = await fetch(`/api/certificates/${code}/download`, { credentials: "same-origin", cache: "no-store" });
+      if (res.status === 202) {
+        onRendering(attempt);
+        if (attempt < 12) await new Promise((resolve) => setTimeout(resolve, 5000));
+        continue;
+      }
+      if (!res.ok || !res.headers.get("content-type")?.startsWith("application/pdf")) return false;
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${code}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+      return true;
+    }
+  } catch {
+    // Network and file-read failures share the retry message.
+  }
+  return false;
+}
+
 export function DownloadCertificateButton({ code, variant = "default", size = "md", compact = false }: { code: string; variant?: "default" | "outline"; size?: "sm" | "md"; compact?: boolean }) {
   const toast = useToast();
   const [play, replay] = usePlay();
   const [state, setState] = useState<"idle" | "working" | "rendering">("idle");
+  const failed = () => toast({ title: "ดาวน์โหลดไม่สำเร็จ", description: "กรุณาลองใหม่ภายหลัง", variant: "destructive" });
+
+  // The full button fills like a glass while the PDF is made and downloaded (components/buttons DownloadButton).
+  if (!compact && variant === "default") {
+    return (
+      <DownloadButton
+        size={size}
+        doneLabel="ดาวน์โหลดแล้ว"
+        onDownload={async (report) => {
+          const ok = await saveCertificatePdf(code, (attempt) => report(Math.min(0.85, (attempt + 1) / 14)));
+          if (!ok) {
+            failed();
+            throw new Error("download failed");
+          }
+          report(1);
+          toast({ brandState: "pdf-ready", title: "ไฟล์ PDF พร้อมดาวน์โหลดแล้ว", variant: "success" });
+        }}
+      >
+        ดาวน์โหลด PDF
+      </DownloadButton>
+    );
+  }
+
   async function download() {
     setState("working");
-    try {
-      for (let attempt = 0; attempt <= 12; attempt++) {
-        const res = await fetch(`/api/certificates/${code}/download`, { credentials: "same-origin", cache: "no-store" });
-        if (res.status === 202) {
-          setState("rendering");
-          if (attempt < 12) await new Promise((resolve) => setTimeout(resolve, 5000));
-          continue;
-        }
-        if (!res.ok || !res.headers.get("content-type")?.startsWith("application/pdf")) break;
-        const url = URL.createObjectURL(await res.blob());
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `${code}.pdf`;
-        link.click();
-        URL.revokeObjectURL(url);
-        replay();
-        toast({ brandState: "pdf-ready", title: "ไฟล์ PDF พร้อมดาวน์โหลดแล้ว", variant: "success" });
-        return;
-      }
-    } catch {
-      // Network and file-read failures share the retry message below.
-    } finally {
-      setState("idle");
-    }
-    toast({ title: "ดาวน์โหลดไม่สำเร็จ", description: "กรุณาลองใหม่ภายหลัง", variant: "destructive" });
+    const ok = await saveCertificatePdf(code, () => setState("rendering"));
+    setState("idle");
+    if (!ok) return failed();
+    replay();
+    toast({ brandState: "pdf-ready", title: "ไฟล์ PDF พร้อมดาวน์โหลดแล้ว", variant: "success" });
   }
   return (
     <Button
