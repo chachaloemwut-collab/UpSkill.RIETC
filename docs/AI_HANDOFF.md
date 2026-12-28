@@ -538,6 +538,11 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - ระบบเก่า: ไม่มีข้อมูลในฐานข้อมูลเกี่ยวข้อง N3 (ลบโค้ดกล่องเก่า) ทำในไฟล์นี้แล้วเพราะแทนที่ทั้งไฟล์
 - Branch: `feat/ui-adopt-toasts` · Migration: ไม่มี · Production: ไม่เปลี่ยน
 
+## 2026-12-28T12:40:00+00:00 (28 ธันวาคม 2569 เวลา 19:40 น. Asia/Bangkok) — Claude: ใส่วิดเจ็ตในหน้าคอร์สของฉัน
+
+- โปรแกรม / งาน / ขอบเขต: Claude — `components/course/LearningSummary.tsx` ใหม่ (วงบทเรียนที่จบของคอร์สที่กำลังเรียน, เส้นทางหลักสูตรของคอร์สแรกในรายการ, ชั่วโมงเรียน/เรียนจบ/วุฒิบัตร) วางบนหน้า `app/(lms)/my-courses/page.tsx` ใช้ข้อมูลเดิมจาก `learnerOverview` (`completed_lessons`, `lesson_count`, `stats`) ไม่มี query ใหม่
+- แก้ใน `components/widgets/widgets.css`: กระเบื้อง เส้นกราฟ แท่ง ตารางความถี่ และหัวข้อ `RevealText` เคยถูกซ่อนจนกว่า JavaScript จะทำงาน ตอนนี้แสดงตั้งแต่ HTML จากเซิร์ฟเวอร์ แล้วค่อยเล่นแอนิเมชันเมื่อเลื่อนมาถึง (มือถือช้าจะไม่เห็นช่องว่าง)
+- Branch: `feat/ui-adopt-widgets-my-courses` · Migration: ไม่มี · Production: ไม่เปลี่ยน
 ## 2026-12-28T12:48:00+00:00 (28 ธันวาคม 2569 เวลา 19:48 น. Asia/Bangkok) — Claude: B1 ต่อ ปุ่มคัดลอกกุญแจ/ลิงก์เชิญ/token
 
 - โปรแกรม / งาน / ขอบเขต: Claude — `admin/PartnerClientsManager` (กุญแจพาร์ตเนอร์), `admin/AdminInvitations` (ลิงก์เชิญ), `account/ApiTokens` (token) ใช้ `CopyButton` เดิมสามจุดนี้ไม่บอกเมื่อคัดลอกไม่ได้ และ AdminInvitations ขึ้นว่าคัดลอกแล้วแม้คัดลอกไม่สำเร็จ
@@ -552,3 +557,9 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - e2e `mobile-app`: ช่องโทรศัพท์แสดง `081-234-5678` แทน `0812345678` (ค่าที่ส่งยังเป็นตัวเลขล้วน) จึงแก้ค่าที่คาดไว้
 - ข้อมูลเก่า: คำนำหน้าที่ไม่อยู่ในชิป เช่น ว่าที่ร้อยตรี เปิดช่อง "อื่น ๆ" พร้อมค่าเดิม, เบอร์เดิมจัดรูปให้เอง, `guardianPhone` เดิมยังเก็บไว้ในช่องซ่อน ไม่ต้องแก้ข้อมูลในฐานข้อมูล
 - Branch: `feat/ui-adopt-profile-fields` · Migration: ไม่มี · Production: ไม่เปลี่ยน
+## 2026-12-28T13:15:00+00:00 (28 ธันวาคม 2569 เวลา 20:15 น. Asia/Bangkok) — Claude: B3 ปุ่มส่งใบสมัครแบบหดเป็นวง
+
+- โปรแกรม / งาน / ขอบเขต: Claude — เพิ่ม `SubmitMorphButton` ใน `components/buttons/Progress.tsx` เป็น MorphSubmitButton ที่ทำตามสถานะของฟอร์มเอง (`pending`, `done`, `failed`) ฟอร์มเดิมจึงใช้ onSubmit และการตรวจข้อมูลเดิมได้ ถ้าตรวจข้อมูลไม่ผ่านก่อนส่ง ปุ่มไม่เปลี่ยน
+- ใช้ที่ `course/CourseApplicationForm` (ส่งใบสมัคร: สำเร็จแสดงเครื่องหมายถูก 0.7 วินาทีก่อนขึ้นหน้ายืนยัน, ไม่สำเร็จเป็นสีแดงและสั่น) และปุ่มส่งในหน้าต่างใบสมัครของ `programs/CohortApply`
+- ยังไม่เปลี่ยน: ปุ่มบันทึกในหน้าข้อมูลส่วนตัว (e2e `mobile-app` กดปุ่มนี้ตอนออฟไลน์ ขอทำแยก), ปุ่มส่งงานและบันทึกคะแนน
+- Branch: `feat/ui-adopt-submit-morph` · Migration: ไม่มี · Production: ไม่เปลี่ยน

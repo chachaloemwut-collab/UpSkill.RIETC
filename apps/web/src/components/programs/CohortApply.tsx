@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { LogIn, Send, Undo2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { SubmitMorphButton } from "@/components/buttons";
 import { Alert, AlertDialog, Button, Dialog, Field, Input, Select, Textarea, buttonClass, confettiFrom, useToast } from "@/components/ui";
 
 type Field = {
@@ -120,7 +121,7 @@ export function CohortApply({
           ))}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>ยกเลิก</Button>
-            <Button type="submit" loadingState="enrolling" loading={busy}>ส่งใบสมัคร</Button>
+            <SubmitMorphButton pending={busy} failed={!!error} failedLabel="ลองส่งอีกครั้ง" workingLabel="กำลังส่งใบสมัคร">ส่งใบสมัคร</SubmitMorphButton>
           </div>
         </form>
       </Dialog>

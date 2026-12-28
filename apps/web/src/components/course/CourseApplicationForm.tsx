@@ -22,6 +22,7 @@ import { ELECTRONIC_SIGNATURE_STATEMENT, GUARDIAN_CONSENT_TEXT, THAI_PROVINCES, 
 import { api } from "@/lib/api";
 import { Alert, Button, Card, Checkbox, Field, Input, Select, buttonClass } from "@/components/ui";
 import { ElectronicSignatureNotice, PdpaNotice } from "@/components/account/ProfileFields";
+import { SubmitMorphButton } from "@/components/buttons";
 import { formatDateTimeTh } from "@/lib/format";
 
 export interface ApplyProfile {
@@ -169,6 +170,8 @@ export function CourseApplicationForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ applicationNo: string; status: "approved" | "submitted" } | null>(null);
+  // How the last send ended, for the submit button (validation stops before sending and leaves it as it was)
+  const [sent, setSent] = useState<"done" | "failed" | null>(null);
   const expected = `${profile.first_name_th} ${profile.last_name_th}`;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -196,6 +199,7 @@ export function CourseApplicationForm({
       return;
     }
     setBusy(true);
+    setSent(null);
     setError(null);
     const r = await api<{ applicationNo: string; status: "approved" | "submitted" }>(`/api/courses/${courseId}/application`, { body: input });
     if (r.ok && updateProfileContact) {
@@ -205,7 +209,10 @@ export function CourseApplicationForm({
       });
     }
     setBusy(false);
+    setSent(r.ok ? "done" : "failed");
     if (r.ok) {
+      // Let the button show its tick before the confirmation replaces the form
+      await new Promise((resolve) => setTimeout(resolve, 700));
       setDone(r.data);
       window.scrollTo({ top: 0, behavior: "smooth" });
       router.refresh();
@@ -409,9 +416,9 @@ export function CourseApplicationForm({
         <ElectronicSignatureNotice />
       </Section>
 
-      <Button type="submit" size="lg" loadingState="enrolling" loading={busy} className="w-full">
+      <SubmitMorphButton pending={busy} done={sent === "done"} failed={sent === "failed"} size="lg" className="w-full" doneLabel="ส่งใบสมัครแล้ว" failedLabel="ส่งไม่สำเร็จ ลองอีกครั้ง" workingLabel="กำลังส่งใบสมัคร">
         ส่งใบสมัคร{settings.requireApproval ? "" : "และลงทะเบียนเรียน"}
-      </Button>
+      </SubmitMorphButton>
     </form>
   );
 }
