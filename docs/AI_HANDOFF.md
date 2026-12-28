@@ -507,3 +507,11 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - Branch / commit: `feat/ui-motion-mobile` (Draft PR, base `feat/ui-motion-widgets`)
 - Migration: ไม่มี · Production: ไม่เปลี่ยน
 - ตรวจผ่าน: ไวยากรณ์ TS ผ่าน · typecheck/lint/test ดู CI
+
+## 2026-12-28T12:22:00+00:00 (28 ธันวาคม 2569 เวลา 19:22 น. Asia/Bangkok) — Claude: แก้ปุ่มที่ไอคอนกับข้อความซ้อนกัน
+
+- โปรแกรม / งาน / ขอบเขต: Claude — เจ้าของเปิดหน้าตัวอย่างบน iPhone แล้วพบว่าไอคอนกับตัวอักษรในปุ่มตกลงไปคนละบรรทัดและล้นขอบ
+- สาเหตุ: แบนเนอร์ประกาศในชุด 6 ใช้ชื่อคลาส `.ab` ซ้ำกับปุ่มเคลื่อนไหวในชุด 1 ทำให้ปุ่มทุกตัวได้ `display: grid` ไปด้วย
+- แก้: เปลี่ยนคลาสแบนเนอร์เป็น `.anb*` (`feat/ui-motion-notify`) และให้ `.ab` / `.mb` มีเลย์เอาต์ของตัวเอง (inline-flex, จัดกลาง, ขนาดไอคอน) ไม่พึ่งคลาส utility อย่างเดียว (`feat/ui-motion-buttons`) แล้ว merge ต่อไปทุก branch ในชุด
+- ตรวจแล้ว: ไล่ชื่อคลาสและ keyframes ของไฟล์ CSS ทั้งหมดใน `components/` และ `app/` ไม่มีชื่อชนกันอีก (มีแค่ `mf-msg-in` ที่นิยามเหมือนกันสองที่ ไม่มีผล)
+- Migration: ไม่มี · Production: ไม่เปลี่ยน
