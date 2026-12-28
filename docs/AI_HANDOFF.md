@@ -543,3 +543,10 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - โปรแกรม / งาน / ขอบเขต: Claude — `admin/PartnerClientsManager` (กุญแจพาร์ตเนอร์), `admin/AdminInvitations` (ลิงก์เชิญ), `account/ApiTokens` (token) ใช้ `CopyButton` เดิมสามจุดนี้ไม่บอกเมื่อคัดลอกไม่ได้ และ AdminInvitations ขึ้นว่าคัดลอกแล้วแม้คัดลอกไม่สำเร็จ
 - ยังไม่เปลี่ยน: `admin/CertificatesManager` (คัดลอกจากเมนูในตาราง จัดการ toast เองครบแล้ว) และ `learning/LessonPlayer` (อยู่ในตัวเล่นวิดีโอ)
 - Branch: `feat/ui-adopt-copy-secrets` (ต่อจาก `feat/ui-adopt-buttons-b3`) · Migration: ไม่มี · Production: ไม่เปลี่ยน
+
+## 2026-12-28T13:15:00+00:00 (28 ธันวาคม 2569 เวลา 20:15 น. Asia/Bangkok) — Claude: B3 ปุ่มส่งใบสมัครแบบหดเป็นวง
+
+- โปรแกรม / งาน / ขอบเขต: Claude — เพิ่ม `SubmitMorphButton` ใน `components/buttons/Progress.tsx` เป็น MorphSubmitButton ที่ทำตามสถานะของฟอร์มเอง (`pending`, `done`, `failed`) ฟอร์มเดิมจึงใช้ onSubmit และการตรวจข้อมูลเดิมได้ ถ้าตรวจข้อมูลไม่ผ่านก่อนส่ง ปุ่มไม่เปลี่ยน
+- ใช้ที่ `course/CourseApplicationForm` (ส่งใบสมัคร: สำเร็จแสดงเครื่องหมายถูก 0.7 วินาทีก่อนขึ้นหน้ายืนยัน, ไม่สำเร็จเป็นสีแดงและสั่น) และปุ่มส่งในหน้าต่างใบสมัครของ `programs/CohortApply`
+- ยังไม่เปลี่ยน: ปุ่มบันทึกในหน้าข้อมูลส่วนตัว (e2e `mobile-app` กดปุ่มนี้ตอนออฟไลน์ ขอทำแยก), ปุ่มส่งงานและบันทึกคะแนน
+- Branch: `feat/ui-adopt-submit-morph` · Migration: ไม่มี · Production: ไม่เปลี่ยน
