@@ -133,6 +133,88 @@ export function MorphSubmitButton({ onAction, children, doneLabel = "ส่ง�
   );
 }
 
+/* ---------- The same morph, driven by a form's own submit state ---------- */
+export interface SubmitMorphButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
+  /** True while the form is being sent (the form's own busy state). */
+  pending: boolean;
+  /** Set once sending has finished: done shows a tick, failed turns red and shakes. Neither keeps the normal label. */
+  done?: boolean;
+  failed?: boolean;
+  children: React.ReactNode;
+  doneLabel?: React.ReactNode;
+  failedLabel?: React.ReactNode;
+  workingLabel?: string;
+  variant?: keyof typeof buttonVariants;
+  size?: keyof typeof buttonSizes;
+}
+
+/**
+ * MorphSubmitButton for an ordinary <form onSubmit>: the form keeps its own submit handler, validation and busy
+ * state, and the button follows them. While `pending` it gathers into a spinning ring; when sending ends it opens
+ * back out with a tick (`done`), red with a shake (`failed`), or as it was (the form stopped before sending).
+ */
+export function SubmitMorphButton({ pending, done = false, failed = false, children, doneLabel = "ส่งแล้ว", failedLabel = "ส่งไม่สำเร็จ ลองอีกครั้ง", workingLabel = "กำลังส่ง", variant = "default", size = "md", type = "submit", className, disabled, ...props }: SubmitMorphButtonProps) {
+  const ref = React.useRef<HTMLButtonElement>(null);
+  const ring = React.useRef<SVGSVGElement>(null);
+  const wide = React.useRef(0);
+  const was = React.useRef(pending);
+  const springs$ = useSprings();
+  const phase: Phase = pending ? "working" : done ? "done" : failed ? "failed" : "idle";
+
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || was.current === pending) return;
+    was.current = pending;
+    const tall = el.offsetHeight;
+    if (pending) {
+      wide.current = el.offsetWidth;
+      el.dataset.stage = "circle";
+      ring.current?.setAttribute("data-spin", "");
+      el.style.width = `${wide.current}px`;
+      springs$.run("w", wide.current, tall, (w) => (el.style.width = `${w}px`), springs.snappy);
+      return;
+    }
+    ring.current?.removeAttribute("data-spin");
+    if (done) haptic(14);
+    if (failed) {
+      haptic(30);
+      void shakeX(el);
+    }
+    el.dataset.stage = "wide";
+    void springs$.run("w", tall, wide.current || tall, (w) => (el.style.width = `${w}px`), springs.snappy).then(() => {
+      el.style.width = "";
+    });
+  }, [pending, done, failed, springs$]);
+
+  return (
+    <button
+      ref={ref}
+      type={type}
+      disabled={disabled}
+      aria-busy={pending || undefined}
+      data-phase={phase}
+      className={buttonClass(variant, size, cn("ab ab-morph", className))}
+      {...props}
+    >
+      <Labels
+        phase={phase}
+        items={{
+          idle: children,
+          working: children,
+          done: <><TickIcon className="size-4" />{doneLabel}</>,
+          failed: <><CrossIcon className="size-4" />{failedLabel}</>,
+        }}
+      />
+      <svg ref={ring} viewBox="0 0 24 24" aria-hidden className="ab-morph-ring">
+        <circle cx="12" cy="12" r="9.5" className="ab-ring-track" />
+        <circle cx="12" cy="12" r="9.5" pathLength={100} className="ab-ring-bar" style={{ strokeDashoffset: 72 }} />
+      </svg>
+      <TickIcon className="ab-morph-tick" />
+      <span role="status" className="sr-only">{phase === "working" ? workingLabel : phase === "done" ? doneLabel : phase === "failed" ? failedLabel : ""}</span>
+    </button>
+  );
+}
+
 /* ---------- Download with a liquid fill ---------- */
 export interface DownloadButtonProps extends NativeButton {
   /** Runs the download. Call `report(0..1)`; without it the fill creeps forward on its own until done. */
