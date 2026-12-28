@@ -36,7 +36,7 @@ export function readProfile(f: FormData): ProfileInput {
 function Section({ title, description, hidden, children }: { title: string; description?: string; hidden?: boolean; children: React.ReactNode }) {
   // Hidden sections stay mounted so their values are still submitted (multi-step sign-up)
   return (
-    <fieldset className={hidden ? "hidden" : "grid min-w-0 gap-4 rounded-lg border p-4"} aria-hidden={hidden || undefined}>
+    <fieldset className={hidden ? "hidden" : "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border p-4"} aria-hidden={hidden || undefined}>
       <legend className="px-1 text-sm font-semibold">{title}</legend>
       {description && <p className="-mt-2 text-xs text-muted-foreground">{description}</p>}
       {children}
@@ -72,7 +72,7 @@ export function ProfileFields({
     setNameTh(next);
   };
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
       <Section title="ชื่อ-นามสกุล ภาษาไทย" description={namesLocked ? "ล็อกแล้วเพราะใช้พิมพ์บนวุฒิบัตร หากผิดกรุณาติดต่อผู้ดูแลระบบ" : "ตามบัตรประจำตัวประชาชน ใช้พิมพ์บนวุฒิบัตร"} hidden={hide("identity")}>
         <ThaiNameField lang="th" value={nameTh} onValueChange={changeTh} locked={namesLocked} errors={{ title: errors.titleTh, first: errors.firstNameTh, last: errors.lastNameTh }} />
       </Section>

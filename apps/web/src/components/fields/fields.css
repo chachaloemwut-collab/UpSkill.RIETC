@@ -36,6 +36,10 @@
 @keyframes mf-draw { to { stroke-dashoffset: 0; } }
 @keyframes mf-msg-in { from { opacity: 0; translate: 0 -4px; } }
 
+/* The composite fields are grids with one column. minmax(0, 1fr) lets everything inside shrink to the screen
+   (an auto column would keep the min-content width of a row of pickers and push a 320px page sideways). */
+.mf, .nf, .idf, .adf, .bd, .gdf { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+
 /* collapsible rows that open with a spring (grid 0fr → 1fr) */
 .nf-other, .bd-notice, .adf-suggest { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 420ms var(--ease-spring-snappy), opacity 250ms; opacity: 0; }
 .nf-other[data-open], .bd-notice[data-on], .adf-suggest[data-on] { grid-template-rows: 1fr; opacity: 1; }
@@ -78,7 +82,15 @@
 /* ---------- ThaiBirthDateField ---------- */
 .bd { display: grid; gap: 0.5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
 .bd-legend { padding: 0; margin-bottom: 0.4rem; font-size: 0.875rem; font-weight: 500; }
-.bd-row { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 0.5rem; }
+.bd { container-type: inline-size; }
+.bd-row { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr) minmax(0, 1fr); grid-template-areas: "d m y"; gap: 0.5rem; }
+.bd-row > :nth-child(1) { grid-area: d; }
+.bd-row > :nth-child(2) { grid-area: m; }
+.bd-row > :nth-child(3) { grid-area: y; }
+/* On a narrow phone the month gets its own row, so "พฤศจิกายน" and the day digits are never cut off */
+@container (max-width: 22rem) {
+  .bd-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "m m" "d y"; }
+}
 .bd-pick { position: relative; display: block; }
 .bd-pick select {
   appearance: none; -webkit-appearance: none; width: 100%; height: 3rem; padding: 0 2rem 0 0.8rem; border: 1px solid hsl(var(--input)); border-radius: calc(var(--radius) - 2px);
