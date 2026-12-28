@@ -489,3 +489,12 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - Branch / commit: `feat/ui-motion-notify` (Draft PR, base `feat/ui-motion-forms2`)
 - Migration: ไม่มี · Production: ไม่เปลี่ยน
 - ตรวจผ่าน: ไวยากรณ์ TS ผ่าน · typecheck/lint/test ดู CI
+
+## 2026-12-28T12:15:00+00:00 (28 ธันวาคม 2569 เวลา 19:15 น. Asia/Bangkok) — Claude: ชุดที่ 7 แดชบอร์ดและวิดเจ็ต
+
+- โปรแกรม / งาน / ขอบเขต: Claude — เจ้าของส่งคลิปอ้างอิงเพิ่ม 5 คลิป (โพสต์สาธารณะ ดูแบบไม่ล็อกอิน) ใช้เฉพาะแนวคิดการโต้ตอบ ออกแบบหน้าตาใหม่หมด: `apps/web/src/components/widgets/` `WidgetGrid`, `WidgetTile`, `GoalRing`, `FocusTimer`, `TrendLine`, `WeekBars`, `JourneyArc`, `DayArc`, `CountdownTicket`, `HeatGrid`, `StatPill`, `Ticker`, `VoiceInput`, `RevealText`, `GlassRail`
+- ข้อควรรู้: `VoiceInput` ใช้ Web Speech API ของเบราว์เซอร์ ใน Chrome เสียงถูกแปลงเป็นข้อความบนเซิร์ฟเวอร์ของ Google หน้าใดที่ใช้ต้องแจ้งผู้ใช้ (PDPA) ก่อนเปิดใช้จริง
+- อัปเดต `docs/UI_KIT_CATALOG_TH.md` (เพิ่มหมวด 6.5 และเลื่อนลำดับชุด 8–11)
+- Branch / commit: `feat/ui-motion-widgets` (Draft PR, base `feat/ui-motion-notify`)
+- Migration: ไม่มี · Production: ไม่เปลี่ยน · หน้าแดชบอร์ดเดิมยังไม่ได้เปลี่ยนมาใช้
+- ตรวจผ่าน: ไวยากรณ์ TS ผ่าน · typecheck/lint/test ดู CI
