@@ -17,6 +17,8 @@ export interface ThaiAddressFieldProps {
   defaultValue?: Partial<ThaiAddress>;
   onValueChange?: (v: ThaiAddress) => void;
   errors?: Partial<Record<keyof ThaiAddress, string>>;
+  /** Leave out the heading when the surrounding section already has one. */
+  hideTitle?: boolean;
   className?: string;
 }
 
@@ -25,7 +27,7 @@ export interface ThaiAddressFieldProps {
  * is done. Typing the postal code suggests the province it belongs to (from the first two digits); tapping the
  * suggestion sends it flying into the province picker. The person can always pick another province.
  */
-export function ThaiAddressField({ defaultValue, onValueChange, errors = {}, className }: ThaiAddressFieldProps) {
+export function ThaiAddressField({ defaultValue, onValueChange, errors = {}, hideTitle = false, className }: ThaiAddressFieldProps) {
   const [v, setV] = React.useState<ThaiAddress>({ ...EMPTY, ...defaultValue });
   const provinceBox = React.useRef<HTMLDivElement>(null);
   const set = (patch: Partial<ThaiAddress>) => {
@@ -47,7 +49,7 @@ export function ThaiAddressField({ defaultValue, onValueChange, errors = {}, cla
   return (
     <div className={cn("adf", className)}>
       <div className="adf-head">
-        <span className="adf-title">ที่อยู่ที่ติดต่อได้</span>
+        <span className="adf-title">{hideTitle ? "" : "ที่อยู่ที่ติดต่อได้"}</span>
         <span className="adf-ring" data-full={done === 5 || undefined} aria-label={`กรอกแล้ว ${done} จาก 5 ช่อง`} style={{ "--p": done / 5 } as React.CSSProperties}>
           <svg viewBox="0 0 36 36" aria-hidden>
             <circle cx="18" cy="18" r="15" className="adf-ring-track" />
@@ -64,7 +66,7 @@ export function ThaiAddressField({ defaultValue, onValueChange, errors = {}, cla
         <div ref={provinceBox} className="adf-province" data-filled={v.province ? "" : undefined}>
           <span className="adf-province-label">จังหวัด</span>
           <Select name="province" value={v.province} onValueChange={(p: string) => set({ province: p })} placeholder="เลือกจังหวัด…" options={THAI_PROVINCES.map((p) => ({ value: p, label: p }))} />
-          {errors.province && <p className="mf-msg">{errors.province}</p>}
+          {errors.province && <p className="mf-msg text-destructive">{errors.province}</p>}
         </div>
       </div>
       <div className="adf-suggest" data-on={suggestions.length > 0 || undefined} aria-live="polite">

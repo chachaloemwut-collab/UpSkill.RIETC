@@ -58,7 +58,7 @@ export function ThaiBirthDateField({ name = "birthDate", label = "วันเ�
       <div className="bd-row">
         <label className="bd-pick">
           <span className="sr-only">วันที่</span>
-          <select id={`${base}-d`} value={day || ""} onChange={(e) => update(Number(e.currentTarget.value), m, y)} required>
+          <select id={`${base}-d`} value={day || ""} onChange={(e) => update(Number(e.currentTarget.value), m, y)} required aria-invalid={error ? true : undefined}>
             <option value="" disabled>วัน</option>
             {Array.from({ length: maxDay }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
           </select>
@@ -86,7 +86,7 @@ export function ThaiBirthDateField({ name = "birthDate", label = "วันเ�
       <div className="bd-notice" data-on={(age !== null && age < ADULT_AGE) || undefined}>
         <div className="bd-notice-inner">อายุต่ำกว่า {ADULT_AGE} ปี ต้องมีความยินยอมจากผู้ปกครองตอนสมัคร</div>
       </div>
-      {(error || inFuture) && <p className="mf-msg bd-error">{error ?? "วันเกิดอยู่ในอนาคต ตรวจปีอีกครั้ง"}</p>}
+      {(error || inFuture) && <p className="mf-msg bd-error text-destructive">{error ?? "วันเกิดอยู่ในอนาคต ตรวจปีอีกครั้ง"}</p>}
     </fieldset>
   );
 }

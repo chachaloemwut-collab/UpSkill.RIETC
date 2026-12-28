@@ -43,10 +43,11 @@ it("opens the mobile task menu and lets a member navigate into and back from dev
     await page.getByText("ไม่มีการเชื่อมต่ออินเทอร์เน็ต", { exact: true }).waitFor();
     await page.getByRole("button", { name: "บันทึกข้อมูล" }).click();
     await page.getByText("ยังไม่ได้ส่งข้อมูล", { exact: true }).waitFor();
-    expect(await phone.inputValue()).toBe("0812345678");
+    // The phone field groups the digits as they are typed; the form still sends 0812345678
+    expect(await phone.inputValue()).toBe("081-234-5678");
     await page.context().setOffline(false);
     await page.getByText("ไม่มีการเชื่อมต่ออินเทอร์เน็ต", { exact: true }).waitFor({ state: "hidden" });
-    expect(await phone.inputValue()).toBe("0812345678");
+    expect(await phone.inputValue()).toBe("081-234-5678");
     await page.goto(BASE + "/me");
     await page.setViewportSize({ width: 1366, height: 960 });
     await page.reload();
