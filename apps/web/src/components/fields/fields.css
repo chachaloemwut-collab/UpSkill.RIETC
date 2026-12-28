@@ -1,0 +1,111 @@
+/*
+ * UpSkill motion fields (MotionInput and the Thai composite fields). Theme tokens only; springs come from
+ * globals.css (--ease-spring-*) and from components/buttons/physics.ts. Reduced motion is handled by globals.css.
+ */
+
+/* ---------- MotionInput: floating label, growing line, sliding message, drawn tick ---------- */
+.mf { display: grid; gap: 0.3rem; }
+.mf-box { position: relative; display: flex; align-items: center; min-height: 3.25rem; border: 1px solid hsl(var(--input)); border-radius: calc(var(--radius) - 2px); background: hsl(var(--background)); transition: border-color 200ms, box-shadow 200ms; }
+.mf-box:focus-within { border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.15); }
+.mf-input { flex: 1; min-width: 0; height: 100%; padding: 1.15rem 2.4rem 0.35rem 0.85rem; border: 0; outline: none; background: transparent; font-size: 16px; color: hsl(var(--foreground)); }
+.mf-input::placeholder { color: transparent; }
+.mf-input:focus::placeholder { color: hsl(var(--muted-foreground)); }
+.mf-box[data-leading] .mf-input { padding-inline-start: 0.3rem; }
+.mf-leading { display: inline-grid; place-items: center; padding-inline-start: 0.8rem; color: hsl(var(--muted-foreground)); }
+.mf-trailing { display: inline-grid; place-items: center; padding-inline-end: 2.2rem; color: hsl(var(--muted-foreground)); }
+.mf-label {
+  position: absolute; inset-inline-start: 0.85rem; top: 50%; translate: 0 -50%; transform-origin: left center; pointer-events: none;
+  color: hsl(var(--muted-foreground)); font-size: 0.95rem; white-space: nowrap; transition: translate 380ms var(--ease-spring-snappy), scale 380ms var(--ease-spring-snappy), color 200ms;
+}
+.mf-box[data-leading] .mf-label { inset-inline-start: 2.6rem; }
+.mf-input:focus ~ .mf-label, .mf-input:not(:placeholder-shown) ~ .mf-label { translate: 0 -1.15rem; scale: 0.78; }
+.mf-input:focus ~ .mf-label { color: hsl(var(--primary)); }
+.mf-line { position: absolute; inset-inline: 0.5rem; bottom: -1px; height: 2px; border-radius: 2px; background: hsl(var(--primary)); scale: 0 1; transition: scale 420ms var(--ease-spring-snappy); }
+.mf-box:focus-within .mf-line { scale: 1 1; }
+.mf-ok { position: absolute; inset-inline-end: 0.75rem; width: 1.1rem; height: 1.1rem; color: hsl(var(--success)); opacity: 0; pointer-events: none; }
+.mf-ok path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.mf[data-state="ok"] .mf-ok { opacity: 1; }
+.mf[data-state="ok"] .mf-ok path { animation: mf-draw 420ms var(--ease-spring-smooth) forwards; }
+.mf[data-state="error"] .mf-box { border-color: hsl(var(--destructive)); }
+.mf[data-state="error"] .mf-box:focus-within { box-shadow: 0 0 0 3px hsl(var(--destructive) / 0.15); }
+.mf[data-state="error"] .mf-line { background: hsl(var(--destructive)); }
+.mf[data-state="error"] .mf-label { color: hsl(var(--destructive)); }
+.mf-msg { min-height: 1.1rem; margin: 0; padding-inline-start: 0.2rem; font-size: 0.8rem; color: hsl(var(--muted-foreground)); animation: mf-msg-in 320ms var(--ease-spring-snappy); }
+.mf-msg:empty { animation: none; }
+.mf[data-state="error"] .mf-msg, .mf-msg.nf-title-error, .mf-msg.bd-error { color: hsl(var(--destructive)); }
+@keyframes mf-draw { to { stroke-dashoffset: 0; } }
+@keyframes mf-msg-in { from { opacity: 0; translate: 0 -4px; } }
+
+/* collapsible rows that open with a spring (grid 0fr → 1fr) */
+.nf-other, .bd-notice, .adf-suggest { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 420ms var(--ease-spring-snappy), opacity 250ms; opacity: 0; }
+.nf-other[data-open], .bd-notice[data-on], .adf-suggest[data-on] { grid-template-rows: 1fr; opacity: 1; }
+.nf-other-inner, .bd-notice-inner, .adf-suggest-inner { overflow: hidden; min-height: 0; }
+
+/* ---------- ThaiNameField ---------- */
+.nf { display: grid; gap: 0.6rem; }
+.nf-chips { position: relative; display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; border-radius: 9999px; background: hsl(var(--secondary)); width: fit-content; max-width: 100%; }
+.nf-pill { position: absolute; left: 0; top: 0.25rem; height: calc(100% - 0.5rem); border-radius: 9999px; background: hsl(var(--primary)); box-shadow: 0 4px 12px -6px hsl(var(--primary) / 0.8); opacity: 0; pointer-events: none; }
+.nf-chip { position: relative; z-index: 1; min-height: 2.25rem; padding: 0 0.9rem; border: 0; border-radius: 9999px; background: transparent; font-size: 0.9rem; color: hsl(var(--foreground)); transition: color 250ms, scale 200ms var(--ease-spring-snappy); }
+.nf-chip:active { scale: 0.94; }
+.nf-chip[aria-checked="true"] { color: hsl(var(--primary-foreground)); }
+.nf-chip:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
+.nf-chip:disabled { opacity: 0.6; cursor: default; }
+.nf-other-inner { padding-top: 0.1rem; }
+.nf-names { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.nf-preview { display: grid; gap: 0.15rem; padding: 0.8rem 1rem; border: 1px dashed hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--card)); transition: border-color 300ms, background-color 300ms; }
+.nf-preview-label { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+.nf-preview-name { font-size: 1.15rem; font-weight: 600; color: hsl(var(--muted-foreground)); transition: color 300ms; }
+.nf-preview[data-complete] { border-style: solid; border-color: hsl(var(--success) / 0.6); background: hsl(var(--success) / 0.06); animation: nf-stamp 520ms var(--ease-spring-bouncy); }
+.nf-preview[data-complete] .nf-preview-name { color: hsl(var(--foreground)); }
+@keyframes nf-stamp { 0% { scale: 1; } 30% { scale: 1.025; } 100% { scale: 1; } }
+
+/* ---------- NationalIdField ---------- */
+.idf { display: grid; gap: 0.35rem; }
+.idf-marks { display: flex; gap: 3px; padding-inline: 0.3rem; margin-top: -0.9rem; }
+.idf-marks i { flex: 1; height: 4px; border-radius: 2px; background: hsl(var(--border)); transition: background-color 200ms; }
+.idf-marks i[data-gap] { margin-inline-end: 5px; }
+.idf-marks i[data-on] { background: hsl(var(--primary)); }
+.idf-marks i[data-pop] { animation: idf-pop 380ms var(--ease-spring-bouncy); }
+.idf[data-valid] .idf-marks i { background: hsl(var(--success)); }
+.idf[data-wrong] .idf-marks i:last-child { background: hsl(var(--destructive)); }
+@keyframes idf-pop { 0% { scale: 1 1; } 40% { scale: 1 2.4; } 100% { scale: 1 1; } }
+
+/* ---------- PhoneField ---------- */
+.phf-icon { width: 1.1rem; height: 1.1rem; transform-origin: 50% 60%; }
+.phf-icon[data-ring] { animation: phf-ring 900ms ease-out; color: hsl(var(--success)); }
+@keyframes phf-ring { 0%, 100% { rotate: 0deg; } 10%, 30%, 50% { rotate: -16deg; } 20%, 40%, 60% { rotate: 16deg; } 70% { rotate: -6deg; } 80% { rotate: 4deg; } }
+
+/* ---------- ThaiBirthDateField ---------- */
+.bd { display: grid; gap: 0.5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.bd-legend { padding: 0; margin-bottom: 0.4rem; font-size: 0.875rem; font-weight: 500; }
+.bd-row { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 0.5rem; }
+.bd-pick { position: relative; display: block; }
+.bd-pick select {
+  appearance: none; -webkit-appearance: none; width: 100%; height: 3rem; padding: 0 2rem 0 0.8rem; border: 1px solid hsl(var(--input)); border-radius: calc(var(--radius) - 2px);
+  background: hsl(var(--background)); color: hsl(var(--foreground)); font: inherit; font-size: 16px; transition: border-color 200ms, box-shadow 200ms;
+}
+.bd-pick::after { content: ""; position: absolute; inset-inline-end: 0.8rem; top: 50%; width: 0.45rem; height: 0.45rem; border: solid hsl(var(--muted-foreground)); border-width: 0 2px 2px 0; translate: 0 -70%; rotate: 45deg; pointer-events: none; }
+.bd-pick select:focus { outline: none; border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.15); }
+.bd[data-state="error"] .bd-pick select { border-color: hsl(var(--destructive)); }
+.bd-age { min-height: 1.4rem; font-size: 0.95rem; color: hsl(var(--muted-foreground)); opacity: 0; translate: 0 -4px; transition: opacity 250ms, translate 380ms var(--ease-spring-snappy); }
+.bd-age[data-on] { opacity: 1; translate: 0 0; }
+.bd-age .tabular-nums, .bd-age span { font-weight: 600; color: hsl(var(--foreground)); }
+.bd-notice-inner { padding: 0.6rem 0.8rem; border-radius: calc(var(--radius) - 2px); border: 1px solid hsl(var(--warning) / 0.45); background: hsl(var(--warning) / 0.1); font-size: 0.9rem; }
+
+/* ---------- ThaiAddressField ---------- */
+.adf { display: grid; gap: 0.6rem; }
+.adf-head { display: flex; align-items: center; justify-content: space-between; }
+.adf-title { font-size: 0.875rem; font-weight: 500; }
+.adf-ring { position: relative; display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; font-size: 0.7rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.adf-ring svg { position: absolute; inset: 0; rotate: -90deg; }
+.adf-ring-track, .adf-ring-bar { fill: none; stroke-width: 3; }
+.adf-ring-track { stroke: hsl(var(--border)); }
+.adf-ring-bar { stroke: hsl(var(--primary)); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--p, 0) * 100); transition: stroke-dashoffset 600ms var(--ease-spring-snappy), stroke 300ms; }
+.adf-ring[data-full] .adf-ring-bar { stroke: hsl(var(--success)); }
+.adf-grid { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.adf-province { display: grid; gap: 0.3rem; align-content: start; }
+.adf-province-label { font-size: 0.78rem; color: hsl(var(--muted-foreground)); padding-inline-start: 0.2rem; }
+.adf-suggest-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.9rem; color: hsl(var(--muted-foreground)); padding-block: 0.1rem; }
+.adf-chip { min-height: 2.25rem; padding: 0 0.85rem; border-radius: 9999px; border: 1px solid hsl(var(--primary) / 0.4); background: hsl(var(--primary) / 0.08); color: hsl(var(--primary)); font-size: 0.9rem; animation: adf-chip-in 480ms var(--ease-spring-bouncy) both; }
+.adf-chip:active { scale: 0.95; }
+@keyframes adf-chip-in { from { opacity: 0; scale: 0.6; translate: 0 6px; } }
