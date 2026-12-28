@@ -568,3 +568,8 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 
 - โปรแกรม / งาน / ขอบเขต: Claude — e2e `mobile-app` พบ `/me/profile` กว้างเกินจอ 320 px สาเหตุคือช่องกรอกแบบใหม่เป็น grid คอลัมน์ `auto` ซึ่งคงความกว้างขั้นต่ำของแถววัน/เดือน/ปีไว้ แก้ใน `fields.css` ให้ `.mf .nf .idf .adf .bd .gdf` ใช้ `minmax(0, 1fr)`, grid ชื่อและที่อยู่ใช้ `minmax(min(…, 100%), 1fr)`, และวันเกิดบนจอแคบ (ต่ำกว่า 22rem) ให้เดือนขึ้นแถวของตัวเอง วัน/ปีอยู่แถวถัดไป
 - Branch: `feat/ui-adopt-profile-fields` · Migration: ไม่มี · Production: ไม่เปลี่ยน
+
+## 2026-12-28T14:00:00+00:00 (28 ธันวาคม 2569 เวลา 21:00 น. Asia/Bangkok) — Claude: ตารางผู้สมัครเป็นการ์ดบนมือถือ
+
+- โปรแกรม / งาน / ขอบเขต: Claude — ระบบมีตารางแบบการ์ดบนมือถืออยู่แล้ว (`.mobile-records` ใน `globals.css`) จึงต่อยอดแทนการเปลี่ยนเป็น `CardTable`: การ์ดขึ้นมาทีละใบ, ปุ่มในช่อง "ดำเนินการ" ชิดซ้ายและขึ้นบรรทัดใหม่ได้, `admin/programs/RegistrationsTable` (ผู้สมัครรุ่นอบรม) ใส่ `mobile-records` และ `data-label` ทุกช่อง เดิมต้องเลื่อนตารางไปด้านข้างบนมือถือ
+- Branch: `feat/ui-adopt-card-table` · Migration: ไม่มี · Production: ไม่เปลี่ยน
