@@ -54,9 +54,12 @@ describe("key management", () => {
     clientId = r.json.id;
     expect(key).toMatch(/^upk_[a-z0-9]{12}_[\w-]{43}$/);
     const stored = await withDb(async (db) => (await db.query("select key_hash from partner_api_clients where id = $1", [clientId])).rows[0]);
-    expect(stored.key_hash).not.toContain(key.split("_")[2]);
+    // The secret is base64url, so it can itself contain "_": take everything after the second underscore
+    const secret = key.slice(key.indexOf("_", 4) + 1);
+    expect(secret).toHaveLength(43);
+    expect(stored.key_hash).not.toContain(secret);
     const list = await admin.req("/api/admin/partner-clients");
-    expect(JSON.stringify(list.json)).not.toContain(key.split("_")[2]);
+    expect(JSON.stringify(list.json)).not.toContain(secret);
   });
 });
 
