@@ -2,6 +2,7 @@
 
 import { BrandSignal } from "@/components/brand/BrandActivity";
 import { useState, useEffect } from "react";
+import { csvCell } from "@/lib/trainee-report";
 import {
   Search,
   RefreshCw,
@@ -250,21 +251,23 @@ export function CourseLearnersRoster({
     ];
 
     const rows = learners.map((l) => [
-      `"${l.legal_full_name_th || "-"}"`,
-      `"${l.legal_full_name_en || "-"}"`,
-      `"${l.user_email}"`,
-      `"${l.status === "completed" ? "เรียนจบแล้ว" : "กำลังเรียน"}"`,
-      `"${formatDate(l.enrolled_at)}"`,
-      `"${formatDate(l.completed_at)}"`,
-      `"${l.certificate_code || "-"}"`,
-      Math.round(l.study_sec / 60),
-      l.lessons_completed,
-      l.lessons_total,
-      l.best_quiz_score ? Number(l.best_quiz_score).toFixed(1) : "-",
-      l.total_attempts,
+      l.legal_full_name_th || "",
+      l.legal_full_name_en || "",
+      l.user_email,
+      l.status === "completed" ? "เรียนจบแล้ว" : "กำลังเรียน",
+      formatDate(l.enrolled_at),
+      (l.completed_at ? formatDate(l.completed_at) : ""),
+      l.certificate_code || "",
+      String(Math.round(l.study_sec / 60)),
+      String(l.lessons_completed),
+      String(l.lessons_total),
+      l.best_quiz_score ? Number(l.best_quiz_score).toFixed(1) : "",
+      String(l.total_attempts),
     ]);
 
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    // csvCell quotes every cell and keeps a name that starts with = + - @ as text, so Excel never runs it.
+    // Empty cells are left blank (a "-" would be kept as text and show as '-).
+    const csvContent = "\uFEFF" + [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");

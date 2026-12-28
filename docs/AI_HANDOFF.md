@@ -522,6 +522,10 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - B2: `confirm()` ของเบราว์เซอร์ 2 จุดที่ยังเหลือ (`instructor/CheckpointEditorDialog`, `instructor/LessonActivityEditor`) เปลี่ยนเป็น `DeleteUndoButton` ย้อนได้ 5 วินาที แก้ปัญหา iPad/ในแอปที่บล็อก `confirm()`
 - ระบบเก่า: ไม่มีข้อมูลเกี่ยวข้อง `navigator.clipboard` อีก 5 ไฟล์ (`AdminInvitations`, `CertificatesManager`, `PartnerClientsManager`, `ApiTokens`, `LessonPlayer`) ทำรอบถัดไป
 - Branch: `feat/ui-adopt-buttons-b1-b2` · Migration: ไม่มี · Production: ไม่เปลี่ยน
+## 2026-12-28T12:29:00+00:00 (28 ธันวาคม 2569 เวลา 19:29 น. Asia/Bangkok) — Claude: แก้ CSV รายชื่อผู้เรียนของผู้สอนให้กันสูตร Excel
+
+- โปรแกรม / งาน / ขอบเขต: Claude — ระบบเก่าที่พบตอนทำชุด 8: `components/instructor/CourseLearnersRoster.tsx` สร้าง CSV เองโดยไม่ escape `"` และไม่กันเซลล์ที่ขึ้นต้นด้วย `= + - @` แก้ให้ใช้ `csvCell` จาก `lib/trainee-report.ts` แบบเดียวกับ export ฝั่งเซิร์ฟเวอร์ เซลล์ว่างเว้นว่างแทน `-` ขึ้นบรรทัดด้วย CRLF
+- Branch: `fix/roster-csv-escape` · Migration: ไม่มี · Production: ไม่เปลี่ยน
 ## 2026-12-28T12:45:00+00:00 (28 ธันวาคม 2569 เวลา 19:45 น. Asia/Bangkok) — Claude: รวมชุด 1–8 เข้า main และเริ่มเปลี่ยนของเดิม (toast)
 
 - โปรแกรม / งาน / ขอบเขต: Claude — ตามที่เจ้าของขอให้นำคอมโพเนนต์ทั้งหมดเข้าระบบและไล่เปลี่ยนของเดิมทั้งระบบ: รวม PR #116–#123 เข้า `main` ทีละอัน (merge commit, CI ผ่านทุกอัน, main = 8b86bac) **ไม่ได้ deploy**
