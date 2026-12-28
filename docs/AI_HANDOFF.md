@@ -609,3 +609,10 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 
 - โปรแกรม / งาน / ขอบเขต: Claude — CI ของ main e9567fa ล้มที่ `partner-api.e2e.ts` "creates a client and shows the key once" เพราะส่วนลับของกุญแจเป็น base64url ซึ่งมี `_` ได้ ถ้าขึ้นต้นด้วย `_` (ราว 1 ใน 64) `key.split("_")[2]` เป็นสตริงว่างแล้ว `not.toContain("")` ล้ม แก้ให้ตัดเอาทุกอย่างหลัง `_` ตัวที่สองและตรวจว่ายาว 43 ตัว ตัวระบบไม่เปลี่ยน (รัน e2e ของ e9567fa ซ้ำหนึ่งครั้งเพื่อให้ deploy ได้)
 - Branch: `fix/e2e-partner-key-split` · Migration: ไม่มี · Production: ไม่เปลี่ยน
+
+## 2026-12-28T14:50:00+00:00 (28 ธันวาคม 2569 เวลา 21:50 น. Asia/Bangkok) — Claude: build สำหรับ deploy main 9d11db0
+
+- โปรแกรม / งาน / ขอบเขต: Claude — ผู้ใช้สั่ง deploy งานที่แก้ทั้งหมด (คอมโพเนนต์ชุด 1–11, ฟอร์มสมัคร/ข้อมูลส่วนตัว, ปุ่ม toast ตาราง วิดเจ็ต #116–#138) ทั้งที่ release ของ 36a95b6 เคยล้มบนโฮสติ้ง (น่าจะที่ migration 0053–0055 ยังไม่รู้สาเหตุ) · หน้าแรกแบบใหม่ (#139) ผู้ใช้ไม่ชอบ ปิดไว้ ไม่ได้รวม
+- CI ของ main 9d11db0 ผ่านครบ (run 52315655096) · Claude รัน **Deploy Jasmine** จาก main 9d11db0 ด้วย `migration_compatible=true` (run 52316665817) ผ่าน: build และ publish อิมเมจ web/worker, artifact `jasmine-release` · ไม่ได้ตั้ง `EMAIL_BINDING_REQUIRED` · งานชุดนี้ไม่มี migration ใหม่ (ล่าสุดยังเป็น 0055)
+- ยังไม่ขึ้นจริง: Claude ไม่มีสิทธิ์ SFTP ต้องรันจาก Mac (`~/UpSkill.RIETC-work`): `git pull --ff-only origin main` ให้ได้ 9d11db0 → `./scripts/deploy-jasmine.sh release` → `./scripts/deploy-jasmine.sh release-status` ถ้าล้มให้หยุด ไม่ลองซ้ำ เว็บจริงจะคงอยู่ที่ 7d818f0 และต้องได้ log จากโฮสติ้งก่อน
+- Production: ยังเป็น 7d818f0 จนกว่าจะอัปโหลด
