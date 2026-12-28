@@ -455,3 +455,11 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - ตรวจผ่าน: ตารางรหัสไปรษณีย์ครอบคลุม 77 จังหวัดตรงกับ `THAI_PROVINCES` ไม่ซ้ำ (รันด้วย Node), ไวยากรณ์ TS ผ่าน · typecheck/lint/test ดู CI ของ PR #117
 - ระบบเก่าที่จะย้ายภายหลัง: `ProfileFields.tsx`, `ContactEditor.tsx`, `CourseApplicationForm.tsx` (ยังไม่แก้)
 - Production เปลี่ยนหรือไม่: ไม่
+
+## 2026-12-28T11:45:00+00:00 (28 ธันวาคม 2569 เวลา 18:45 น. Asia/Bangkok) — Claude: MotionTable (ชุดตาราง)
+
+- โปรแกรม / งาน / ขอบเขต: Claude — ชุดที่สามของงาน "องค์ประกอบเว็บครบทุกแบบ": `apps/web/src/components/tables/MotionTable.tsx` ตารางขนาดกลางที่การเคลื่อนไหวอธิบายสิ่งที่เปลี่ยน: เรียงแล้วแถวไหลไปที่ใหม่ (FLIP + สปริง), ลูกศรหัวตารางพลิก, ลากแถว (หรือกดลูกศรบนปุ่มจับ) จัดลำดับ, เปิดรายละเอียดใต้แถว, แก้ค่าในช่อง (Enter บันทึกแล้วช่องกะพริบเขียว / ค่าไม่ผ่านสั่น), แถบจำนวนแถวที่เลือกเด้งขึ้นจากล่าง, หัวตารางติดบนพร้อมเงาเมื่อเลื่อน
+- ไม่แทน `AdvancedDataTable` (ตัวกรอง ปักหมุดคอลัมน์ มุมมองที่บันทึก) ใช้ต่อสำหรับข้อมูลจำนวนมาก
+- Branch / commit: `feat/ui-motion-table` (Draft PR, base `feat/ui-motion-fields`)
+- Migration: ไม่มี · Production: ไม่เปลี่ยน
+- ตรวจผ่าน: ไวยากรณ์ TS ผ่าน · typecheck/lint/test ดู CI
