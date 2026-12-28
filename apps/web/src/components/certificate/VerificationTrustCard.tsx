@@ -2,13 +2,10 @@
 import { BrandSignal } from "@/components/brand/BrandActivity";
 import { CERTIFICATE_TITLE } from "@upskill/core/certificate-patterns";
 import Link from "next/link";
-import { useState } from "react";
 import {
   AlertTriangle,
   BadgeCheck,
-  Check,
   Clock,
-  Copy,
   ExternalLink,
   Fingerprint,
   GraduationCap,
@@ -20,6 +17,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { Badge, Button, Card, buttonClass, useToast } from "@/components/ui";
+import { CopyButton } from "@/components/buttons";
 import { formatDateTh } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -86,39 +84,11 @@ export function DigitalSeal({ valid }: { valid: boolean }) {
 
 export function VerificationTrustCard({ data }: { data: VerificationData }) {
   const toast = useToast();
-  const [copied, setCopied] = useState(false);
-  const [copiedHash, setCopiedHash] = useState(false);
 
   const valid = data.status === "valid";
   const expired = data.status === "expired";
 
-  const copyUrl = async () => {
-    if (typeof window !== "undefined") {
-      try {
-        await navigator.clipboard.writeText(window.location.href);
-      } catch {
-        toast({ title: "คัดลอกไม่สำเร็จ", variant: "destructive" });
-        return;
-      }
-      setCopied(true);
-      toast({ brandState: "sharing", title: "คัดลอกลิงก์ตรวจสอบแล้ว", variant: "success" });
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
-  const copyCode = async () => {
-    if (typeof window !== "undefined") {
-      try {
-        await navigator.clipboard.writeText(data.code);
-      } catch {
-        toast({ title: "คัดลอกไม่สำเร็จ", variant: "destructive" });
-        return;
-      }
-      setCopiedHash(true);
-      toast({ brandState: "sharing", title: "คัดลอกรหัสวุฒิบัตรแล้ว", variant: "success" });
-      setTimeout(() => setCopiedHash(false), 2000);
-    }
-  };
+  const copyFailed = () => toast({ title: "คัดลอกไม่สำเร็จ", variant: "destructive" });
 
   const rows = [
     { icon: UserRound, label: "ผู้สำเร็จการศึกษา", value: <span className="font-semibold text-foreground">{data.recipientName}</span> },
@@ -159,14 +129,19 @@ export function VerificationTrustCard({ data }: { data: VerificationData }) {
       value: (
         <div className="flex items-center gap-2">
           <span className="font-mono font-semibold tracking-wider text-foreground">{data.code}</span>
-          <button
-            type="button"
-            onClick={copyCode}
+          <CopyButton
+            text={data.code}
+            variant="ghost"
+            size="sm"
             aria-label="คัดลอกรหัส"
-            className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="h-9 w-9 px-0 text-muted-foreground"
+            copiedLabel={<span className="sr-only">คัดลอกแล้ว</span>}
+            failedLabel={<span className="sr-only">คัดลอกไม่ได้</span>}
+            onCopied={() => toast({ brandState: "sharing", title: "คัดลอกรหัสวุฒิบัตรแล้ว", variant: "success" })}
+            onFailed={copyFailed}
           >
-            {copiedHash ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
-          </button>
+            {null}
+          </CopyButton>
         </div>
       ),
     },
@@ -244,10 +219,16 @@ export function VerificationTrustCard({ data }: { data: VerificationData }) {
         {/* Action Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-6 py-3 no-print">
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={copyUrl} className="gap-1.5 text-xs">
-              {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? "คัดลอกลิงก์แล้ว" : "คัดลอกลิงก์ตรวจสอบ"}
-            </Button>
+            <CopyButton
+              text={() => window.location.href}
+              size="sm"
+              className="text-xs"
+              copiedLabel="คัดลอกลิงก์แล้ว"
+              onCopied={() => toast({ brandState: "sharing", title: "คัดลอกลิงก์ตรวจสอบแล้ว", variant: "success" })}
+              onFailed={copyFailed}
+            >
+              คัดลอกลิงก์ตรวจสอบ
+            </CopyButton>
             <Button
               variant="outline"
               size="sm"

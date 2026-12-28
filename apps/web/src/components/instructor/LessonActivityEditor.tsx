@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Plus, Pencil, Trash2, Eye, ChevronRight, Upload } from "lucide-react";
 import { Button, Dialog, Field, Input, useToast } from "@/components/ui";
+import { DeleteUndoButton } from "@/components/buttons";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 
@@ -222,7 +223,7 @@ function EditorContent({ courseId, lesson, onClose }: { courseId: string; lesson
   };
 
   const handleDelete = async (a: ActivityRow) => {
-    if (!confirm(`ลบกิจกรรม "${TYPE_LABELS[a.activity_type]}" ที่ ${fmtSec(a.position_sec)}?`)) return;
+    // No confirm() (blocked in some iPad/in-app browsers): the row's delete button gives 5 seconds to undo.
     const r = await api(`${baseUrl}/${a.id}`, { method: "DELETE" });
     if (!r.ok) { toast({ variant: "destructive", title: "ลบไม่ได้", description: r.message }); return; }
     toast({ title: "ลบแล้ว" });
@@ -297,10 +298,9 @@ function EditorContent({ courseId, lesson, onClose }: { courseId: string; lesson
                   onClick={() => setEditing(a)}>
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
-                <Button type="button" variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" title="ลบ"
-                  onClick={() => handleDelete(a)}>
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
+                <DeleteUndoButton size="sm" className="text-xs" title={`ลบกิจกรรม ${TYPE_LABELS[a.activity_type]} ที่ ${fmtSec(a.position_sec)}`} onDelete={() => void handleDelete(a)}>
+                  ลบ
+                </DeleteUndoButton>
               </div>
             </div>
           ))}
