@@ -26,7 +26,7 @@ export function AppHome({ role, name }: { role?: string; name?: string }) {
       {!role && <BrandLogo />}
       <RevealText as="h1" text={greeting} className="ah-title" />
       <p className="ah-sub">{role ? "วันนี้อยากเรียนอะไรดี" : "เรียนตามบทเรียน ทำแบบทดสอบ แล้วรับวุฒิบัตรจากวิทยาลัย"}</p>
-      {!role && <Link href="/register" className="ah-cta">สมัครเรียนฟรี <ArrowRight size={16} aria-hidden /></Link>}
+      {!role && <Link href="/register" className="ah-cta">สร้างบัญชีผู้เรียน <ArrowRight size={16} aria-hidden /></Link>}
     </div>
     <nav aria-label="งานหลัก" className="ah-tiles">{tasks.map(({ href, title, hint, emoji }, i) =>
       <Link key={href} href={href} className="ah-tile" style={{ "--i": i } as React.CSSProperties}>
