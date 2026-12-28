@@ -19,6 +19,10 @@ export interface ThaiAddressFieldProps {
   errors?: Partial<Record<keyof ThaiAddress, string>>;
   /** Leave out the heading when the surrounding section already has one. */
   hideTitle?: boolean;
+  /** Heading text (default ที่อยู่ที่ติดต่อได้). */
+  title?: string;
+  /** Puts a prefix on the input names, e.g. "registered" gives registeredAddressLine, registeredProvince … */
+  namePrefix?: string;
   className?: string;
 }
 
@@ -27,8 +31,9 @@ export interface ThaiAddressFieldProps {
  * is done. Typing the postal code suggests the province it belongs to (from the first two digits); tapping the
  * suggestion sends it flying into the province picker. The person can always pick another province.
  */
-export function ThaiAddressField({ defaultValue, onValueChange, errors = {}, hideTitle = false, className }: ThaiAddressFieldProps) {
+export function ThaiAddressField({ defaultValue, onValueChange, errors = {}, hideTitle = false, title = "ที่อยู่ที่ติดต่อได้", namePrefix, className }: ThaiAddressFieldProps) {
   const [v, setV] = React.useState<ThaiAddress>({ ...EMPTY, ...defaultValue });
+  const n = (k: keyof ThaiAddress) => (namePrefix ? `${namePrefix}${k[0]!.toUpperCase()}${k.slice(1)}` : k);
   const provinceBox = React.useRef<HTMLDivElement>(null);
   const set = (patch: Partial<ThaiAddress>) => {
     const next = { ...v, ...patch };
@@ -49,7 +54,7 @@ export function ThaiAddressField({ defaultValue, onValueChange, errors = {}, hid
   return (
     <div className={cn("adf", className)}>
       <div className="adf-head">
-        <span className="adf-title">{hideTitle ? "" : "ที่อยู่ที่ติดต่อได้"}</span>
+        <span className="adf-title">{hideTitle ? "" : title}</span>
         <span className="adf-ring" data-full={done === 5 || undefined} aria-label={`กรอกแล้ว ${done} จาก 5 ช่อง`} style={{ "--p": done / 5 } as React.CSSProperties}>
           <svg viewBox="0 0 36 36" aria-hidden>
             <circle cx="18" cy="18" r="15" className="adf-ring-track" />
@@ -58,14 +63,14 @@ export function ThaiAddressField({ defaultValue, onValueChange, errors = {}, hid
           <span>{done}/5</span>
         </span>
       </div>
-      <MotionInput name="addressLine" label="บ้านเลขที่ หมู่ ซอย ถนน" value={v.addressLine} onChange={(e) => set({ addressLine: e.currentTarget.value })} error={errors.addressLine} valid={!!v.addressLine.trim()} maxLength={255} required autoComplete="street-address" />
+      <MotionInput name={n("addressLine")} label="บ้านเลขที่ หมู่ ซอย ถนน" value={v.addressLine} onChange={(e) => set({ addressLine: e.currentTarget.value })} error={errors.addressLine} valid={!!v.addressLine.trim()} maxLength={255} required autoComplete="street-address" />
       <div className="adf-grid">
-        <MotionInput name="subdistrict" label="ตำบล/แขวง" value={v.subdistrict} onChange={(e) => set({ subdistrict: e.currentTarget.value })} error={errors.subdistrict} valid={!!v.subdistrict.trim()} maxLength={100} required />
-        <MotionInput name="district" label="อำเภอ/เขต" value={v.district} onChange={(e) => set({ district: e.currentTarget.value })} error={errors.district} valid={!!v.district.trim()} maxLength={100} required />
-        <MotionInput name="postalCode" label="รหัสไปรษณีย์" inputMode="numeric" value={v.postalCode} onChange={(e) => set({ postalCode: e.currentTarget.value.replace(/\D/g, "").slice(0, 5) })} error={errors.postalCode ?? (postalBad ? "ไม่พบรหัสไปรษณีย์ที่ขึ้นต้นแบบนี้" : undefined)} valid={/^\d{5}$/.test(v.postalCode) && !postalBad} maxLength={5} required autoComplete="postal-code" />
+        <MotionInput name={n("subdistrict")} label="ตำบล/แขวง" value={v.subdistrict} onChange={(e) => set({ subdistrict: e.currentTarget.value })} error={errors.subdistrict} valid={!!v.subdistrict.trim()} maxLength={100} required />
+        <MotionInput name={n("district")} label="อำเภอ/เขต" value={v.district} onChange={(e) => set({ district: e.currentTarget.value })} error={errors.district} valid={!!v.district.trim()} maxLength={100} required />
+        <MotionInput name={n("postalCode")} label="รหัสไปรษณีย์" inputMode="numeric" value={v.postalCode} onChange={(e) => set({ postalCode: e.currentTarget.value.replace(/\D/g, "").slice(0, 5) })} error={errors.postalCode ?? (postalBad ? "ไม่พบรหัสไปรษณีย์ที่ขึ้นต้นแบบนี้" : undefined)} valid={/^\d{5}$/.test(v.postalCode) && !postalBad} maxLength={5} required autoComplete="postal-code" />
         <div ref={provinceBox} className="adf-province" data-filled={v.province ? "" : undefined}>
           <span className="adf-province-label">จังหวัด</span>
-          <Select name="province" value={v.province} onValueChange={(p: string) => set({ province: p })} placeholder="เลือกจังหวัด…" options={THAI_PROVINCES.map((p) => ({ value: p, label: p }))} />
+          <Select name={n("province")} value={v.province} onValueChange={(p: string) => set({ province: p })} placeholder="เลือกจังหวัด…" options={THAI_PROVINCES.map((p) => ({ value: p, label: p }))} />
           {errors.province && <p className="mf-msg text-destructive">{errors.province}</p>}
         </div>
       </div>

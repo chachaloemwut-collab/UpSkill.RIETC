@@ -167,3 +167,22 @@
 .sx-input { flex: 1; min-width: 0; height: 100%; padding: 0 0.9rem 0 0; border: 0; outline: none; background: transparent; color: hsl(var(--foreground)); font: inherit; font-size: 16px; opacity: 0; transition: opacity 200ms 80ms; }
 .sx[data-open] .sx-input { opacity: 1; }
 .sx-input::-webkit-search-cancel-button { cursor: pointer; }
+
+/* ---------- Round two: emergency contact, workplace, registered + current address ---------- */
+.ecf, .wkf, .dua { display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.wkf-more, .dua-current, .dua-summary { display: grid; grid-template-rows: 0fr; margin: 0; padding: 0; border: 0; min-width: 0; opacity: 0; transition: grid-template-rows 460ms var(--ease-spring-snappy), opacity 260ms; }
+.wkf-more[data-open], .dua-current[data-open], .dua-summary[data-on] { grid-template-rows: 1fr; opacity: 1; }
+.wkf-more-inner, .dua-current-inner, .dua-summary-inner { min-height: 0; overflow: hidden; display: grid; gap: 0.6rem; }
+.wkf-more-inner, .dua-current-inner { padding-top: 0.1rem; }
+.wkf-grid { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); }
+.dua-summary-inner { font-size: 0.9rem; color: hsl(var(--muted-foreground)); }
+.dua-summary[data-on] .dua-summary-inner { padding: 0.55rem 0.8rem; border-radius: calc(var(--radius) - 2px); background: hsl(var(--secondary)); }
+.dua-switch { display: inline-flex; align-items: center; gap: 0.65rem; width: fit-content; max-width: 100%; min-height: 2.75rem; font-size: 0.95rem; cursor: pointer; }
+.dua-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.dua-track { position: relative; flex: none; width: 2.9rem; height: 1.7rem; border-radius: 9999px; background: hsl(var(--input)); transition: background-color 250ms; }
+.dua-knob { position: absolute; top: 0.2rem; left: 0.2rem; width: 1.3rem; height: 1.3rem; border-radius: 9999px; background: hsl(0 0% 100%); box-shadow: 0 2px 6px rgb(0 0 0 / 0.25); transition: translate 420ms var(--ease-spring-bouncy), width 200ms; }
+.dua-switch[data-on] .dua-track { background: hsl(var(--primary)); }
+.dua-switch[data-on] .dua-knob { translate: 1.2rem 0; }
+.dua-switch:active .dua-knob { width: 1.6rem; }
+.dua-switch[data-on]:active .dua-knob { translate: 0.9rem 0; }
+.dua-switch:has(input:focus-visible) .dua-track { box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); }
