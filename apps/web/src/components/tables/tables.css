@@ -1,0 +1,79 @@
+/* UpSkill MotionTable. Theme tokens only; row glides and drags use physics.ts springs. */
+.mt { position: relative; display: grid; border: 1px solid hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--card)); overflow: hidden; }
+.mt-scroll { max-height: 32rem; overflow: auto; }
+.mt-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.9rem; }
+.mt-caption { caption-side: top; padding: 0.85rem 1rem 0.5rem; text-align: start; font-weight: 600; font-size: 1rem; }
+.mt-table th { position: sticky; top: 0; z-index: 2; padding: 0.6rem 0.75rem; text-align: start; font-weight: 500; font-size: 0.8rem; color: hsl(var(--muted-foreground)); background: hsl(var(--card)); border-bottom: 1px solid hsl(var(--border)); transition: box-shadow 250ms; white-space: nowrap; }
+.mt-scroll[data-scrolled] .mt-table th { box-shadow: 0 6px 12px -10px rgb(0 0 0 / 0.45); }
+.mt-table td { padding: 0.55rem 0.75rem; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--card)); transition: background-color 250ms; }
+.mt-table [data-align="end"] { text-align: end; }
+.mt-table [data-align="center"] { text-align: center; }
+.mt-narrow { width: 1%; padding-inline: 0.4rem !important; }
+.mt-row { position: relative; animation: mt-row-in 420ms var(--ease-spring-snappy) backwards; animation-delay: calc(min(var(--i, 0), 12) * 30ms); }
+@keyframes mt-row-in { from { opacity: 0; translate: 0 6px; } }
+.mt-row:hover td { background: hsl(var(--accent) / 0.6); }
+.mt-row[data-selected] td { background: hsl(var(--primary) / 0.07); }
+.mt-row[data-dragging] { z-index: 5; }
+.mt-row[data-dragging] td { background: hsl(var(--card)); box-shadow: 0 14px 28px -14px rgb(0 0 0 / 0.5); }
+.mt-row[data-dragging] td:first-child { border-radius: 8px 0 0 8px; }
+tbody[data-dragging] .mt-row:not([data-dragging]) { transition: translate 260ms var(--ease-spring-snappy); }
+.mt-empty { padding: 2rem !important; text-align: center; color: hsl(var(--muted-foreground)); }
+
+/* sort header: the arrow fades in, flips for descending */
+.mt-sort { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.mt-sort:hover, .mt-sort[data-dir] { color: hsl(var(--foreground)); }
+.mt-sort:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); border-radius: 4px; }
+.mt-sort-arrow { width: 0.9rem; height: 0.9rem; opacity: 0.25; transition: opacity 200ms, rotate 450ms var(--ease-spring-bouncy); }
+.mt-sort:hover .mt-sort-arrow { opacity: 0.6; }
+.mt-sort[data-dir] .mt-sort-arrow { opacity: 1; color: hsl(var(--primary)); }
+.mt-sort[data-dir="-1"] .mt-sort-arrow { rotate: 180deg; }
+
+/* grip, expand */
+.mt-grip, .mt-expand { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 8px; background: transparent; color: hsl(var(--muted-foreground)); cursor: grab; touch-action: none; }
+.mt-expand { cursor: pointer; touch-action: manipulation; }
+.mt-grip svg, .mt-expand svg { width: 1.05rem; height: 1.05rem; }
+.mt-grip:hover, .mt-expand:hover { background: hsl(var(--accent)); color: hsl(var(--foreground)); }
+.mt-grip:focus-visible, .mt-expand:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
+.mt-grip:active { cursor: grabbing; }
+.mt-expand svg { transition: rotate 450ms var(--ease-spring-bouncy); }
+.mt-expand[aria-expanded="true"] svg { rotate: 180deg; }
+.mt-detail-row td { padding: 0 !important; border-bottom-width: 0; }
+.mt-detail-row[data-open] td { border-bottom-width: 1px; }
+.mt-detail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 420ms var(--ease-spring-snappy); }
+.mt-detail-row[data-open] .mt-detail { grid-template-rows: 1fr; }
+.mt-detail-inner { overflow: hidden; min-height: 0; }
+.mt-detail-row[data-open] .mt-detail-inner { padding: 0.75rem 1rem 1rem; background: hsl(var(--secondary) / 0.5); }
+
+/* inline edit */
+.mt-cell-edit { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2rem; padding: 0 0.35rem; margin-inline: -0.35rem; border: 1px dashed transparent; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: text; }
+.mt-cell-edit:hover, .mt-cell-edit:focus-visible { border-color: hsl(var(--border)); outline: none; }
+.mt-pencil { width: 0.8rem; height: 0.8rem; opacity: 0; color: hsl(var(--muted-foreground)); transition: opacity 150ms; }
+.mt-cell-edit:hover .mt-pencil, .mt-cell-edit:focus-visible .mt-pencil { opacity: 1; }
+.mt-edit { width: 100%; min-width: 5rem; height: 2.1rem; padding: 0 0.5rem; border: 1px solid hsl(var(--ring)); border-radius: 6px; background: hsl(var(--background)); color: hsl(var(--foreground)); font: inherit; font-size: 16px; box-shadow: 0 0 0 3px hsl(var(--ring) / 0.15); animation: mt-edit-in 260ms var(--ease-spring-snappy); }
+.mt-edit:invalid { border-color: hsl(var(--destructive)); box-shadow: 0 0 0 3px hsl(var(--destructive) / 0.15); }
+@keyframes mt-edit-in { from { scale: 0.96; opacity: 0.4; } }
+.mt-table td[data-saved] { animation: mt-saved 1.1s ease-out; }
+@keyframes mt-saved { 0% { background: hsl(var(--success) / 0.28); } 100% { background: hsl(var(--card)); } }
+
+/* checkbox with a drawn tick */
+.mt-tick { position: relative; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; cursor: pointer; }
+.mt-tick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.mt-tick::before { content: ""; width: 1.1rem; height: 1.1rem; border: 2px solid hsl(var(--input)); border-radius: 5px; background: hsl(var(--background)); transition: background-color 200ms, border-color 200ms, scale 300ms var(--ease-spring-bouncy); }
+.mt-tick svg { position: absolute; width: 0.8rem; height: 0.8rem; color: hsl(var(--primary-foreground)); pointer-events: none; }
+.mt-tick svg path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 300ms var(--ease-spring-smooth) 60ms; }
+.mt-tick[data-on]::before { background: hsl(var(--primary)); border-color: hsl(var(--primary)); animation: mt-squeeze 380ms var(--ease-spring-bouncy); }
+.mt-tick[data-on] svg path { stroke-dashoffset: 0; }
+.mt-tick:has(input:focus-visible)::before { box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); }
+@keyframes mt-squeeze { 0% { scale: 1; } 35% { scale: 0.78; } 100% { scale: 1; } }
+
+/* selection bar */
+.mt-bar {
+  position: absolute; inset-inline: 0.75rem; bottom: 0.75rem; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.5rem 0.6rem 0.5rem 1rem; border-radius: 9999px; background: hsl(var(--foreground)); color: hsl(var(--background)); box-shadow: 0 16px 30px -14px rgb(0 0 0 / 0.6);
+  translate: 0 calc(100% + 1rem); opacity: 0; pointer-events: none; transition: translate 480ms var(--ease-spring-bouncy), opacity 200ms;
+}
+.mt-bar[data-on] { translate: 0 0; opacity: 1; pointer-events: auto; }
+.mt-bar-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.mt-bar button { min-height: 2.25rem; padding: 0 0.9rem; border: 0; border-radius: 9999px; background: hsl(var(--background) / 0.14); color: inherit; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.mt-bar button[data-tone="danger"] { background: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }
+.mt-bar button:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
