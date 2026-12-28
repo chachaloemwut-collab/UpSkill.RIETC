@@ -2,12 +2,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Award, Check, Copy, ExternalLink, Lock, Maximize2, Printer, Sparkles } from "lucide-react";
+import { Award, ExternalLink, Lock, Maximize2, Printer, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDialog, Badge, Button, Card, Checkbox, Dialog, DownloadIcon, Field, Input, usePlay, useToast } from "@/components/ui";
 import { CertificatePreview } from "@/components/certificate/CertificatePreview";
-import { DownloadButton } from "@/components/buttons";
+import { CopyButton, DownloadButton } from "@/components/buttons";
 
 export function LockLegalNameForm({ className, defaultTh, defaultEn }: { className?: string; defaultTh?: string | null; defaultEn?: string | null }) {
   const router = useRouter();
@@ -219,23 +219,6 @@ export function CertificateViewerCard({
 }) {
   const toast = useToast();
   const [zoomOpen, setZoomOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const copyLink = async () => {
-    if (typeof window !== "undefined") {
-      const url = `${window.location.origin}/verify/${code}`;
-      try {
-        await navigator.clipboard.writeText(url);
-      } catch {
-        toast({ title: "คัดลอกไม่สำเร็จ", variant: "destructive" });
-        return;
-      }
-      setCopied(true);
-      toast({ brandState: "sharing", title: "คัดลอกลิงก์ตรวจสอบแล้ว", variant: "success" });
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
   const handlePrint = () => {
     if (typeof window !== "undefined") {
       window.print();
@@ -280,10 +263,14 @@ export function CertificateViewerCard({
               <Maximize2 className="h-4 w-4" /> ดูแบบขยาย (Zoom)
             </Button>
 
-            <Button variant="outline" onClick={copyLink} className="gap-1.5">
-              {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
-              {copied ? "คัดลอกลิงก์แล้ว" : "คัดลอกลิงก์"}
-            </Button>
+            <CopyButton
+              text={() => `${window.location.origin}/verify/${code}`}
+              copiedLabel="คัดลอกลิงก์แล้ว"
+              onCopied={() => toast({ brandState: "sharing", title: "คัดลอกลิงก์ตรวจสอบแล้ว", variant: "success" })}
+              onFailed={() => toast({ title: "คัดลอกไม่สำเร็จ", variant: "destructive" })}
+            >
+              คัดลอกลิงก์
+            </CopyButton>
 
             <Button variant="outline" onClick={handlePrint} className="gap-1.5">
               <Printer className="h-4 w-4" /> พิมพ์เอกสาร

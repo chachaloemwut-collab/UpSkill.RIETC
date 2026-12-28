@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Lock, Share2 } from "lucide-react";
-import { Badge, Button, useToast } from "@/components/ui";
+import { Lock, Share2 } from "lucide-react";
+import { Badge, useToast } from "@/components/ui";
+import { CopyButton } from "@/components/buttons";
 
 export function LessonVideoShareButton({
   videoId,
@@ -11,34 +11,7 @@ export function LessonVideoShareButton({
   videoId: string;
   isPublic?: boolean;
 }) {
-  const [copied, setCopied] = useState(false);
   const toast = useToast();
-
-  const handleCopy = async () => {
-    if (!isPublic) {
-      toast({
-        title: "ไม่อนุญาตให้คัดลอกลิงก์",
-        description: "วิดีโอนี้เป็นแบบไม่สาธารณะเพื่อการเรียนรู้เฉพาะในระบบ",
-        variant: "destructive",
-      });
-      return;
-    }
-    const url = `https://www.youtube.com/watch?v=${videoId}`;
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      toast({ title: "คัดลอกไม่สำเร็จ", variant: "destructive" });
-      return;
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-    toast({
-      brandState: "sharing",
-      title: "คัดลอกลิงก์วิดีโอแล้ว",
-      description: "คัดลอกลิงก์ YouTube ไปยังคลิปบอร์ดแล้ว",
-      variant: "success",
-    });
-  };
 
   if (!isPublic) {
     return (
@@ -54,16 +27,16 @@ export function LessonVideoShareButton({
   }
 
   return (
-    <Button
-      type="button"
-      variant="outline"
+    <CopyButton
+      text={`https://www.youtube.com/watch?v=${videoId}`}
       size="sm"
-      className="gap-1.5 text-xs h-7"
-      onClick={handleCopy}
+      className="text-xs"
       title="คัดลอกลิงก์วิดีโอสาธารณะ"
+      icon={<Share2 aria-hidden className="size-4" />}
+      onCopied={() => toast({ brandState: "sharing", title: "คัดลอกลิงก์วิดีโอแล้ว", description: "คัดลอกลิงก์ YouTube ไปยังคลิปบอร์ดแล้ว", variant: "success" })}
+      onFailed={() => toast({ title: "คัดลอกไม่สำเร็จ", variant: "destructive" })}
     >
-      {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Share2 className="h-3.5 w-3.5" />}
-      {copied ? "คัดลอกแล้ว" : "คัดลอกลิงก์วิดีโอ"}
-    </Button>
+      คัดลอกลิงก์วิดีโอ
+    </CopyButton>
   );
 }
