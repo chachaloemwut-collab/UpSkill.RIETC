@@ -522,3 +522,9 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - งานนี้ (N1–N2 ในแผนแคตตาล็อก): `components/ui/toast.tsx` ให้ `useToast()` เดิมเรียก `motionToast` และวาง `MotionToaster` แทนกล่อง toast เก่า ผู้เรียกทั้ง 41 ไฟล์ไม่ต้องแก้ (variant destructive → error, brandState → icon เป็น BrandSignal)
 - ระบบเก่า: ไม่มีข้อมูลในฐานข้อมูลเกี่ยวข้อง N3 (ลบโค้ดกล่องเก่า) ทำในไฟล์นี้แล้วเพราะแทนที่ทั้งไฟล์
 - Branch: `feat/ui-adopt-toasts` · Migration: ไม่มี · Production: ไม่เปลี่ยน
+
+## 2026-12-28T12:40:00+00:00 (28 ธันวาคม 2569 เวลา 19:40 น. Asia/Bangkok) — Claude: ใส่วิดเจ็ตในหน้าคอร์สของฉัน
+
+- โปรแกรม / งาน / ขอบเขต: Claude — `components/course/LearningSummary.tsx` ใหม่ (วงบทเรียนที่จบของคอร์สที่กำลังเรียน, เส้นทางหลักสูตรของคอร์สแรกในรายการ, ชั่วโมงเรียน/เรียนจบ/วุฒิบัตร) วางบนหน้า `app/(lms)/my-courses/page.tsx` ใช้ข้อมูลเดิมจาก `learnerOverview` (`completed_lessons`, `lesson_count`, `stats`) ไม่มี query ใหม่
+- แก้ใน `components/widgets/widgets.css`: กระเบื้อง เส้นกราฟ แท่ง ตารางความถี่ และหัวข้อ `RevealText` เคยถูกซ่อนจนกว่า JavaScript จะทำงาน ตอนนี้แสดงตั้งแต่ HTML จากเซิร์ฟเวอร์ แล้วค่อยเล่นแอนิเมชันเมื่อเลื่อนมาถึง (มือถือช้าจะไม่เห็นช่องว่าง)
+- Branch: `feat/ui-adopt-widgets-my-courses` · Migration: ไม่มี · Production: ไม่เปลี่ยน
