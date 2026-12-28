@@ -515,3 +515,9 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - แก้: เปลี่ยนคลาสแบนเนอร์เป็น `.anb*` (`feat/ui-motion-notify`) และให้ `.ab` / `.mb` มีเลย์เอาต์ของตัวเอง (inline-flex, จัดกลาง, ขนาดไอคอน) ไม่พึ่งคลาส utility อย่างเดียว (`feat/ui-motion-buttons`) แล้ว merge ต่อไปทุก branch ในชุด
 - ตรวจแล้ว: ไล่ชื่อคลาสและ keyframes ของไฟล์ CSS ทั้งหมดใน `components/` และ `app/` ไม่มีชื่อชนกันอีก (มีแค่ `mf-msg-in` ที่นิยามเหมือนกันสองที่ ไม่มีผล)
 - Migration: ไม่มี · Production: ไม่เปลี่ยน
+
+## 2026-12-28T13:10:00+00:00 (28 ธันวาคม 2569 เวลา 20:10 น. Asia/Bangkok) — Claude: B3 ปุ่มดาวน์โหลดวุฒิบัตร
+
+- โปรแกรม / งาน / ขอบเขต: Claude — `course/CertificatePanel.tsx` `DownloadCertificateButton` แบบเต็ม (หน้าวุฒิบัตรของฉัน, หน้าเอกสารวุฒิบัตร, แผงวุฒิบัตรในคอร์ส) ใช้ `DownloadButton` ที่เติมน้ำตามความคืบหน้า ระหว่างที่เซิร์ฟเวอร์ตอบ 202 (กำลังสร้าง PDF) ความคืบหน้าขยับตามรอบที่รอ แบบไอคอนเล็กในหน้าผู้ดูแลยังเป็นปุ่มเดิม แยกโค้ดดึงไฟล์เป็น `saveCertificatePdf` ใช้ร่วมกันสองแบบ
+- ยังไม่ทำใน B3: ปุ่ม submit ในฟอร์ม (ส่งใบสมัคร ส่งงาน บันทึกคะแนน) เพราะ `MorphSubmitButton` ยังรับแค่ onClick ต้องเพิ่มโหมดใช้กับ `<form>` ก่อน
+- Branch: `feat/ui-adopt-buttons-b3` · Migration: ไม่มี · Production: ไม่เปลี่ยน
