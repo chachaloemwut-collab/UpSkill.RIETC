@@ -9,6 +9,7 @@ import {
   Input,
   useToast,
 } from "@/components/ui";
+import { DeleteUndoButton } from "@/components/buttons";
 import { cn } from "@/lib/utils";
 
 export interface CheckpointLessonData {
@@ -143,7 +144,7 @@ function CheckpointForm({
   };
 
   const handleDelete = async () => {
-    if (!confirm("คุณต้องการลบคำถามระหว่างเรียนของบทนี้หรือไม่?")) return;
+    // No confirm(): it is blocked in some iPad and in-app browsers. The button below gives 5 seconds to undo instead.
     setBusy(true);
     try {
       const ok = await onSave(null);
@@ -372,16 +373,9 @@ function CheckpointForm({
       <div className="flex items-center justify-between border-t pt-4">
         <div>
           {lesson.checkpoint_question && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={handleDelete}
-              className="text-xs text-destructive hover:bg-destructive/10"
-            >
-              <Trash2 className="mr-1 h-3.5 w-3.5" /> ลบคำถามนี้
-            </Button>
+            <DeleteUndoButton size="sm" disabled={busy} onDelete={() => void handleDelete()} className="text-xs">
+              ลบคำถามนี้
+            </DeleteUndoButton>
           )}
         </div>
 

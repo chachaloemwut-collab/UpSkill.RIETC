@@ -43,10 +43,14 @@ export interface CopyButtonProps extends BaseProps {
   copiedLabel?: React.ReactNode;
   failedLabel?: React.ReactNode;
   onCopied?: () => void;
+  /** Called when the browser refuses the clipboard (some in-app browsers do). */
+  onFailed?: () => void;
+  /** Replaces the copy icon in the resting state, e.g. a share icon. */
+  icon?: React.ReactNode;
 }
 
 export const CopyButton = React.forwardRef<HTMLButtonElement, CopyButtonProps>(
-  ({ text, children = "คัดลอก", copiedLabel = "คัดลอกแล้ว", failedLabel = "คัดลอกไม่ได้", onCopied, variant = "outline", className, ...props }, ref) => {
+  ({ text, children = "คัดลอก", copiedLabel = "คัดลอกแล้ว", failedLabel = "คัดลอกไม่ได้", onCopied, onFailed, icon, variant = "outline", className, ...props }, ref) => {
     const [state, setState] = React.useState<"idle" | "copied" | "failed">("idle");
     const later = useTimer();
     const copy = async () => {
@@ -56,6 +60,7 @@ export const CopyButton = React.forwardRef<HTMLButtonElement, CopyButtonProps>(
         onCopied?.();
       } catch {
         setState("failed");
+        onFailed?.();
       }
       later(() => setState("idle"), 1800);
     };
@@ -64,7 +69,7 @@ export const CopyButton = React.forwardRef<HTMLButtonElement, CopyButtonProps>(
         <Stack
           active={state}
           items={{
-            idle: <><Copy aria-hidden className="size-4" />{children}</>,
+            idle: <>{icon ?? <Copy aria-hidden className="size-4" />}{children}</>,
             copied: <><Check aria-hidden className="mb-pop size-4" />{copiedLabel}</>,
             failed: <><X aria-hidden className="size-4" />{failedLabel}</>,
           }}
