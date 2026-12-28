@@ -419,3 +419,29 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - ยังไม่ได้ทำ: อัปโหลด `jasmine-release.json` ขึ้น SFTP ของโฮสติ้ง (ต้องใช้รหัส SFTP ของเจ้าของ Claude ไม่มี และดาวน์โหลด artifact จากเครื่องคลาวด์ไม่ได้) จึงยังไม่มี migration 0053–0055 บนฐานจริง
 - Production เปลี่ยนหรือไม่: ยังไม่ Jasmine ยังรัน `7d818f0` จนกว่าจะอัปโหลด manifest
 - ขั้นตอนถัดไป / ผู้รับช่วง: เจ้าของรัน `./scripts/deploy-jasmine.sh release` บนเครื่องหลัก (ตรวจ CI → build → อัปโหลด manifest → รอผล → health) หรือดาวน์โหลด artifact ของ run 52146682703 แล้ว `upload-manifest` ตามด้วย `release-status` หลังขึ้นแล้ว: รัน `report.sql` และ `fix.sql` บนฐานจริง (ผู้ที่เข้าฐาน Jasmine ได้: โฮสติ้งหรือเจ้าของ) และทดสอบส่งอีเมลรหัสยืนยันจริงหนึ่งครั้ง
+
+## 2026-12-28T10:20:00+00:00 (28 ธันวาคม 2569 เวลา 17:20 น. Asia/Bangkok) — Claude: ชุดปุ่มเคลื่อนไหวที่ออกแบบใหม่ (MotionButton + ปุ่มบอกผล)
+
+- เวลา UTC / Asia-Bangkok: `2026-12-28T10:20:00+00:00` / 28 ธ.ค. 2569 เวลา 17:20 น.
+- โปรแกรม / งาน / ขอบเขต: Claude — เจ้าของส่งคลิปรวมเทคนิคปุ่มเคลื่อนไหว (Facebook Reel สาธารณะ) และขอให้เขียนคอมโพเนนต์แนวนี้แต่ออกแบบใหม่ไม่ให้ผิดลิขสิทธิ์ เตรียมใช้ในระบบ ใช้เฉพาะชนิดของการเคลื่อนไหวเป็นแนวคิด โค้ด หน้าตา และชื่อเขียนใหม่ด้วย token ของ UpSkill
+- Branch / commit: `feat/ui-motion-buttons` จาก `main` `c27e34f` · Draft PR (ไม่ merge ไม่ deploy)
+- Migration: ไม่มี (เลขถัดไปยังเป็น `0056`)
+- ไฟล์ที่เพิ่ม: `apps/web/src/components/buttons/{MotionButton.tsx,ActionButtons.tsx,motion-buttons.css,index.ts}`, `docs/MOTION_BUTTONS_TH.md` (วิธีใช้ + สำรวจปุ่มเดิม + แผนย้าย B1–B5) · ไม่แตะไฟล์ใน `components/ui/` และยังไม่เปลี่ยนปุ่มเดิมหน้าใด
+- ของที่ได้: 13 แบบ — ลูกเล่น 9 แบบผ่าน `<MotionButton effect>` (sweep, trace, gleam, lift, ripple, pulse, nudge, roll, magnet) และปุ่มบอกผล 4 แบบ (`HoldConfirmButton`, `CopyButton`, `StatusButton`, `CelebrateButton`) ทั้งหมดสร้างบน `<Button>` เดิม
+- ตรวจผ่าน: ตรวจไวยากรณ์ TS/TSX ด้วย TypeScript 6.0.3 (transpile) ผ่าน · `pnpm typecheck`/`lint`/`test` ยังไม่ได้รันบนเครื่อง Claude เพราะยังไม่ได้ติดตั้งแพ็กเกจ ใช้ผล CI ของ Draft PR แทน
+- ยังไม่ตรวจ: ทดสอบบนหน้าจริงในแอป (มีหน้าตัวอย่าง HTML แยกให้เจ้าของดูบนมือถือ นอก repo)
+- ระบบเก่าที่พบ: `CheckpointEditorDialog.tsx` และ `LessonActivityEditor.tsx` ยังใช้ `confirm()` ของเบราว์เซอร์ (ConfirmProvider ระบุว่าใช้ไม่ได้บน iPad/ในแอปบางตัว) อยู่ในแผน B2
+- Production เปลี่ยนหรือไม่: ไม่
+- ขั้นตอนถัดไป / ผู้รับช่วง: ดู CI ของ Draft PR แล้วเจ้าของเลือกว่าจะเริ่มย้ายปุ่มเดิมชุดไหนก่อนตาม `docs/MOTION_BUTTONS_TH.md`
+
+## 2026-12-28T10:55:00+00:00 (28 ธันวาคม 2569 เวลา 17:55 น. Asia/Bangkok) — Claude: ปุ่มเล่าเรื่องขั้นสูงพร้อมฟิสิกส์สปริง (ต่อจากรายการ 17:20 น.)
+
+- เวลา UTC / Asia-Bangkok: `2026-12-28T10:55:00+00:00` / 28 ธ.ค. 2569 เวลา 17:55 น.
+- โปรแกรม / งาน / ขอบเขต: Claude — เจ้าของแจ้งว่าต้องการฟังก์ชันขั้นสูง ไม่ใช่การกดอย่างง่าย ต้องสื่อความหมาย มีแอนิเมชัน มีน้ำหนัก มีลูกเล่น จึงเพิ่มตัวจำลองสปริง (`physics.ts`: มวล/ความแข็ง/แรงหน่วง) และปุ่มเล่าเรื่อง 10 แบบ: `MorphSubmitButton`, `DownloadButton`, `HoldConfirmButton` (เขียนใหม่), `SlideToConfirm`, `DeleteUndoButton`, `FavoriteButton`, `NotifyBellButton`, `EnrollFlyButton`, `ShareSplitButton`, `QuantityStepper` · เอา `StatusButton` และ `CelebrateButton` ออก (แทนด้วย MorphSubmit/Favorite) · คง `MotionButton` 9 เอฟเฟกต์และ `CopyButton` เป็นลูกเล่นพื้นฐาน
+- Branch / commit: `feat/ui-motion-buttons` (Draft PR #116) ต่อจาก `4660166`: `a2afa08` (ปุ่มขั้นสูง), `8e8c5b6` (แก้ lint react-hooks/refs ใน stepper) และ commit เอกสารนี้
+- Migration: ไม่มี (เลขถัดไปยังเป็น `0056`)
+- ไฟล์ที่เพิ่ม/แก้: `apps/web/src/components/buttons/{physics.ts,shared.tsx,Progress.tsx,Confirm.tsx,Social.tsx,advanced-buttons.css,ActionButtons.tsx,index.ts,motion-buttons.css}`, `docs/MOTION_BUTTONS_TH.md` (ตารางปุ่มขั้นสูง + แผนย้าย B1–B5 ปรับตามชุดใหม่) · ไม่แตะ `components/ui/` · ยังไม่เปลี่ยนปุ่มเดิมหน้าใด
+- ตรวจผ่าน: CI รอบ `a2afa08` typecheck ผ่าน แต่ lint ล้ม 6 จุด (`react-hooks/refs` ใน `QuantityStepper` ที่สร้าง handler ระหว่าง render) แก้ใน `8e8c5b6` รอผล CI รอบใหม่ · หน้าตัวอย่างนอก repo รันโค้ดเดียวกัน (transpile ด้วย TypeScript 6.0.3 + React 18 UMD) โหลดโมดูลครบในการทดสอบด้วย Node
+- ยังไม่ตรวจ: ทดสอบด้วยมือบนเบราว์เซอร์จริงในแอป (Claude ไม่มีเบราว์เซอร์ที่เปิดหน้าในเครื่องได้), e2e ของปุ่มเหล่านี้ยังไม่มีเพราะยังไม่มีหน้าใดเรียกใช้
+- Production เปลี่ยนหรือไม่: ไม่
+- ขั้นตอนถัดไป / ผู้รับช่วง: เจ้าของลองบนหน้าตัวอย่าง แล้วเลือกขั้นแรกของแผนย้ายใน `docs/MOTION_BUTTONS_TH.md`
