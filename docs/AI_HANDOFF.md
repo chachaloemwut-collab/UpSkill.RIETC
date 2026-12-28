@@ -463,3 +463,12 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - Branch / commit: `feat/ui-motion-table` (Draft PR, base `feat/ui-motion-fields`)
 - Migration: ไม่มี · Production: ไม่เปลี่ยน
 - ตรวจผ่าน: ไวยากรณ์ TS ผ่าน · typecheck/lint/test ดู CI
+
+## 2026-12-28T11:50:00+00:00 (28 ธันวาคม 2569 เวลา 18:50 น. Asia/Bangkok) — Claude: อีโมจิมีลูกเล่น + รายการองค์ประกอบทั้งหมด
+
+- โปรแกรม / งาน / ขอบเขต: Claude — ชุดที่สี่: `apps/web/src/components/emoji/` อีโมจิวาดเอง 13 แบบ (`AnimatedEmoji`) ที่แต่ละส่วนขยับเล่าความรู้สึก, `ReactionPicker`, `EmojiRating` · เพิ่ม `docs/UI_KIT_CATALOG_TH.md` เป็นรายการกลางขององค์ประกอบทั้งหมด (มีในระบบ / เคลื่อนไหวแล้ว / รอทำ ชุด 5–9)
+- ภาพอีโมจิเป็นภาพวาดใหม่ ไม่ได้คัดลอกจากชุดอีโมจิของแพลตฟอร์มใด
+- Branch / commit: `feat/ui-motion-emoji` (Draft PR, base `feat/ui-motion-table`)
+- Migration: ไม่มี · Production: ไม่เปลี่ยน
+- ตรวจผ่าน: ไวยากรณ์ TS ผ่าน · typecheck/lint/test ดู CI
+- ขั้นตอนถัดไป: ชุด 5 ตามลำดับใน `docs/UI_KIT_CATALOG_TH.md`
