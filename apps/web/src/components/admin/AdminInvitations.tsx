@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, Send, Trash2 } from "lucide-react";
+import { Send, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Input, Textarea, useToast } from "@/components/ui";
+import { CopyButton } from "@/components/buttons";
 import { formatDateTimeTh } from "@/lib/format";
 import { useConfirm } from "@/components/common/ConfirmProvider";
 import { api } from "@/lib/api";
@@ -109,16 +110,12 @@ export function AdminInvitations() {
             <p className="font-semibold text-success">สร้างคำเชิญแล้ว — ส่งลิงก์นี้ให้ผู้ได้รับเชิญ (อีเมลอาจยังไปไม่ถึงถ้ายังไม่ตั้ง SMTP)</p>
             <div className="mt-2 flex items-center gap-2">
               <code className="flex-1 break-all rounded bg-background px-2 py-1 text-xs">{createdLink}</code>
-              <Button
-                variant="outline"
+              <CopyButton
+                text={createdLink}
                 size="sm"
-                onClick={() => {
-                  void navigator.clipboard.writeText(createdLink);
-                  toast({ title: "คัดลอกลิงก์แล้ว" });
-                }}
-              >
-                <Copy className="h-4 w-4" /> คัดลอก
-              </Button>
+                onCopied={() => toast({ title: "คัดลอกลิงก์แล้ว" })}
+                onFailed={() => toast({ title: "คัดลอกไม่สำเร็จ", description: "เลือกลิงก์แล้วคัดลอกเองได้", variant: "destructive" })}
+              />
             </div>
           </div>
         )}
