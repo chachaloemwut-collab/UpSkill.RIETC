@@ -82,22 +82,22 @@
 .pd-dot[data-status="offline"] { background: hsl(var(--background)); border: 2.5px solid hsl(var(--muted-foreground) / 0.6); }
 
 /* ---------- announcement banner ---------- */
-.ab { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 420ms var(--ease-spring-snappy), opacity 300ms; animation: ab-unroll 600ms var(--ease-spring-snappy); }
-.ab[data-closing] { grid-template-rows: 0fr; opacity: 0; }
-@keyframes ab-unroll { from { grid-template-rows: 0fr; opacity: 0; } }
-.ab-inner { min-height: 0; overflow: hidden; display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 1rem; background: hsl(var(--primary) / 0.1); color: hsl(var(--foreground)); border-bottom: 1px solid hsl(var(--primary) / 0.25); font-size: 0.9rem; }
-.ab[data-tone="warning"] .ab-inner { background: hsl(var(--warning) / 0.12); border-color: hsl(var(--warning) / 0.3); }
-.ab[data-tone="success"] .ab-inner { background: hsl(var(--success) / 0.12); border-color: hsl(var(--success) / 0.3); }
-.ab-icon svg { display: block; width: 1.25rem; height: 1.25rem; color: hsl(var(--primary)); }
-.ab[data-tone="warning"] .ab-icon svg { color: hsl(var(--warning)); }
-.ab[data-tone="success"] .ab-icon svg { color: hsl(var(--success)); }
-.ab-wave { animation: ab-wave 1.6s ease-in-out 3; }
-@keyframes ab-wave { 50% { opacity: 0.25; } }
-.ab-text { flex: 1; min-width: 0; }
-.ab-close { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 8px; background: none; color: hsl(var(--muted-foreground)); cursor: pointer; }
-.ab-close svg { width: 1rem; height: 1rem; transition: rotate 300ms var(--ease-spring-bouncy); }
-.ab-close:hover svg { rotate: 90deg; }
-.ab-close:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
+.anb { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 420ms var(--ease-spring-snappy), opacity 300ms; animation: anb-unroll 600ms var(--ease-spring-snappy); }
+.anb[data-closing] { grid-template-rows: 0fr; opacity: 0; }
+@keyframes anb-unroll { from { grid-template-rows: 0fr; opacity: 0; } }
+.anb-inner { min-height: 0; overflow: hidden; display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 1rem; background: hsl(var(--primary) / 0.1); color: hsl(var(--foreground)); border-bottom: 1px solid hsl(var(--primary) / 0.25); font-size: 0.9rem; }
+.anb[data-tone="warning"] .anb-inner { background: hsl(var(--warning) / 0.12); border-color: hsl(var(--warning) / 0.3); }
+.anb[data-tone="success"] .anb-inner { background: hsl(var(--success) / 0.12); border-color: hsl(var(--success) / 0.3); }
+.anb-icon svg { display: block; width: 1.25rem; height: 1.25rem; color: hsl(var(--primary)); }
+.anb[data-tone="warning"] .anb-icon svg { color: hsl(var(--warning)); }
+.anb[data-tone="success"] .anb-icon svg { color: hsl(var(--success)); }
+.anb-wave { animation: anb-wave 1.6s ease-in-out 3; }
+@keyframes anb-wave { 50% { opacity: 0.25; } }
+.anb-text { flex: 1; min-width: 0; }
+.anb-close { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 8px; background: none; color: hsl(var(--muted-foreground)); cursor: pointer; }
+.anb-close svg { width: 1rem; height: 1rem; transition: rotate 300ms var(--ease-spring-bouncy); }
+.anb-close:hover svg { rotate: 90deg; }
+.anb-close:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(var(--ring)); }
 
 /* ---------- speed dial ---------- */
 .sd { position: relative; display: inline-flex; flex-direction: column; align-items: flex-end; gap: 0.6rem; z-index: 50; }
@@ -146,5 +146,5 @@
 .spb-item:hover, .spb-item:focus-visible { outline: none; background: hsl(var(--accent)); }
 
 @media (prefers-reduced-motion: reduce) {
-  .mt-toast, .mt-badge, .cb-badge[data-pop], .cb-roll, .pd-dot, .pd-dot::after, .ab, .sd-list li, .spb-face, .spb-menu { animation: none !important; transition-duration: 1ms !important; }
+  .mt-toast, .mt-badge, .cb-badge[data-pop], .cb-roll, .pd-dot, .pd-dot::after, .anb, .sd-list li, .spb-face, .spb-menu { animation: none !important; transition-duration: 1ms !important; }
 }
