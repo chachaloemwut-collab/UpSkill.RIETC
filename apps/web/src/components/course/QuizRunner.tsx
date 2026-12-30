@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Award, Bookmark, ChevronLeft, ChevronRight, Flag, LayoutList, RotateCcw, Shuffle, Timer } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { HonorCodeGate } from "@/components/study";
 import { Alert, AlertDialog, Badge, Button, Card, Progress, ProgressRing, Skeleton, buttonClass, confettiFrom } from "@/components/ui";
 
 interface Question {
@@ -62,6 +63,7 @@ export function QuizRunner({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [honorAccepted, setHonorAccepted] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const ringRef = useRef<HTMLDivElement>(null);
   const attemptStartedAtRef = useRef(0);
@@ -271,7 +273,8 @@ export function QuizRunner({
         </div>
         <p className="text-sm text-muted-foreground">เมื่อกดเริ่ม ระบบจะจับเวลาทันที และส่งคำตอบไม่ได้หลังหมดเวลา</p>
         <p className="text-sm text-muted-foreground">หากสลับแท็บหรือย่อหน้าต่าง ระบบจะบันทึกเหตุการณ์ไว้ในผลการสอบ</p>
-        <Button size="lg" onClick={start} loading={busy} className="justify-self-start">
+        <HonorCodeGate checked={honorAccepted} onCheckedChange={setHonorAccepted} assessmentKind={assessmentKind} />
+        <Button size="lg" onClick={start} loading={busy} disabled={!honorAccepted} className="justify-self-start">
           เริ่มทำแบบทดสอบ
         </Button>
       </Card>
@@ -285,7 +288,11 @@ export function QuizRunner({
   const currentQ = attempt.questions[focusIndex];
 
   return (
-    <div className="lg:grid lg:grid-cols-[1fr_280px] lg:gap-6 items-start">
+    <div
+      data-academic-integrity="official-graded-certification"
+      data-automated-completion="prohibited"
+      className="lg:grid lg:grid-cols-[1fr_280px] lg:gap-6 items-start"
+    >
       {/* ---------- Main Questions Area (Left Column) ---------- */}
       <div className="grid gap-4">
         {/* Sticky Header with Mode Switcher & Urgency Timer */}

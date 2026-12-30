@@ -10,6 +10,7 @@ import {
   type QuestionOption,
 } from "@upskill/core";
 import { sql, type Database, type Tx } from "@upskill/db";
+import { audit } from "../audit";
 import { ctx } from "../context";
 import { addEmailToOutbox } from "../email/outbox.service";
 import { HttpError } from "../http";
@@ -204,7 +205,7 @@ export async function submitAssessment(userId: string, courseId: string, attempt
   return db.transaction().execute(async (trx) => {
     const a = await trx
       .selectFrom("quiz_attempts")
-      .select(["id", "expires_at", "submitted_at", "questions_snapshot", "score_percentage", "is_passed", "assessment_type", "lesson_id", "focus_event_count"])
+      .select(["id", "started_at", "expires_at", "submitted_at", "questions_snapshot", "score_percentage", "is_passed", "assessment_type", "lesson_id", "focus_event_count"])
       .where("id", "=", attemptId)
       .where("enrollment_id", "=", e.id)
       .forUpdate()
@@ -215,16 +216,35 @@ export async function submitAssessment(userId: string, courseId: string, attempt
       return { scorePercentage: Number(a.score_percentage), passed: a.is_passed === true, alreadySubmitted: true, kind, focusEventCount: a.focus_event_count };
     }
 
-    const late = Date.now() > new Date(a.expires_at).getTime() + SUBMIT_GRACE_MS;
+    const submittedAt = new Date();
+    const late = submittedAt.getTime() > new Date(a.expires_at).getTime() + SUBMIT_GRACE_MS;
     const snapshot = a.questions_snapshot as unknown as AttemptSnapshotItem[];
     const { scorePercentage } = late ? { scorePercentage: 0 } : gradeAttempt(snapshot, answers);
     const passed = kind === "pre" ? true : !late && scorePercentage >= e.passing_quiz_score;
 
     await trx
       .updateTable("quiz_attempts")
-      .set({ submitted_at: new Date(), user_answers: JSON.stringify(answers), score_percentage: scorePercentage.toFixed(2), is_passed: passed })
+      .set({ submitted_at: submittedAt, user_answers: JSON.stringify(answers), score_percentage: scorePercentage.toFixed(2), is_passed: passed })
       .where("id", "=", a.id)
       .execute();
+
+    // Record automated/suspicious exam patterns in immutable audit_logs for instructor review
+    if (kind !== "pre") {
+      const elapsedSec = Math.max(0, Math.round((submittedAt.getTime() - new Date(a.started_at).getTime()) / 1000));
+      const reasons: string[] = [];
+      if (snapshot.length >= 3 && elapsedSec < Math.ceil(snapshot.length * 1.5)) reasons.push("rapid_completion");
+      if (a.focus_event_count >= 3) reasons.push("excessive_focus_switches");
+      if (reasons.length > 0) {
+        await audit(trx, {
+          action: "quiz.integrity_anomaly",
+          userId,
+          entityType: "quiz_attempt",
+          entityId: a.id,
+          ip: "assessment",
+          details: { courseId, kind, questionCount: snapshot.length, elapsedSec, focusEventCount: a.focus_event_count, scorePercentage, reasons },
+        });
+      }
+    }
 
     const rule = asCompletionRule(e.completion_rule);
     let courseCompleted = false;

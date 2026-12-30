@@ -63,6 +63,10 @@ interface Props {
   /** What to do next once the video is complete (shown over the player at the end). */
   nextAction: PlayerAction | null;
   isPublic?: boolean;
+  /** Instructor/admin preview mode: free scrubbing, up to 2x speed, local checkpoint testing, zero heartbeats/credit. */
+  previewMode?: boolean;
+  /** Answer key passed ONLY for course owners/admins in previewMode so checkpoints can be tested locally without DB writes. */
+  previewCheckpointCorrectIndex?: number | null;
 }
 
 async function postJson(url: string, body?: unknown): Promise<Response> {
@@ -85,10 +89,11 @@ const clock = (sec: number) => {
 
 export function LessonPlayer({
   lessonId, videoId, durationSec, initialMaxWatchedSec, initialWatchedChunks, initialPositionSec, minWatchPercentage, navigationMode,
-  initiallyCompleted, checkpoint, checkpointState, lessonTest, nextAction, isPublic = true,
+  initiallyCompleted, checkpoint, checkpointState, lessonTest, nextAction, isPublic = true, previewMode = false, previewCheckpointCorrectIndex = null,
 }: Props) {
   const router = useRouter();
-  const free = navigationMode === "free_complete";
+  const free = navigationMode === "free_complete" || previewMode;
+  const [previewRate, setPreviewRate] = useState(1);
   const completedRef = useRef(initiallyCompleted);
   const hostRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -160,13 +165,14 @@ export function LessonPlayer({
   }, []);
 
   const startSession = useCallback(async () => {
+    if (previewMode) return;
     const res = await postJson(`/api/learning/lessons/${lessonId}/start-session`);
     if (!res.ok) throw new Error(`start-session ${res.status}`);
     const data = (await res.json()) as { streamToken: string; maxWatchedSec: number; watchedChunks?: number[] };
     tokenRef.current = data.streamToken;
     seqRef.current = 0;
     applyCoverage(data.watchedChunks, data.maxWatchedSec);
-  }, [lessonId, applyCoverage]);
+  }, [lessonId, applyCoverage, previewMode]);
 
   const markCompleted = useCallback(() => {
     setStatus({ kind: "completed" });
@@ -180,6 +186,7 @@ export function LessonPlayer({
 
   /** Sends the latest position only (no backlog queue needed: the server credits by range, bounded by the grace window) */
   const sendHeartbeat = useCallback(async () => {
+    if (previewMode) return;
     const p = playerRef.current;
     const token = tokenRef.current;
     if (!p || !token) return;
@@ -223,9 +230,10 @@ export function LessonPlayer({
       setSaveState("ยังบันทึกไม่ได้ กรุณาลองอีกครั้ง");
       setStatus({ kind: "offline" }); // network dropped: the next ping catches up within GRACE_SEC
     }
-  }, [lessonId, applyCoverage, markCompleted]);
+  }, [lessonId, applyCoverage, markCompleted, previewMode]);
 
   const reportFocusLoss = useCallback((eventType: "hidden" | "pagehide") => {
+    if (previewMode) return;
     const player = playerRef.current;
     const token = tokenRef.current;
     if (!player || player.getPlayerState() !== YT_STATE.PLAYING) return;
@@ -247,7 +255,7 @@ export function LessonPlayer({
       cache: "no-store",
       keepalive: true,
     });
-  }, [lessonId, sendHeartbeat]);
+  }, [lessonId, sendHeartbeat, previewMode]);
 
   // Create the player
   useEffect(() => {
@@ -273,7 +281,7 @@ export function LessonPlayer({
               focusPauseRef.current = false;
               setEnded(false);
               setShowResume(false);
-              if (!tokenRef.current) {
+              if (!previewMode && !tokenRef.current) {
                 try {
                   await startSession();
                   // H05-1: anchor the opening position immediately so the first chunk is credited
@@ -294,6 +302,7 @@ export function LessonPlayer({
               void sendHeartbeat();
             } else if (e.data === YT_STATE.ENDED) {
               setEnded(true);
+              if (previewMode) return;
               // H05-3: show "กำลังยืนยันผล…" immediately while finalization is in-flight
               setConfirming(true);
               if (finalizeTimerRef.current) clearTimeout(finalizeTimerRef.current);
@@ -308,8 +317,8 @@ export function LessonPlayer({
             }
           },
           onPlaybackRateChange: (e) => {
-            // Slower than normal is fine (time still counts); faster is not
-            if (e.data > 1) e.target.setPlaybackRate(1);
+            // Slower than normal is fine (time still counts); faster is allowed only in instructor previewMode
+            if (!previewMode && e.data > 1) e.target.setPlaybackRate(1);
           },
           onError: (e) => {
             if (REPORTABLE_PLAYER_ERRORS.has(e.data)) {
@@ -343,6 +352,7 @@ export function LessonPlayer({
       const prev = prevTimeRef.current;
       prevTimeRef.current = t;
       setPosition(t);
+      window.dispatchEvent(new CustomEvent("upskill:lesson-time", { detail: { lessonId, sec: Math.floor(t) } }));
       // In-video checkpoint: ask when playback runs through its position (a seek past it doesn't count —
       // that part stays unwatched, so the learner meets the question when they come back to watch it).
       const crossed = prev < (checkpoint?.atSec ?? 0) && t >= (checkpoint?.atSec ?? 0) && t - prev < 3;
@@ -357,7 +367,7 @@ export function LessonPlayer({
       clearInterval(hb);
       clearInterval(ui);
     };
-  }, [sendHeartbeat, checkpoint]);
+  }, [sendHeartbeat, checkpoint, lessonId]);
 
   // Pause immediately when the page is hidden/minimized. Do not use window.blur:
   // focusing the YouTube iframe itself can emit blur and would make playback unusable.
@@ -405,6 +415,22 @@ export function LessonPlayer({
   };
 
   const submitCheckpoint = async (optionIndex: number) => {
+    if (previewMode) {
+      const ok = previewCheckpointCorrectIndex !== null ? optionIndex === previewCheckpointCorrectIndex : true;
+      if (ok) {
+        checkpointPassedRef.current = true;
+        checkpointOpenRef.current = false;
+        setCheckpointPassed(true);
+        setCheckpointOpen(false);
+        setCheckpointError(null);
+        toast({ title: "ตอบถูก! (โหมดพรีวิวผู้สอน — ไม่บันทึกคะแนนจริง)", variant: "success" });
+        playerRef.current?.playVideo();
+        setPlaying(true);
+      } else {
+        setCheckpointError("คำตอบนี้ยังไม่ตรงเฉลย (โหมดผู้สอนลองเลือกข้ออื่นได้ทันที)");
+      }
+      return;
+    }
     setCheckpointBusy(true);
     setCheckpointError(null);
     try {
@@ -475,10 +501,30 @@ export function LessonPlayer({
   const toggleSpeed = () => {
     const p = playerRef.current;
     if (!p) return;
+    if (previewMode) {
+      const rates = [1, 1.5, 2, 0.75] as const;
+      const next = rates[(rates.indexOf(previewRate as (typeof rates)[number]) + 1) % rates.length] ?? 1;
+      p.setPlaybackRate(next);
+      setPreviewRate(next);
+      setSlow(next !== 1);
+      toast({ title: `ความเร็วพรีวิว ${next}x` });
+      return;
+    }
     const next = !slow;
     p.setPlaybackRate(next ? 0.75 : 1);
     setSlow(next);
   };
+
+  useEffect(() => {
+    const onExternalSeek = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ lessonId: string; sec: number; play?: boolean }>).detail;
+      if (detail?.lessonId === lessonId && typeof detail.sec === "number") {
+        seek(detail.sec, Boolean(detail.play));
+      }
+    };
+    window.addEventListener("upskill:lesson-seek", onExternalSeek);
+    return () => window.removeEventListener("upskill:lesson-seek", onExternalSeek);
+  }, [lessonId, seek]);
 
   const togglePlay = () => {
     const p = playerRef.current;
@@ -838,7 +884,9 @@ export function LessonPlayer({
         </div>
       </div>
 
-      <StatusBar status={status} confirming={confirming} free={free} watchedCount={watchedCount} totalChunks={totalChunks} watchedPercent={watchedPercent} minPercent={minWatchPercentage} onTakeOver={takeOver} />
+      {!previewMode && (
+        <StatusBar status={status} confirming={confirming} free={free} watchedCount={watchedCount} totalChunks={totalChunks} watchedPercent={watchedPercent} minPercent={minWatchPercentage} onTakeOver={takeOver} />
+      )}
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <span role="status">{saveState}</span>

@@ -1,0 +1,651 @@
+/*
+ * UpSkill Set 12: Online learning, video study controls, and mobile-first trainee tools.
+ * Uses the exact same VEC UI CSS tokens and spring curves as sets 1–11.
+ * Every interactive control meets >= 44px touch targets on mobile and respects prefers-reduced-motion.
+ */
+
+/* ---------- Video Study Stage & Controls ---------- */
+.stu-stage {
+  position: relative;
+  display: grid;
+  border-radius: 1rem;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  overflow: hidden;
+  box-shadow: 0 12px 28px -18px hsl(var(--foreground) / 0.25);
+}
+
+.stu-viewport {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  background: radial-gradient(circle at 25% 20%, hsl(var(--primary) / 0.28), hsl(222 30% 10%));
+  color: hsl(0 0% 100%);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.stu-tap-zones {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr;
+  z-index: 2;
+}
+
+.stu-tap-zone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.stu-tap-zone:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px hsl(var(--ring));
+}
+
+.stu-ripple {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 9999px;
+  background: rgb(0 0 0 / 0.56);
+  backdrop-filter: blur(8px);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  animation: stu-pop 520ms var(--ease-spring-bouncy) both;
+}
+
+@keyframes stu-pop {
+  0% { opacity: 0; scale: 0.65; }
+  35% { opacity: 1; scale: 1.06; }
+  100% { opacity: 1; scale: 1; }
+}
+
+.stu-caption-box {
+  position: absolute;
+  inset-inline: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.stu-caption-pill {
+  max-width: min(36rem, 100%);
+  padding: 0.38rem 0.78rem;
+  border-radius: 0.55rem;
+  background: rgb(10 14 22 / 0.78);
+  color: hsl(0 0% 98%);
+  font-size: clamp(0.82rem, 2.2vw, 0.96rem);
+  line-height: 1.45;
+  text-align: center;
+  backdrop-filter: blur(6px);
+  animation: stu-fade 220ms var(--ease-spring-smooth);
+}
+
+@keyframes stu-fade {
+  from { opacity: 0; translate: 0 4px; }
+}
+
+.stu-deck {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.85rem 1rem 1rem;
+  background: hsl(var(--card));
+}
+
+.stu-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stu-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9999px;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: scale 240ms var(--ease-spring-bouncy), background-color 200ms, border-color 200ms, color 200ms;
+}
+
+.stu-icon-btn:hover:not(:disabled) {
+  background: hsl(var(--accent));
+}
+
+.stu-icon-btn:active:not(:disabled) {
+  scale: 0.93;
+  transition-duration: 90ms;
+}
+
+.stu-icon-btn[data-active="true"] {
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.12);
+  color: hsl(var(--primary));
+}
+
+.stu-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.stu-icon-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring));
+}
+
+.stu-time {
+  font-size: 0.82rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--muted-foreground));
+  white-space: nowrap;
+}
+
+/* ---------- Verified Study Timeline Scrubber ---------- */
+.stu-seek {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.stu-seek-track {
+  position: relative;
+  height: 0.45rem;
+  border-radius: 9999px;
+  background: hsl(var(--muted));
+  overflow: visible;
+  transition: height 200ms var(--ease-spring-snappy);
+}
+
+.stu-seek:hover .stu-seek-track,
+.stu-seek[data-dragging="true"] .stu-seek-track {
+  height: 0.6rem;
+}
+
+.stu-seek-verified {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  border-radius: 9999px;
+  background: hsl(var(--success) / 0.34);
+  transition: width 260ms var(--ease-spring-smooth);
+}
+
+.stu-seek-played {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  border-radius: 9999px;
+  background: hsl(var(--primary));
+}
+
+.stu-seek-marker {
+  position: absolute;
+  top: 50%;
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 9999px;
+  background: hsl(var(--warning));
+  box-shadow: 0 0 0 2px hsl(var(--card));
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.stu-seek-thumb {
+  position: absolute;
+  top: 50%;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 9999px;
+  background: hsl(var(--primary));
+  border: 2.5px solid hsl(var(--card));
+  box-shadow: 0 2px 10px hsl(var(--primary) / 0.55);
+  transform: translate(-50%, -50%);
+  transition: scale 220ms var(--ease-spring-bouncy);
+}
+
+.stu-seek:hover .stu-seek-thumb,
+.stu-seek[data-dragging="true"] .stu-seek-thumb {
+  scale: 1.2;
+}
+
+.stu-seek-tip {
+  position: absolute;
+  bottom: calc(100% + 0.35rem);
+  transform: translateX(-50%);
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.45rem;
+  background: hsl(var(--foreground));
+  color: hsl(var(--background));
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.stu-seek:focus-visible {
+  outline: none;
+}
+.stu-seek:focus-visible .stu-seek-thumb {
+  box-shadow: 0 0 0 3px hsl(var(--ring));
+}
+
+/* ---------- Speed Segmented Pill ---------- */
+.stu-speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--muted) / 0.7);
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+.stu-speed::-webkit-scrollbar { display: none; }
+
+.stu-speed-btn {
+  min-height: 2.25rem;
+  min-width: 2.7rem;
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 220ms, color 220ms, scale 220ms var(--ease-spring-bouncy);
+}
+
+.stu-speed-btn[aria-pressed="true"] {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  box-shadow: 0 4px 12px -4px hsl(var(--primary) / 0.7);
+}
+
+.stu-speed-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ---------- Watch Integrity Pill ---------- */
+.stu-integrity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.9rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.85rem;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--muted) / 0.45);
+  font-size: 0.82rem;
+}
+
+.stu-integrity[data-passed="true"] {
+  border-color: hsl(var(--success) / 0.45);
+  background: hsl(var(--success) / 0.08);
+}
+
+.stu-author-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.85rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.85rem;
+  border: 1px dashed hsl(var(--warning) / 0.65);
+  background: hsl(var(--warning) / 0.1);
+  color: hsl(var(--foreground));
+  font-size: 0.82rem;
+}
+
+.stu-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.22rem;
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--muted) / 0.7);
+}
+
+.stu-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.35rem;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 200ms, color 200ms, scale 220ms var(--ease-spring-bouncy);
+}
+
+.stu-mode-btn[aria-pressed="true"] {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  box-shadow: 0 2px 8px -2px hsl(var(--foreground) / 0.18);
+}
+
+.stu-mode-btn[data-tone="author"][aria-pressed="true"] {
+  background: hsl(var(--warning));
+  color: hsl(0 0% 100%);
+}
+
+/* ---------- Academic Integrity & Honor Code Gate ---------- */
+.stu-ethics-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 0.85rem;
+  border: 1px solid hsl(var(--primary) / 0.3);
+  background: hsl(var(--primary) / 0.06);
+}
+
+.stu-honor-gate {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.95rem 1rem;
+  border-radius: 0.95rem;
+  border: 1.5px solid hsl(var(--border));
+  background: hsl(var(--muted) / 0.35);
+  transition: border-color 220ms, background-color 220ms;
+}
+
+.stu-honor-gate[data-checked="true"] {
+  border-color: hsl(var(--success) / 0.55);
+  background: hsl(var(--success) / 0.06);
+}
+
+.stu-honor-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.75rem;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  cursor: pointer;
+}
+
+.stu-honor-label:has(input:focus-visible) {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+.stu-honor-gate[data-checked="true"] .stu-check-box {
+  border-color: hsl(var(--success));
+  background: hsl(var(--success));
+}
+
+.stu-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 9999px;
+  background: hsl(var(--muted-foreground));
+  flex: none;
+}
+
+.stu-dot[data-live="true"] {
+  background: hsl(var(--success));
+  box-shadow: 0 0 0 4px hsl(var(--success) / 0.22);
+  animation: stu-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes stu-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px hsl(var(--success) / 0.22); }
+  50% { box-shadow: 0 0 0 6px hsl(var(--success) / 0.06); }
+}
+
+/* ---------- Timestamped Notes & Chapter Outline ---------- */
+.stu-card {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+}
+
+.stu-note-item {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.8rem;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--background));
+  animation: stu-fade 300ms var(--ease-spring-snappy);
+}
+
+.stu-ts-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.9rem;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 9999px;
+  background: hsl(var(--primary) / 0.12);
+  color: hsl(var(--primary));
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: scale 220ms var(--ease-spring-bouncy), background-color 180ms;
+}
+
+.stu-ts-chip:hover {
+  background: hsl(var(--primary) / 0.2);
+}
+
+.stu-ts-chip:active {
+  scale: 0.94;
+}
+
+.stu-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.stu-tag-pill {
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9999px;
+  background: hsl(var(--background));
+  color: hsl(var(--muted-foreground));
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 180ms, border-color 180ms, color 180ms, scale 220ms var(--ease-spring-bouncy);
+}
+
+.stu-tag-pill[aria-pressed="true"] {
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.12);
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+
+.stu-chapter {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.35rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.85rem;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 200ms, background-color 200ms, translate 240ms var(--ease-spring-snappy);
+}
+
+.stu-chapter:hover:not(:disabled) {
+  border-color: hsl(var(--primary) / 0.45);
+  background: hsl(var(--accent) / 0.5);
+}
+
+.stu-chapter[data-current="true"] {
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.08);
+}
+
+.stu-chapter:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------- Quick Checkpoint Quiz & Checklist ---------- */
+.stu-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.1rem;
+  padding: 0.7rem 0.95rem;
+  border: 1.5px solid hsl(var(--border));
+  border-radius: 0.85rem;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  text-align: left;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: border-color 200ms, background-color 200ms, scale 220ms var(--ease-spring-bouncy);
+}
+
+.stu-choice:hover:not(:disabled) {
+  border-color: hsl(var(--primary) / 0.55);
+  background: hsl(var(--accent) / 0.45);
+}
+
+.stu-choice:active:not(:disabled) {
+  scale: 0.985;
+}
+
+.stu-choice[data-state="correct"] {
+  border-color: hsl(var(--success));
+  background: hsl(var(--success) / 0.12);
+}
+
+.stu-choice[data-state="wrong"] {
+  border-color: hsl(var(--destructive));
+  background: hsl(var(--destructive) / 0.1);
+}
+
+.stu-check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.8rem;
+  background: hsl(var(--background));
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 200ms, border-color 200ms;
+}
+
+.stu-check-row[data-done="true"] {
+  border-color: hsl(var(--success) / 0.4);
+  background: hsl(var(--success) / 0.06);
+}
+
+.stu-check-box {
+  display: inline-grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 0.45rem;
+  border: 1.5px solid hsl(var(--border));
+  background: hsl(var(--card));
+  color: hsl(0 0% 100%);
+  flex: none;
+  transition: background-color 220ms, border-color 220ms, scale 260ms var(--ease-spring-bouncy);
+}
+
+.stu-check-row[data-done="true"] .stu-check-box {
+  border-color: hsl(var(--success));
+  background: hsl(var(--success));
+  scale: 1.04;
+}
+
+/* ---------- Mobile Lesson Dock ---------- */
+.stu-mobile-dock {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+  border-radius: 1rem;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card) / 0.96);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 28px -14px hsl(var(--foreground) / 0.35);
+}
+
+.stu-mobile-dock[data-fixed="true"] {
+  position: fixed;
+  z-index: 45;
+  inset-inline: 0.75rem;
+  bottom: max(0.65rem, env(safe-area-inset-bottom));
+  padding-bottom: 0.65rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stu-ripple,
+  .stu-caption-pill,
+  .stu-dot,
+  .stu-note-item,
+  .stu-icon-btn,
+  .stu-seek-thumb,
+  .stu-choice,
+  .stu-check-box {
+    animation: none !important;
+    transition: none !important;
+  }
+}

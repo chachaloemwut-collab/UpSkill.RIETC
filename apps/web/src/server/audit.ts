@@ -1,5 +1,5 @@
 import "server-only";
-import type { Database } from "@upskill/db";
+import type { Database, Tx } from "@upskill/db";
 
 export type AuditAction =
   | "management.granted"
@@ -51,6 +51,7 @@ export type AuditAction =
   | "course.signature_uploaded"
   | "course.signature_removed"
   | "course.signer_toggled"
+  | "course.signers_updated"
   | "course.restored"
   | "course.published"
   | "course.archived"
@@ -92,11 +93,12 @@ export type AuditAction =
   | "system.course_defaults_updated"
   | "system.certificate_display_updated"
   | "system.automation_toggled"
-  | "system.email_change_approval_updated";
+  | "system.email_change_approval_updated"
+  | "quiz.integrity_anomaly";
 
 /** The app role can INSERT only (UPDATE/DELETE are blocked by both grant and trigger) */
 export async function audit(
-  db: Database,
+  db: Database | Tx,
   e: {
     action: AuditAction;
     userId?: string | null;
