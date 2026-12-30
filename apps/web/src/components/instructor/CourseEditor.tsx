@@ -63,7 +63,21 @@ import { LessonDetailsForm, UnitBadge, UnitsManager, type EditorUnit } from "./U
 import { ApplicationsManager, type EditorApplication } from "./ApplicationsManager";
 import { CertificatePreview } from "@/components/certificate/CertificatePreview";
 import { SignatureAdminCard } from "@/components/admin/SignatureAdminCard";
-import { CERTIFICATE_TITLE, certificateAchievement, type CertificateDisplay } from "@upskill/core/certificate-patterns";
+import {
+  CERTIFICATE_COLOR_KEYS,
+  CERTIFICATE_COLOR_LABELS,
+  CERTIFICATE_DESIGN_KEYS,
+  CERTIFICATE_DESIGNS,
+  CERTIFICATE_TITLE,
+  certificateAchievement,
+  encodeCertificateTemplateKey,
+  parseCertificateTemplateKey,
+  parseCourseSigners,
+  type CertificateColorKey,
+  type CertificateDesignKey,
+  type CertificateDisplay,
+  type CertificateSignerView,
+} from "@upskill/core/certificate-patterns";
 import { COURSE_TYPES, COURSE_TYPE_INFO } from "@upskill/core/application";
 
 export interface EditorData {
@@ -96,6 +110,7 @@ export interface EditorData {
     /** For edit-conflict detection when several people edit the course at once */
     updated_at?: Date | string;
     credential_signature_key: string | null;
+    credential_signers?: unknown;
     navigation_mode: string;
     completion_rule: string;
     course_type: string;
@@ -432,7 +447,10 @@ function SettingsSection({ base, course, courseDefaults, certificateDisplay, isA
   const [certType, setCertType] = useState(course.credential_type);
   const [certSigner, setCertSigner] = useState(course.credential_signer_name ?? "");
   const [certSignerTitle, setCertSignerTitle] = useState(course.credential_signer_title ?? "");
-  const [certTemplate, setCertTemplate] = useState(course.credential_template_key);
+  const initialTpl = parseCertificateTemplateKey(course.credential_template_key);
+  const [certDesign, setCertDesign] = useState<CertificateDesignKey>(initialTpl.design);
+  const [certColor, setCertColor] = useState<CertificateColorKey>(initialTpl.color);
+  const certTemplate = encodeCertificateTemplateKey(certDesign, certColor);
   const [certValidityDays, setCertValidityDays] = useState(course.credential_validity_days ?? "");
   const [certAchievementEn, setCertAchievementEn] = useState(course.credential_achievement_en ?? "");
   const [certBgUrl, setCertBgUrl] = useState(course.credential_background_url ?? "");
@@ -455,7 +473,9 @@ function SettingsSection({ base, course, courseDefaults, certificateDisplay, isA
     if (!p) return;
     setCertNameEn(p.credential_name_en ?? "");
     setCertType(p.credential_type);
-    setCertTemplate(p.credential_template_key);
+    const parsedTpl = parseCertificateTemplateKey(p.credential_template_key);
+    setCertDesign(parsedTpl.design);
+    setCertColor(parsedTpl.color);
     setCertValidityDays(p.credential_validity_days ?? "");
     setCertSigner(p.credential_signer_name ?? "");
     setCertSignerTitle(p.credential_signer_title ?? "");
@@ -506,8 +526,23 @@ function SettingsSection({ base, course, courseDefaults, certificateDisplay, isA
     );
   }
 
-  // Printed only when the admin switch is on AND a signature exists AND a signer name is set (issue.service.ts)
-  const signerPrinted = course.credential_show_signer && !!course.credential_signature_key && !!certSigner.trim();
+  // Printed only when the admin switch is on AND each signer has both a name & signature image (issue.service.ts)
+  const courseSigners = parseCourseSigners(course.credential_signers, {
+    name: certSigner || course.credential_signer_name,
+    title: certSignerTitle || course.credential_signer_title,
+    signatureKey: course.credential_signature_key,
+  });
+  const previewSigners: CertificateSignerView[] =
+    course.credential_show_signer && isAdmin
+      ? courseSigners
+          .map((s, idx) => ({
+            name: (idx === 0 && certSigner.trim() ? certSigner.trim() : s.name).trim(),
+            title: idx === 0 && certSignerTitle.trim() ? certSignerTitle.trim() : s.title,
+            signatureUrl: s.signature_key ? `/api/admin/courses/${course.id}/signature?slot=${encodeURIComponent(s.id)}&v=${s.signature_key.slice(0, 12)}` : "",
+          }))
+          .filter((s) => !!s.name && !!s.signatureUrl)
+      : [];
+  const signerPrinted = course.credential_show_signer && courseSigners.some((s) => !!s.signature_key && !!s.name.trim());
 
   return (
     <div className="grid gap-6">
@@ -672,18 +707,40 @@ function SettingsSection({ base, course, courseDefaults, certificateDisplay, isA
                 onChange={(e) => setCertType(e.target.value)}
               />
             </Field>
-            <Field label="รูปแบบเทมเพลต">
+            <Field label="ดีไซน์วุฒิบัตร (6 รูปแบบ)">
               <Select
-                name="credential_template_key"
-                value={certTemplate}
-                onChange={(e) => setCertTemplate(e.target.value)}
+                value={certDesign}
+                onChange={(e) => setCertDesign(e.target.value as CertificateDesignKey)}
               >
-                <option value="standard">Standard (โทนสีสถาบันทันสมัย)</option>
-                <option value="classic">Classic (โทนเขียวขจี–ทองสง่างาม)</option>
-                <option value="royal">Royal (โทนกรมท่า–ทองทางการ)</option>
-                <option value="minimal">Minimal (โทนสเลทเรียบหรู)</option>
+                {CERTIFICATE_DESIGN_KEYS.map((key) => (
+                  <option key={key} value={key}>
+                    {CERTIFICATE_DESIGNS[key].nameTh} ({CERTIFICATE_DESIGNS[key].tagTh})
+                  </option>
+                ))}
               </Select>
             </Field>
+            <Field label="ชุดสีวุฒิบัตร (สีพื้นเรียบ 4 โทน · ไล่เฉด 8 โทน)">
+              <Select
+                value={certColor}
+                onChange={(e) => setCertColor(e.target.value as CertificateColorKey)}
+              >
+                <optgroup label="โทนสีพื้นเรียบหรู (ไม่ไล่สี)">
+                  {CERTIFICATE_COLOR_KEYS.filter((k) => CERTIFICATE_COLOR_LABELS[k].finish === "solid").map((key) => (
+                    <option key={key} value={key}>
+                      {CERTIFICATE_COLOR_LABELS[key].nameTh} — {CERTIFICATE_COLOR_LABELS[key].descTh}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="โทนสีไล่เฉดสมัยใหม่">
+                  {CERTIFICATE_COLOR_KEYS.filter((k) => CERTIFICATE_COLOR_LABELS[k].finish === "gradient").map((key) => (
+                    <option key={key} value={key}>
+                      {CERTIFICATE_COLOR_LABELS[key].nameTh} — {CERTIFICATE_COLOR_LABELS[key].descTh}
+                    </option>
+                  ))}
+                </optgroup>
+              </Select>
+            </Field>
+            <input type="hidden" name="credential_template_key" value={certTemplate} />
             <input type="hidden" name="credential_text_align" value="center" />
             <Field label="อายุเอกสาร (วัน)" hint="เว้นว่างหากไม่มีวันหมดอายุ">
               <Input
@@ -763,18 +820,25 @@ function SettingsSection({ base, course, courseDefaults, certificateDisplay, isA
           signerName={certSigner}
           signerTitle={certSignerTitle}
           display={certificateDisplay}
-          signatureUrl={signerPrinted && isAdmin ? `/api/admin/courses/${course.id}/signature?v=${course.credential_signature_key!.slice(0, 12)}` : null}
+          signers={previewSigners}
           className="max-w-3xl"
         />
         <p className="text-xs text-muted-foreground">
           เมื่อบันทึก กรอบและภาพพื้นหลังจะมีผลกับวุฒิบัตรเดิมและฉบับใหม่ของหลักสูตร ตราวิทยาลัย ตราระบบ ถ้อยคำรับรอง รหัสตรวจสอบ และลายน้ำมีตำแหน่งตายตัว ตัวอย่างนี้ใช้ชื่อและรหัสสมมติ
           {signerPrinted
-            ? " · พิมพ์ลายเซ็นและชื่อผู้ลงนามบนเอกสาร"
+            ? ` · พิมพ์ลายเซ็นและชื่อผู้ลงนาม ${courseSigners.filter((s) => !!s.signature_key && !!s.name.trim()).length} รายบนเอกสาร`
             : " · ยังไม่พิมพ์ชื่อผู้ลงนาม (ต้องมีลายเซ็นและผู้ดูแลระบบเปิดการแสดงผู้ลงนามของหลักสูตรนี้)"}
         </p>
       </Card>
       {isAdmin && (
-        <SignatureAdminCard courseId={course.id} signatureKey={course.credential_signature_key} showSigner={course.credential_show_signer} signerName={course.credential_signer_name} />
+        <SignatureAdminCard
+          courseId={course.id}
+          signatureKey={course.credential_signature_key}
+          showSigner={course.credential_show_signer}
+          signerName={course.credential_signer_name}
+          signerTitle={course.credential_signer_title}
+          credentialSigners={course.credential_signers}
+        />
       )}
     </div>
   );

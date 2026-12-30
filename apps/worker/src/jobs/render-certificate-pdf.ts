@@ -14,7 +14,7 @@ import { logger } from "@upskill/infra/logger";
 import { createCertificateStorage, createSignatureStorage } from "@upskill/infra/storage";
 import { addWorkerEmail } from "./process-email-outbox.ts";
 import { buildCertificateHtml } from "./certificate-template.ts";
-import { parseCertificateDisplay } from "@upskill/core/certificate-patterns";
+import { parseCertificateDisplay, parseCourseSigners, type CertificateSignerView } from "@upskill/core/certificate-patterns";
 
 const FONT_DIR = new URL("../../assets/fonts/", import.meta.url);
 const EMBLEM = new URL("../../assets/brand/rietc-emblem.png", import.meta.url);
@@ -57,13 +57,28 @@ export async function renderCertificatePdf(db: Database, env: Env, code: string,
   const mark = await readFile(new URL("../../assets/brand/upskill-mark.svg", import.meta.url));
   const brandDataUrl = `data:image/svg+xml;base64,${mark.toString("base64")}`;
 
-  // Signature chosen at issue time (NULL = no signer block). If the file is gone, print no signer rather than fail.
-  let signatureDataUrl = "";
-  if (c.signature_key_snapshot) {
-    const img = await createSignatureStorage(env).read(c.signature_key_snapshot).catch(() => null);
-    if (img) signatureDataUrl = `data:image/${c.signature_key_snapshot.endsWith(".png") ? "png" : "jpeg"};base64,${img.toString("base64")}`;
-    else logger.warn({ code }, "certificate signature image missing; rendering without the signer block");
+  // Per-course signers chosen at issue time (1–3 co-signers). Missing files are skipped gracefully rather than failing.
+  const storage = createSignatureStorage(env);
+  const snapSigners = parseCourseSigners(c.signers_snapshot, {
+    name: c.instructor_name_snapshot,
+    title: c.signer_title_snapshot,
+    signatureKey: c.signature_key_snapshot,
+  });
+  const renderedSigners: CertificateSignerView[] = [];
+  for (const s of snapSigners) {
+    if (!s.signature_key || !s.name.trim()) continue;
+    const img = await storage.read(s.signature_key).catch(() => null);
+    if (img) {
+      renderedSigners.push({
+        name: s.name.trim(),
+        title: s.title,
+        signatureUrl: `data:image/${s.signature_key.endsWith(".png") ? "png" : "jpeg"};base64,${img.toString("base64")}`,
+      });
+    } else {
+      logger.warn({ code, signerId: s.id }, "certificate signature image missing; skipping signer");
+    }
   }
+  const signatureDataUrl = renderedSigners[0]?.signatureUrl ?? "";
 
   // Optional background image: fetched once here (https only, configured by instructors/admins)
   // and embedded as a data URL, so the Playwright context can stay fully network-blocked.
@@ -81,12 +96,19 @@ export async function renderCertificatePdf(db: Database, env: Env, code: string,
     }
   }
 
+  const ownerProfile = await db
+    .selectFrom("users")
+    .select(["email", "legal_full_name_en"])
+    .where("id", "=", c.user_id)
+    .executeTakeFirstOrThrow();
+
   const html = buildCertificateHtml(
     {
       code: c.certificate_code,
       documentType: c.document_type_snapshot,
       documentName: c.document_name_snapshot,
       recipientName: c.recipient_name_snapshot,
+      recipientNameEn: ownerProfile.legal_full_name_en,
       courseTitle: c.course_title_snapshot,
       signerName: c.instructor_name_snapshot,
       signerTitle: c.signer_title_snapshot,
@@ -101,7 +123,7 @@ export async function renderCertificatePdf(db: Database, env: Env, code: string,
       visualDigest: c.visual_digest,
       display,
     },
-    { fontCss, qrDataUrl: qr, verifyUrl, backgroundDataUrl, emblemDataUrl, brandDataUrl, signatureDataUrl },
+    { fontCss, qrDataUrl: qr, verifyUrl, backgroundDataUrl, emblemDataUrl, brandDataUrl, signatureDataUrl, signers: renderedSigners },
   );
 
   const browser = await chromium.launch({ args: ["--disable-dev-shm-usage"] });
@@ -111,7 +133,7 @@ export async function renderCertificatePdf(db: Database, env: Env, code: string,
     const page = await context.newPage();
     await page.setContent(html, { waitUntil: "load" });
     const pdf = await page.pdf({ format: "A4", landscape: true, printBackground: true });
-    const owner = await db.selectFrom("users").select("email").where("id", "=", c.user_id).executeTakeFirstOrThrow();
+    const owner = ownerProfile;
     await db.transaction().execute(async (trx) => {
       const locked = await trx.selectFrom("certificates").select("revoked_at").where("id", "=", c.id).forUpdate().executeTakeFirstOrThrow();
       if (locked.revoked_at) return;

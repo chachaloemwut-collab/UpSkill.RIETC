@@ -1,7 +1,7 @@
 import { getCertificateArtwork } from "@upskill/db";
 import { approvedSnapshot } from "@/server/certificates/transfer";
 import { PdfStatus, RefreshPendingPdf } from "@/components/certificate/PdfStatus";
-import { CERTIFICATE_TITLE } from "@upskill/core/certificate-patterns";
+import { CERTIFICATE_TITLE, parseCourseSigners } from "@upskill/core/certificate-patterns";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -39,6 +39,19 @@ export default async function CertificatePage({ params }: { params: Promise<{ sl
     : [null, null];
 
   const artwork = snap ? await getCertificateArtwork(ctx().db, snap) : null;
+  const snapSigners = snap
+    ? parseCourseSigners(snap.signers_snapshot, {
+        name: snap.instructor_name_snapshot,
+        title: snap.signer_title_snapshot,
+        signatureKey: snap.signature_key_snapshot,
+      })
+        .filter((sg) => !!sg.signature_key && !!sg.name.trim())
+        .map((sg) => ({
+          name: sg.name,
+          title: sg.title,
+          signatureUrl: `/api/certificates/${encodeURIComponent(snap.certificate_code)}/signature?slot=${encodeURIComponent(sg.id)}`,
+        }))
+    : [];
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
@@ -75,8 +88,10 @@ export default async function CertificatePage({ params }: { params: Promise<{ sl
             signerTitle: snap.signer_title_snapshot,
             display,
             signatureUrl: snap.signature_key_snapshot ? `/api/certificates/${encodeURIComponent(snap.certificate_code)}/signature` : null,
+            signers: snapSigners,
             record: {
               recipientName: snap.recipient_name_snapshot,
+              recipientNameEn: me.legal_full_name_en,
               studyText: formatStudyDurationTh(snap.total_actual_study_sec),
               issuedAt: new Date(snap.issued_at).toISOString(),
               expiresAt: snap.expires_at ? new Date(snap.expires_at).toISOString() : null,

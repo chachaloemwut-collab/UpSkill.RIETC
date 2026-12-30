@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidCertificateTemplateKey } from "@upskill/core/certificate-patterns";
 import { route } from "@/server/http";
 import { updateCourse } from "@/server/courses/instructor.service";
 import { uuidParam } from "@/server/params";
@@ -16,7 +17,12 @@ const Body = z.strictObject({
   credential_type: z.string().regex(/^[a-z0-9_]+$/).max(40).optional(),
   credential_name_th: z.string().trim().min(1).max(120).optional(),
   credential_name_en: z.string().trim().max(120).nullable().optional(),
-  credential_template_key: z.enum(["standard", "classic", "royal", "minimal"]).optional(),
+  credential_template_key: z
+    .string()
+    .regex(/^[a-z0-9_]+$/)
+    .max(40)
+    .refine(isValidCertificateTemplateKey, "รูปแบบดีไซน์หรือชุดสีวุฒิบัตรไม่ถูกต้อง")
+    .optional(),
   credential_background_url: z.string().url().regex(/^https:\/\//).max(500).nullable().optional(),
   credential_text_align: z.enum(["center", "left"]).optional(),
   credential_validity_days: z.int().min(1).max(36_500).nullable().optional(),

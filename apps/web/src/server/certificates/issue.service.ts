@@ -3,7 +3,7 @@ import { transferText } from "./transfer";
  * POST /api/courses/:id/certificate/issue (spec 5.4)
  * Idempotent: calling it again returns the existing certificate (UNIQUE enrollment_id).
  */
-import { CERTIFICATE_TITLE, certificateAchievement } from "@upskill/core/certificate-patterns";
+import { CERTIFICATE_TITLE, certificateAchievement, parseCourseSigners } from "@upskill/core/certificate-patterns";
 import "server-only";
 import { sql } from "@upskill/db";
 import { computeVisualDigest, generateCertificateCode, normalizeName, signCertificate, type CertificatePayload } from "@upskill/core";
@@ -39,7 +39,7 @@ export async function issueCertificate(input: {
     .select([
       "e.id as enrollment_id", "e.status", "c.title", "c.visibility", "c.is_verified_course", "c.total_duration_sec", "c.completion_rule", "c.passing_quiz_score",
       "c.credential_enabled", "c.credential_type", "c.credential_name_th", "c.credential_name_en", "c.credential_validity_days", "c.credential_signer_name", "c.credential_signer_title", "c.credential_achievement_th", "c.credential_achievement_en", "c.credential_template_key", "c.credential_background_url", "c.credential_text_align",
-      "c.credential_show_signer", "c.credential_signature_key",
+      "c.credential_show_signer", "c.credential_signature_key", "c.credential_signers",
       "u.email", "u.legal_full_name_th", "u.legal_full_name_en", "u.legal_name_locked_at",
       "ins.legal_full_name_th as ins_th", "ins.legal_full_name_en as ins_en", "ins.email as ins_email",
     ])
@@ -114,6 +114,15 @@ export async function issueCertificate(input: {
   };
   const signed = signCertificate(payload, env.CERT_SIGNING_ACTIVE_KID, env.CERT_SIGNING_PRIVATE_KEY);
 
+  const configuredSigners = parseCourseSigners(data.credential_signers, {
+    name: data.credential_signer_name,
+    title: data.credential_signer_title,
+    signatureKey: data.credential_signature_key,
+  });
+  const activeSigners = data.credential_show_signer
+    ? configuredSigners.filter((s) => !!s.signature_key && !!s.name.trim())
+    : [];
+
   try {
     await db.transaction().execute(async (trx) => {
       const certificate = await trx
@@ -141,8 +150,9 @@ export async function issueCertificate(input: {
           achievement_snapshot: payload.achievement,
           visual_digest: payload.visualDigest,
           template_snapshot: data.credential_template_key,
-          // Signer block decided now: the admin switch is on AND a signature image exists (else no name is printed)
-          signature_key_snapshot: data.credential_show_signer && data.credential_signature_key && data.credential_signer_name?.trim() ? data.credential_signature_key : null,
+          // Signer block decided now: admin switch is on AND each signer has both a name & signature image
+          signature_key_snapshot: activeSigners[0]?.signature_key ?? null,
+          signers_snapshot: activeSigners.length > 0 ? JSON.stringify(activeSigners) : null,
           background_url_snapshot: data.credential_background_url,
           text_align_snapshot: data.credential_text_align,
         })
