@@ -616,3 +616,16 @@ ChatGPT สาขา fix/certificate-layout-95 ต่อจาก 24509a4 ใน
 - CI ของ main 9d11db0 ผ่านครบ (run 52315655096) · Claude รัน **Deploy Jasmine** จาก main 9d11db0 ด้วย `migration_compatible=true` (run 52316665817) ผ่าน: build และ publish อิมเมจ web/worker, artifact `jasmine-release` · ไม่ได้ตั้ง `EMAIL_BINDING_REQUIRED` · งานชุดนี้ไม่มี migration ใหม่ (ล่าสุดยังเป็น 0055)
 - ยังไม่ขึ้นจริง: Claude ไม่มีสิทธิ์ SFTP ต้องรันจาก Mac (`~/UpSkill.RIETC-work`): `git pull --ff-only origin main` ให้ได้ 9d11db0 → `./scripts/deploy-jasmine.sh release` → `./scripts/deploy-jasmine.sh release-status` ถ้าล้มให้หยุด ไม่ลองซ้ำ เว็บจริงจะคงอยู่ที่ 7d818f0 และต้องได้ log จากโฮสติ้งก่อน
 - Production: ยังเป็น 7d818f0 จนกว่าจะอัปโหลด
+
+## 2026-12-30T15:40:00+00:00 (30 ธันวาคม 2569 เวลา 22:40 น. Asia/Bangkok) — Antigravity: ปล่อยรุ่น `35421b6` ขึ้นเซิร์ฟเวอร์จริง Jasmine (PR #141)
+
+- โปรแกรม / งาน / ขอบเขต: Antigravity — รวมงานทั้งหมดที่ยังไม่ขึ้นระบบจริง (UI Kit ชุด 1–11 ของ Claude บน `4ac957b`, หน้า Landing Page ธีมการ์ตูนฟ้า-เขียวภูเขา, UI Kit ชุด 12 เครื่องมือเรียนบนมือถือ + โหมดทดลองดู/ทดลองสอบของครู, กลไกป้องกัน AI Agent เชิงจริยธรรม, สิทธิ์สร้างหลักสูตรรายบุคคล `can_create_courses` โดยแอดมิน, ระบบวุฒิบัตร 6 ดีไซน์ × 12 โทนสีเรียบ/ไล่เฉด + ลายเซ็นรายหลักสูตร 1–3 ราย + คำอวยพร + ลวดลายป้องกันการปลอมแปลงระดับธนบัตร, แก้ลูกศรซ้อน `ThaiBirthDateField`) เข้าสู่ `main` ผ่าน PR #141 (`35421b6`) และปล่อยขึ้นระบบจริงผ่าน Jasmine
+- Branch / commit: `feat/ui-kit-set12-learning-mobile` → merged to `main` as `35421b636173badc5f726e5b122b50c7eea1c099` (PR #141)
+- Migration ใหม่ (additive, `migration_compatible=true`): `0056_course_creation_permission.sql`, `0057_course_multiple_signers.sql` — apply บน production สำเร็จพร้อม `generated.ts` ตรง schema
+- ตรวจผ่าน (หลักฐาน):
+  - PR #141 CI (`check`, `e2e`, `codeql`, `secrets-scan`) เขียวครบ; `main` CI run `52778996526` (`branch-guard`, `check`, `codeql`, `secrets-scan`, `e2e`) เขียวครบ
+  - Deploy Jasmine run `52781725931` ผ่าน → `./scripts/deploy-jasmine.sh release` สำเร็จ (`live: 35421b6 ok at 2026-12-30T15:39:18+00:00`, `rollback: none`, `receiver enabled: True`, ขยับจาก `c27e34f` รวม 95 commits)
+  - ตรวจหน้าเว็บจริง `https://upskillreskill.rietc.ac.th`: `/api/health` 200 ok, `/` 200 (Landing ใหม่), `/robots.txt` 200 (AI crawler rules), `/certificate-preview` 200 (`noindex`), `/courses` 200, `/login` 200, `/ui-showcase` 200
+- ความปลอดภัย: ไม่ตั้ง `EMAIL_BINDING_REQUIRED`, ไม่แตะรหัสผ่าน/role/status/session ของบัญชีผู้ดูแลระบบ, ไม่ได้รัน `upload-env`
+- Production เปลี่ยนหรือไม่: **เปลี่ยนเป็น `35421b6` แล้ว (live ok)**
+- ขั้นตอนถัดไป / ผู้รับช่วง: แอดมินสามารถทดลองล็อกอินตรวจระบบและจัดการสิทธิ์ `can_create_courses` / ลายเซ็นรายหลักสูตร (1–3 ราย) / เลือกแบบวุฒิบัตร 6×12 บนหน้าเว็บจริงได้ทันที; ตรวจเช็กโหมดทดลองเรียนของครูบนหลักสูตรจริงได้
