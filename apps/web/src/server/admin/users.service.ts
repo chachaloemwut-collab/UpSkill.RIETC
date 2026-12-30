@@ -174,7 +174,7 @@ export async function getUserDetailAdmin(userId: string) {
     db
       .selectFrom("users")
       .select([
-        "id", "email", "username", "role", "status", "deleted_at", "created_at", "updated_at",
+        "id", "email", "username", "role", "status", "can_create_courses", "deleted_at", "created_at", "updated_at",
         "email_verified_at", "is_system_owner", "legal_full_name_th", "legal_full_name_en", "legal_name_locked_at",
         "must_change_password", "password_updated_at",
         sql<boolean>`password_hash is not null`.as("has_password"),
@@ -263,11 +263,19 @@ export async function getUserDetailAdmin(userId: string) {
 export async function adminUpdateUserById(
   adminId: string,
   userId: string,
-  patch: { role?: "member" | "instructor" | "admin" | undefined; status?: "active" | "suspended" | "banned" | undefined },
+  patch: {
+    role?: "member" | "instructor" | "admin" | undefined;
+    status?: "active" | "suspended" | "banned" | undefined;
+    can_create_courses?: boolean | undefined;
+  },
   meta: { ip: string },
 ) {
   const { db } = ctx();
-  const user = await db.selectFrom("users").select(["id", "email", "status", "role", "is_system_owner"]).where("id", "=", userId).executeTakeFirst();
+  const user = await db
+    .selectFrom("users")
+    .select(["id", "email", "status", "role", "can_create_courses", "is_system_owner"])
+    .where("id", "=", userId)
+    .executeTakeFirst();
   if (!user) throw new HttpError(404, "NOT_FOUND");
   if (user.id === adminId) throw new HttpError(409, "CANNOT_MODIFY_SELF");
   if (user.is_system_owner) throw new HttpError(409, "SYSTEM_OWNER_PROTECTED");
@@ -283,7 +291,22 @@ export async function adminUpdateUserById(
       .executeTakeFirstOrThrow();
     if (others.n === 0) throw new HttpError(409, "LAST_ADMIN");
   }
-  const set = { ...(patch.role ? { role: patch.role } : {}), ...(patch.status ? { status: patch.status } : {}) };
+  const nextRole = patch.role ?? user.role;
+  const nextCanCreate =
+    nextRole === "member"
+      ? false
+      : patch.can_create_courses !== undefined
+        ? patch.can_create_courses
+        : user.can_create_courses;
+  const roleOrStatusChanged =
+    (patch.role !== undefined && patch.role !== user.role) ||
+    (patch.status !== undefined && patch.status !== user.status);
+  const canCreateChanged = nextCanCreate !== user.can_create_courses;
+  const set = {
+    ...(patch.role ? { role: patch.role } : {}),
+    ...(patch.status ? { status: patch.status } : {}),
+    ...(canCreateChanged ? { can_create_courses: nextCanCreate } : {}),
+  };
   if (Object.keys(set).length === 0) return;
   await db.transaction().execute(async (trx) => {
     await trx.updateTable("users").set(set).where("id", "=", user.id).execute();
@@ -295,8 +318,19 @@ export async function adminUpdateUserById(
       );
     }
   });
-  await revokeAllSessions(user.id, "admin_update");
-  await audit(db, { action: "user.admin_updated", userId: adminId, entityType: "user", entityId: user.id, ip: meta.ip, details: { role: patch.role, status: patch.status } });
+  if (roleOrStatusChanged) await revokeAllSessions(user.id, "admin_update");
+  await audit(db, {
+    action: "user.admin_updated",
+    userId: adminId,
+    entityType: "user",
+    entityId: user.id,
+    ip: meta.ip,
+    details: {
+      role: patch.role,
+      status: patch.status,
+      ...(canCreateChanged ? { can_create_courses: nextCanCreate } : {}),
+    },
+  });
 }
 
 export async function adminRevokeUserSessions(adminId: string, userId: string, meta: { ip: string }) {

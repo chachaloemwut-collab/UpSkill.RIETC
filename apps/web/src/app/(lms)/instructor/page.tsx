@@ -26,6 +26,7 @@ export default async function InstructorPage() {
 
 async function InstructorOverview({ user }: { user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>> }) {
   const isAdmin = user.role === "admin";
+  const canCreate = isAdmin || user.canCreateCourses;
   const [courses, instructors] = await Promise.all([listMyCourses(user), isAdmin ? listInstructors() : Promise.resolve([])]);
   const learners = courses.reduce((n, c) => n + c.enrollment_count, 0);
   const graduates = courses.reduce((n, c) => n + c.completed_count, 0);
@@ -35,9 +36,21 @@ async function InstructorOverview({ user }: { user: NonNullable<Awaited<ReturnTy
     <>
       <PageHeader
         title="จัดการหลักสูตร"
-        description={isAdmin ? "ผู้ดูแลระบบเห็นและแก้ไขได้ทุกรายวิชา สร้างรายวิชาแทนผู้สอน และนำไปจัดเป็นหลักสูตรอบรม" : "สร้างและดูแลหลักสูตรของคุณ ติดตามจำนวนผู้เรียน"}
+        description={
+          isAdmin
+            ? "ผู้ดูแลระบบเห็นและแก้ไขได้ทุกรายวิชา สร้างรายวิชาแทนผู้สอน และนำไปจัดเป็นหลักสูตรอบรม"
+            : canCreate
+              ? "สร้างและดูแลหลักสูตรของคุณ ติดตามจำนวนผู้เรียน"
+              : "ดูแลและแก้ไขหลักสูตรที่ผู้ดูแลระบบมอบหมายให้คุณ ติดตามจำนวนผู้เรียน"
+        }
       >
-        {isAdmin ? <AdminCreateCourseDialog instructors={instructors} selfId={user.id} /> : <CreateCourseDialog />}
+        {isAdmin ? (
+          <AdminCreateCourseDialog instructors={instructors} selfId={user.id} />
+        ) : canCreate ? (
+          <CreateCourseDialog />
+        ) : (
+          <Badge variant="outline">สร้างหลักสูตรใหม่ได้เฉพาะผู้สอนที่ผู้ดูแลระบบกำหนด</Badge>
+        )}
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
@@ -54,7 +67,15 @@ async function InstructorOverview({ user }: { user: NonNullable<Awaited<ReturnTy
         </div>
         {courses.length === 0 ? (
           <div className="p-5">
-            <EmptyState icon={<BookOpen className="h-5 w-5" />} title="ยังไม่มีหลักสูตร" description="กด “สร้างหลักสูตร” เพื่อเริ่มต้น เพิ่มบทเรียนจากลิงก์ YouTube ได้ทันที" />
+            <EmptyState
+              icon={<BookOpen className="h-5 w-5" />}
+              title="ยังไม่มีหลักสูตร"
+              description={
+                canCreate
+                  ? "กด “สร้างหลักสูตร” เพื่อเริ่มต้น เพิ่มบทเรียนจากลิงก์ YouTube ได้ทันที"
+                  : "รอผู้ดูแลระบบมอบหมายรายวิชาให้คุณ หรือเปิดสิทธิ์สร้างหลักสูตรใหม่ในหน้าจัดการสมาชิก"
+              }
+            />
           </div>
         ) : (
           <div className="p-3">

@@ -6,6 +6,7 @@ import { uuidParam } from "@/server/params";
 const Body = z.strictObject({
   role: z.enum(["member", "instructor", "admin"]).optional(),
   status: z.enum(["active", "suspended", "banned"]).optional(),
+  can_create_courses: z.boolean().optional(),
 });
 
 export const GET = route<never, { id: string }>({ auth: "required", roles: ["admin"] }, async ({ params }) => getUserDetailAdmin(uuidParam(params.id)));

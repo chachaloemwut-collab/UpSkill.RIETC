@@ -30,6 +30,7 @@ export interface CurrentUser {
   username: string | null;
   isSystemOwner: boolean;
   role: "member" | "instructor" | "admin";
+  canCreateCourses: boolean;
   sessionCreatedAt: Date;
 }
 
@@ -67,7 +68,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const row = await db
     .selectFrom("user_sessions as s")
     .innerJoin("users as u", "u.id", "s.user_id")
-    .select(["s.id as sessionId", "s.last_seen_at", "s.created_at", "u.id", "u.email", "u.email_verified_at", "u.username", "u.is_system_owner", "u.role", "u.scoped_management"])
+    .select(["s.id as sessionId", "s.last_seen_at", "s.created_at", "u.id", "u.email", "u.email_verified_at", "u.username", "u.is_system_owner", "u.role", "u.scoped_management", "u.can_create_courses"])
     .where("s.token_hash", "=", hashToken(token))
     .where("s.revoked_at", "is", null)
     .where("s.expires_at", ">", new Date())
@@ -88,13 +89,15 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       .where("id", "=", row.sessionId)
       .execute();
   }
+  const role = effectiveRole(row);
   return {
     id: row.id,
     sessionId: row.sessionId,
     email: row.email,
     username: row.username,
     isSystemOwner: row.is_system_owner,
-    role: effectiveRole(row),
+    role,
+    canCreateCourses: role === "admin" || row.can_create_courses === true,
     sessionCreatedAt: new Date(row.created_at),
   };
 });
