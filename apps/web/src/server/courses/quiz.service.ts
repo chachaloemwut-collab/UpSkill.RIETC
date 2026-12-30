@@ -240,7 +240,6 @@ export async function submitAssessment(userId: string, courseId: string, attempt
           userId,
           entityType: "quiz_attempt",
           entityId: a.id,
-          ip: "assessment",
           details: { courseId, kind, questionCount: snapshot.length, elapsedSec, focusEventCount: a.focus_event_count, scorePercentage, reasons },
         });
       }
