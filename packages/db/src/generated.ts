@@ -114,6 +114,7 @@ export interface Certificates {
   signature_key_snapshot: string | null;
   signed_payload: string;
   signer_title_snapshot: string | null;
+  signers_snapshot: Json | null;
   signing_key_id: string;
   template_snapshot: Generated<string>;
   text_align_snapshot: Generated<string>;
@@ -234,6 +235,7 @@ export interface Courses {
   credential_signature_key: string | null;
   credential_signer_name: string | null;
   credential_signer_title: string | null;
+  credential_signers: Generated<Json>;
   credential_template_key: Generated<string>;
   credential_text_align: Generated<string>;
   credential_type: Generated<string>;
@@ -781,6 +783,7 @@ export interface UserProfiles {
 }
 
 export interface Users {
+  can_create_courses: Generated<boolean>;
   created_at: Generated<Timestamp>;
   deleted_at: Timestamp | null;
   email: string;
