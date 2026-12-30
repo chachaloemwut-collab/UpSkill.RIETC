@@ -116,10 +116,25 @@ export default async function CoursePage({ params }: Props) {
           )}
 
           {manager && (
-            <div className="mt-5">
+            <div className="mt-5 flex flex-wrap items-center gap-2">
               <Link href={`/instructor/courses/${course.id}`} className={buttonClass("outline", "sm", "gap-1.5")}>
                 <Pencil className="h-3.5 w-3.5" /> จัดการหลักสูตรนี้
               </Link>
+              {!enrolled && lessons[0] && (
+                <Link href={`/courses/${course.slug}/lessons/${lessons[0].id}`} className={buttonClass("secondary", "sm", "gap-1.5")}>
+                  <Eye className="h-3.5 w-3.5" /> พรีวิวบทเรียน (โหมดผู้สอน)
+                </Link>
+              )}
+              {!enrolled && data.postTest.configured && data.completionRule !== "lesson_tests_average" && (
+                <Link href={`/courses/${course.slug}/quiz`} className={buttonClass("outline", "sm", "gap-1.5")}>
+                  <ClipboardList className="h-3.5 w-3.5" /> ทดลองทำ Post-test
+                </Link>
+              )}
+              {!enrolled && data.preTest.required && (
+                <Link href={`/courses/${course.slug}/pre-test`} className={buttonClass("outline", "sm", "gap-1.5")}>
+                  <ClipboardList className="h-3.5 w-3.5" /> ทดลองทำ Pre-test
+                </Link>
+              )}
             </div>
           )}
         </div>
@@ -197,7 +212,7 @@ export default async function CoursePage({ params }: Props) {
                 {lessons.length} คลิป · {formatStudyDurationTh(course.total_duration_sec)}
               </span>
             </div>
-            <LessonList slug={course.slug} lessons={lessons} units={units} enrolled={enrolled} />
+            <LessonList slug={course.slug} lessons={lessons} units={units} enrolled={enrolled || manager} />
           </Card>
 
           <Card className="p-5">

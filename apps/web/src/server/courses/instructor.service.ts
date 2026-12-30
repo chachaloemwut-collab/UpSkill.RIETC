@@ -4,6 +4,7 @@
  */
 import "server-only";
 import { COURSE_TYPE_INFO, extractYouTubeVideoId, gradeWithKeyOverride, parseApplicationSettings, type AttemptSnapshotItem, type VideoValidation } from "@upskill/core";
+import { parseCourseSigners } from "@upskill/core/certificate-patterns";
 import { sql, type Tx } from "@upskill/db";
 import { fetchVideos } from "@upskill/infra/youtube-client";
 import { ctx } from "../context";
@@ -141,6 +142,15 @@ export async function createCourse(
   meta?: { ip: string },
 ) {
   if (user.role !== "instructor" && user.role !== "admin") throw new HttpError(403, "FORBIDDEN");
+  // Instructors may create new courses only when explicitly authorized by an administrator.
+  if (user.role !== "admin") {
+    const permission = await ctx()
+      .db.selectFrom("users")
+      .select("can_create_courses")
+      .where("id", "=", user.id)
+      .executeTakeFirst();
+    if (!permission?.can_create_courses) throw new HttpError(403, "COURSE_CREATION_NOT_ALLOWED");
+  }
   // Only admins may create a course on behalf of another instructor
   if (input.instructorId && input.instructorId !== user.id) {
     if (user.role !== "admin") throw new HttpError(403, "FORBIDDEN");
@@ -227,9 +237,36 @@ export async function updateCourse(
   }
 
   const { application_settings, ...rest } = patch;
+  let syncedSignersJson: string | undefined;
+  if ("credential_signer_name" in rest || "credential_signer_title" in rest) {
+    const existing = await db
+      .selectFrom("courses")
+      .select(["credential_signers", "credential_signer_name", "credential_signer_title", "credential_signature_key"])
+      .where("id", "=", courseId)
+      .executeTakeFirst();
+    if (existing) {
+      const signers = parseCourseSigners(existing.credential_signers, {
+        name: existing.credential_signer_name,
+        title: existing.credential_signer_title,
+        signatureKey: existing.credential_signature_key,
+      });
+      const nextName = "credential_signer_name" in rest ? (rest.credential_signer_name?.trim() ?? "") : (signers[0]?.name ?? "");
+      const nextTitle = "credential_signer_title" in rest ? (rest.credential_signer_title?.trim() || null) : (signers[0]?.title ?? null);
+      if (signers.length > 0) {
+        signers[0] = { ...signers[0]!, name: nextName, title: nextTitle };
+      } else if (nextName || nextTitle) {
+        signers.push({ id: "signer-1", name: nextName, title: nextTitle, signature_key: existing.credential_signature_key });
+      }
+      syncedSignersJson = JSON.stringify(signers);
+    }
+  }
   const result = await db
     .updateTable("courses")
-    .set({ ...rest, ...(application_settings !== undefined ? { application_settings: JSON.stringify(parseApplicationSettings(application_settings)) } : {}) })
+    .set({
+      ...rest,
+      ...(syncedSignersJson !== undefined ? { credential_signers: syncedSignersJson } : {}),
+      ...(application_settings !== undefined ? { application_settings: JSON.stringify(parseApplicationSettings(application_settings)) } : {}),
+    })
     .where("id", "=", courseId)
     // Millisecond precision: the editor's copy came through a JS Date
     .$if(Boolean(expectedUpdatedAt), (q) => q.where(sql<boolean>`date_trunc('milliseconds', updated_at) = date_trunc('milliseconds', ${expectedUpdatedAt!}::timestamptz)`))

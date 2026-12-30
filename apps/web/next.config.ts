@@ -101,6 +101,22 @@ const config: NextConfig = {
       ...["/recovery", "/admin/recovery", "/reset-password", "/forgot-password", "/verify-email"].map(source => ({
         source, headers: [{ key: "Cache-Control", value: "private, no-store" }, { key: "Referrer-Policy", value: "strict-origin" }],
       })),
+      // Credited lessons and graded certification exams: opt out of AI extraction, caching, and indexing
+      ...[
+        "/courses/:slug/quiz",
+        "/courses/:slug/pre-test",
+        "/courses/:slug/lessons/:lessonId",
+        "/courses/:slug/lessons/:lessonId/test",
+        "/courses/:slug/certificate",
+      ].map(source => ({
+        source,
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, noai, noimageai" },
+          { key: "TDM-Reservation", value: "1" },
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "Referrer-Policy", value: "strict-origin" },
+        ],
+      })),
       // APIs must never be cached by a proxy/CDN
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
     ];

@@ -49,6 +49,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
           <Badge variant="secondary">{ROLE_LABEL[u.role] ?? u.role}</Badge>
           <Badge variant={u.deleted_at ? "destructive" : (STATUS_LABEL[u.status]?.variant ?? "secondary")}>{u.deleted_at ? "ลบบัญชีแล้ว" : (STATUS_LABEL[u.status]?.label ?? u.status)}</Badge>
           {u.is_system_owner && <Badge variant="success">เจ้าของระบบ</Badge>}
+          {u.role === "instructor" && u.can_create_courses && <Badge variant="outline">สร้างหลักสูตรได้</Badge>}
           {u.email_verified_at && <Badge variant="outline">ยืนยันอีเมลแล้ว</Badge>}
         </div>
       </PageHeader>
@@ -57,7 +58,15 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       <div className="grid gap-6">
         <Card className="p-6">
           <h2 className="mb-3 flex items-center gap-2 font-semibold"><UserRound className="h-5 w-5" /> การจัดการบัญชี</h2>
-          <UserAdminActions userId={u.id} currentRole={u.role} currentStatus={u.status} protectedUser={u.is_system_owner} emailVerified={Boolean(u.email_verified_at)} manualVerifyAllowed={!emailBindingRequired()} />
+          <UserAdminActions
+            userId={u.id}
+            currentRole={u.role}
+            currentStatus={u.status}
+            currentCanCreateCourses={u.can_create_courses}
+            protectedUser={u.is_system_owner}
+            emailVerified={Boolean(u.email_verified_at)}
+            manualVerifyAllowed={!emailBindingRequired()}
+          />
         </Card>
 
         {!u.is_system_owner && (

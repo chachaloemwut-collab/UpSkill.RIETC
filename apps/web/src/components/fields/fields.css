@@ -91,12 +91,12 @@
 @container (max-width: 22rem) {
   .bd-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "m m" "d y"; }
 }
-.bd-pick { position: relative; display: block; }
+.bd-pick { position: relative; display: block; height: 3rem; align-self: start; }
 .bd-pick select {
-  appearance: none; -webkit-appearance: none; width: 100%; height: 3rem; padding: 0 2rem 0 0.8rem; border: 1px solid hsl(var(--input)); border-radius: calc(var(--radius) - 2px);
-  background: hsl(var(--background)); color: hsl(var(--foreground)); font: inherit; font-size: 16px; transition: border-color 200ms, box-shadow 200ms;
+  appearance: none; -webkit-appearance: none; -moz-appearance: none; background-image: none; width: 100%; height: 3rem; padding: 0 2rem 0 0.8rem; border: 1px solid hsl(var(--input)); border-radius: calc(var(--radius) - 2px);
+  background-color: hsl(var(--background)); color: hsl(var(--foreground)); font: inherit; font-size: 16px; transition: border-color 200ms, box-shadow 200ms;
 }
-.bd-pick::after { content: ""; position: absolute; inset-inline-end: 0.8rem; top: 50%; width: 0.45rem; height: 0.45rem; border: solid hsl(var(--muted-foreground)); border-width: 0 2px 2px 0; translate: 0 -70%; rotate: 45deg; pointer-events: none; }
+.bd-pick::after { content: ""; position: absolute; inset-inline-end: 0.8rem; top: 1.5rem; width: 0.45rem; height: 0.45rem; border: solid hsl(var(--muted-foreground)); border-width: 0 2px 2px 0; translate: 0 -65%; rotate: 45deg; pointer-events: none; }
 .bd-pick select:focus { outline: none; border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.15); }
 .bd[data-state="error"] .bd-pick select { border-color: hsl(var(--destructive)); }
 .bd-age { min-height: 1.4rem; font-size: 0.95rem; color: hsl(var(--muted-foreground)); opacity: 0; translate: 0 -4px; transition: opacity 250ms, translate 380ms var(--ease-spring-snappy); }

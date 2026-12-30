@@ -11,6 +11,7 @@ const MESSAGES: Record<string, string> = {
   NO_EMAIL_FOR_RESET: "บัญชีนี้ไม่มีอีเมลที่ใช้รับลิงก์ได้ กรุณาติดต่อผู้ดูแลระบบ",
   UNAUTHENTICATED: "กรุณาเข้าสู่ระบบ",
   FORBIDDEN: "คุณไม่มีสิทธิ์ทำรายการนี้",
+  COURSE_CREATION_NOT_ALLOWED: "บัญชีนี้ยังไม่ได้รับอนุญาตจากผู้ดูแลระบบให้สร้างหลักสูตรใหม่",
   NOT_FOUND: "ไม่พบข้อมูล",
   BAD_ORIGIN: "คำขอไม่ถูกต้อง (origin)",
   REAUTH_REQUIRED: "กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่ก่อนตั้งรหัสผ่าน",

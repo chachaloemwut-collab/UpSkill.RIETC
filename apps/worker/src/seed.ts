@@ -24,6 +24,7 @@ async function upsertUser(email: string, role: "admin" | "instructor" | "member"
     .values({
       email,
       role,
+      can_create_courses: role === "instructor" || role === "admin",
       email_verified_at: new Date(),
       password_hash: await hashPassword(PASSWORD),
       password_updated_at: new Date(),

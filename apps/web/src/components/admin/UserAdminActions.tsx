@@ -4,43 +4,73 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BadgeCheck, LogOut, Save } from "lucide-react";
 import { api } from "@/lib/api";
-import { Button, Select, useToast } from "@/components/ui";
+import { Button, Checkbox, Select, useToast } from "@/components/ui";
 import { useConfirm } from "@/components/common/ConfirmProvider";
 
 const ROLE_TH: Record<string, string> = { member: "ผู้เรียน", instructor: "ผู้สอน", admin: "ผู้ดูแลระบบ" };
 const STATUS_TH: Record<string, string> = { active: "ใช้งาน", suspended: "ระงับชั่วคราว", banned: "ระงับถาวร" };
 
 /**
- * Admin account actions on the user detail page: role/status, verify email, revoke sessions
- * (passwords: PasswordAdminPanel). Every action confirms first and reports success or the server's reason.
+ * Admin account actions on the user detail page: role/status, per-user course-creation permission,
+ * verify email, revoke sessions (passwords: PasswordAdminPanel).
  */
-export function UserAdminActions({ userId, currentRole, currentStatus, protectedUser, emailVerified, manualVerifyAllowed = false }: { userId: string; currentRole: string; currentStatus: string; protectedUser: boolean; emailVerified: boolean; manualVerifyAllowed?: boolean }) {
+export function UserAdminActions({
+  userId,
+  currentRole,
+  currentStatus,
+  currentCanCreateCourses = false,
+  protectedUser,
+  emailVerified,
+  manualVerifyAllowed = false,
+}: {
+  userId: string;
+  currentRole: string;
+  currentStatus: string;
+  currentCanCreateCourses?: boolean;
+  protectedUser: boolean;
+  emailVerified: boolean;
+  manualVerifyAllowed?: boolean;
+}) {
   const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const [role, setRole] = useState(currentRole);
   const [status, setStatus] = useState(currentStatus);
+  const [canCreateCourses, setCanCreateCourses] = useState(currentCanCreateCourses);
   const [busy, setBusy] = useState<string | null>(null);
 
+  const effectiveCanCreate = role === "instructor" ? canCreateCourses : false;
+
   async function save() {
+    const roleOrStatusChanged = role !== currentRole || status !== currentStatus;
+    const canCreateChanged = effectiveCanCreate !== currentCanCreateCourses;
     const changes = [
       role !== currentRole && `บทบาท ${ROLE_TH[currentRole] ?? currentRole} → ${ROLE_TH[role] ?? role}`,
       status !== currentStatus && `สถานะ ${STATUS_TH[currentStatus] ?? currentStatus} → ${STATUS_TH[status] ?? status}`,
+      canCreateChanged && `สิทธิ์สร้างหลักสูตรใหม่: ${effectiveCanCreate ? "อนุญาต" : "ไม่อนุญาต"}`,
     ].filter(Boolean);
     const ok = await confirm({
       title: "บันทึกการเปลี่ยนแปลงบัญชี?",
-      description: `${changes.join(" · ")}\nผู้ใช้จะถูกออกจากระบบทุกอุปกรณ์${status !== currentStatus ? " และได้รับอีเมลแจ้งสถานะบัญชี" : ""}`,
+      description: `${changes.join(" · ")}${roleOrStatusChanged ? `\nผู้ใช้จะถูกออกจากระบบทุกอุปกรณ์${status !== currentStatus ? " และได้รับอีเมลแจ้งสถานะบัญชี" : ""}` : "\nสิทธิ์การสร้างหลักสูตรมีผลทันที"}`,
       confirmLabel: "บันทึก",
       destructive: status !== "active" || role === "admin",
     });
     if (!ok) return;
     setBusy("save");
-    const r = await api(`/api/admin/users/${userId}`, { method: "PATCH", body: { role, status } });
+    const r = await api(`/api/admin/users/${userId}`, {
+      method: "PATCH",
+      body: {
+        role,
+        status,
+        ...(role === "instructor" || canCreateChanged ? { can_create_courses: effectiveCanCreate } : {}),
+      },
+    });
     setBusy(null);
     if (!r.ok) {
       toast({ title: "บันทึกไม่สำเร็จ", description: r.message, variant: "destructive" });
       setRole(currentRole);
       setStatus(currentStatus);
+      setCanCreateCourses(currentCanCreateCourses);
       return;
     }
     toast({ title: "บันทึกแล้ว", variant: "success" });
@@ -61,7 +91,7 @@ export function UserAdminActions({ userId, currentRole, currentStatus, protected
     return <p className="text-sm text-muted-foreground">บัญชีเจ้าของระบบได้รับการป้องกัน ไม่สามารถแก้ไขได้</p>;
   }
 
-  const dirty = role !== currentRole || status !== currentStatus;
+  const dirty = role !== currentRole || status !== currentStatus || effectiveCanCreate !== currentCanCreateCourses;
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-end gap-2">
@@ -85,11 +115,31 @@ export function UserAdminActions({ userId, currentRole, currentStatus, protected
           <Save className="h-4 w-4" /> บันทึก
         </Button>
         {dirty && (
-          <Button variant="ghost" className="h-10" onClick={() => { setRole(currentRole); setStatus(currentStatus); }}>
+          <Button
+            variant="ghost"
+            className="h-10"
+            onClick={() => {
+              setRole(currentRole);
+              setStatus(currentStatus);
+              setCanCreateCourses(currentCanCreateCourses);
+            }}
+          >
             ยกเลิกการแก้ไข
           </Button>
         )}
       </div>
+      {role === "instructor" && (
+        <div className="rounded-lg border bg-muted/30 p-3">
+          <Checkbox
+            checked={canCreateCourses}
+            onChange={(e) => setCanCreateCourses(e.currentTarget.checked)}
+            label="อนุญาตให้สร้างหลักสูตรใหม่ได้เอง (เฉพาะผู้ที่แอดมินกำหนด)"
+          />
+          <p className="mt-1 pl-6 text-xs text-muted-foreground">
+            หากไม่ติ๊ก ผู้สอนจะเห็นและแก้ไขได้เฉพาะหลักสูตรที่ผู้ดูแลระบบสร้างและมอบหมายให้เท่านั้น
+          </p>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         {/* While email binding is required the owner verifies the address; admins change the email instead */}
         {!emailVerified && manualVerifyAllowed && (

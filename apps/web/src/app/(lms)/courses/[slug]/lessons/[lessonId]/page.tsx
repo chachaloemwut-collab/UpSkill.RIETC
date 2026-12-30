@@ -1,17 +1,20 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ArrowRight, BookOpenText, ChevronRight, Lock, TriangleAlert } from "lucide-react";
 import { Alert, Card, Progress, buttonClass } from "@/components/ui";
 import { LessonList } from "@/components/course/LessonList";
 import { LessonPlayer, type PlayerAction } from "@/components/learning/LessonPlayer";
+import { LessonStudyToolkit } from "@/components/learning/LessonStudyToolkit";
 import { LessonVideoShareButton } from "@/components/learning/LessonVideoShareButton";
+import { AcademicIntegrityBanner } from "@/components/study";
+import { academicIntegrityMetadata } from "@/lib/academic-integrity";
 import { formatDuration } from "@/lib/format";
+import { ctx } from "@/server/context";
 import { getCurrentUser } from "@/server/auth/session";
 import { getCourseForViewer } from "@/server/courses/courses.service";
 import { getCheckpointState } from "@/server/learning/checkpoint.service";
 
-export const metadata: Metadata = { title: "บทเรียน" };
+export const metadata = academicIntegrityMetadata("บทเรียน");
 
 export default async function LessonPage({ params }: { params: Promise<{ slug: string; lessonId: string }> }) {
   const { slug, lessonId } = await params;
@@ -21,7 +24,13 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
   if (!data) notFound();
   const lesson = data.lessons.find((l) => l.id === lessonId);
   if (!lesson) notFound();
-  if (!data.enrollment) redirect(`/courses/${slug}`);
+
+  const isPreview = !data.enrollment && data.manager;
+  if (!data.enrollment && !isPreview) redirect(`/courses/${slug}`);
+
+  const previewCheckpointKey = isPreview && lesson.checkpoint
+    ? (await ctx().db.selectFrom("lessons").select("checkpoint_correct_index").where("id", "=", lesson.id).executeTakeFirst())?.checkpoint_correct_index ?? null
+    : null;
 
   const idx = data.lessons.indexOf(lesson);
   const prevLesson = data.lessons[idx - 1];
@@ -31,10 +40,20 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
   const unit = data.units.find((u) => u.id === lesson.unitId) ?? null;
   const free = data.navigationMode === "free_complete";
   const testHref = `/courses/${slug}/lessons/${lesson.id}/test`;
-  const nextLessonOpen = !!nextLesson && nextLesson.unlocked && !nextLesson.broken;
-  const nextAction: PlayerAction | null = lesson.completed || data.action.reason === "pre"
-    ? data.action
-    : nextLessonOpen ? { href: `/courses/${slug}/lessons/${nextLesson.id}`, label: `คลิปถัดไป: ${nextLesson.title}` } : null;
+  const nextLessonOpen = !!nextLesson && (isPreview || nextLesson.unlocked) && !nextLesson.broken;
+  const nextAction: PlayerAction | null = isPreview
+    ? lesson.lessonTestRequired
+      ? { href: testHref, label: "ทดลองทำแบบทดสอบท้ายคลิป" }
+      : nextLesson
+        ? { href: `/courses/${slug}/lessons/${nextLesson.id}`, label: `คลิปถัดไป: ${nextLesson.title}` }
+        : data.postTest.configured && data.completionRule !== "lesson_tests_average"
+          ? { href: `/courses/${slug}/quiz`, label: "ทดลองทำ Post-test" }
+          : null
+    : lesson.completed || data.action.reason === "pre"
+      ? data.action
+      : nextLessonOpen ? { href: `/courses/${slug}/lessons/${nextLesson.id}`, label: `คลิปถัดไป: ${nextLesson.title}` } : null;
+
+  const lessonsForList = isPreview ? data.lessons.map((l) => ({ ...l, unlocked: true })) : data.lessons;
 
   return (
     <div
@@ -44,7 +63,7 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
     >
       {/* Mobile: the player is sticky under the top bar while the details and lesson list scroll underneath (spec 7.3) */}
       <div className="sticky top-14 z-20 -mx-4 -mt-4 bg-black sm:-mx-6 sm:-mt-6 lg:static lg:col-start-1 lg:m-0 lg:overflow-hidden lg:rounded-lg lg:border">
-        {!lesson.unlocked ? (
+        {!isPreview && !lesson.unlocked ? (
           <LockedNotice icon={<Lock className="h-6 w-6" />} title="คลิปนี้ยังล็อกอยู่" text="หลักสูตรนี้เรียนตามลำดับ กรุณาเรียนคลิปก่อนหน้าให้ครบก่อน" />
         ) : lesson.broken ? (
           <LockedNotice icon={<TriangleAlert className="h-6 w-6" />} title="วิดีโอคลิปนี้ใช้งานไม่ได้ชั่วคราว" text="ระบบแจ้งผู้สอนแล้ว" />
@@ -54,21 +73,23 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
             lessonId={lesson.id}
             videoId={lesson.videoId}
             durationSec={lesson.durationSec}
-            initialMaxWatchedSec={lesson.maxWatchedSec}
+            initialMaxWatchedSec={isPreview ? lesson.durationSec : lesson.maxWatchedSec}
             initialWatchedChunks={lesson.watchedChunks}
-            initialPositionSec={lesson.lastPositionSec}
+            initialPositionSec={isPreview ? 0 : lesson.lastPositionSec}
             minWatchPercentage={data.course.min_watch_percentage}
             navigationMode={data.navigationMode}
-            initiallyCompleted={lesson.completed}
+            initiallyCompleted={isPreview ? false : lesson.completed}
             checkpoint={lesson.checkpoint}
-            checkpointState={lesson.checkpoint ? await getCheckpointState(user.id, lesson.id) : null}
+            checkpointState={!isPreview && lesson.checkpoint ? await getCheckpointState(user.id, lesson.id) : null}
             lessonTest={
               lesson.lessonTestRequired
-                ? { done: lesson.lessonTestDone, bestScore: lesson.lessonTestBestScore, href: testHref, available: lesson.completed }
+                ? { done: lesson.lessonTestDone, bestScore: lesson.lessonTestBestScore, href: testHref, available: isPreview || lesson.completed }
                 : null
             }
             nextAction={nextAction}
             isPublic={lesson.isPublic}
+            previewMode={isPreview}
+            previewCheckpointCorrectIndex={previewCheckpointKey}
           />
         )}
       </div>
@@ -92,13 +113,30 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
             <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{lesson.title}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               ความยาว {formatDuration(lesson.durationSec)} ·{" "}
-              {free ? "เลื่อนดูช่วงไหนก่อนก็ได้ แต่ต้องดูให้ครบทุกช่วง" : `ต้องดูอย่างน้อย ${data.course.min_watch_percentage}% ตามลำดับ`}
+              {isPreview
+                ? "โหมดพรีวิวผู้สอน (กรอและเร่งความเร็วได้อิสระ ไม่บันทึกเวลาเรียนและไม่ออกวุฒิบัตร)"
+                : free
+                  ? "เลื่อนดูช่วงไหนก่อนก็ได้ แต่ต้องดูให้ครบทุกช่วง"
+                  : `ต้องดูอย่างน้อย ${data.course.min_watch_percentage}% ตามลำดับ`}
             </p>
           </div>
           <div className="shrink-0 pt-1">
             <LessonVideoShareButton videoId={lesson.videoId} isPublic={lesson.isPublic} />
           </div>
         </div>
+        {!isPreview && <AcademicIntegrityBanner mode="lesson" />}
+
+        <LessonStudyToolkit
+          lessonId={lesson.id}
+          courseSlug={slug}
+          lessonOrder={lesson.order}
+          totalLessons={data.lessons.length}
+          prevHref={prevLesson ? `/courses/${slug}/lessons/${prevLesson.id}` : null}
+          nextHref={nextAction && (isPreview || lesson.completed || nextLessonOpen) ? nextAction.href : null}
+          nextLabel={nextAction ? (lesson.lessonTestRequired && isPreview ? "ทดลองข้อสอบ" : "คลิปถัดไป") : "คลิปถัดไป"}
+          checkpointAtSec={lesson.checkpoint?.atSec ?? null}
+          previewMode={isPreview}
+        />
 
         {lesson.learnerNote && (
           <Alert variant="warning" title="ข้อควรระวังสำหรับผู้เรียน">
@@ -113,9 +151,14 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
               <ArrowLeft className="h-4 w-4" /> คลิปก่อนหน้า
             </Link>
           )}
-          {nextAction && (lesson.completed || nextLessonOpen) && (
-            <Link href={nextAction.href} className={buttonClass(lesson.completed ? "default" : "outline")}>
+          {nextAction && (isPreview || lesson.completed || nextLessonOpen) && (
+            <Link href={nextAction.href} className={buttonClass(isPreview || lesson.completed ? "default" : "outline")}>
               {nextAction.label} <ArrowRight className="h-4 w-4" />
+            </Link>
+          )}
+          {isPreview && (
+            <Link href={`/instructor/courses/${data.course.id}`} className={buttonClass("outline")}>
+              กลับหน้าแก้ไขหลักสูตร
             </Link>
           )}
         </div>
@@ -135,19 +178,19 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
         )}
       </div>
 
-      <aside className="pb-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pb-0 group-data-[theater=true]/theater:lg:col-start-1 group-data-[theater=true]/theater:lg:row-span-1 group-data-[theater=true]/theater:lg:mt-6">
+      <aside id="lesson-outline-aside" className="pb-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pb-0 group-data-[theater=true]/theater:lg:col-start-1 group-data-[theater=true]/theater:lg:row-span-1 group-data-[theater=true]/theater:lg:mt-6">
         <Card className="lg:sticky lg:top-20">
           <div className="grid gap-2 border-b px-4 py-4">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">เนื้อหาทั้งหมด</h2>
               <span className="text-xs tabular-nums text-muted-foreground">
-                {done}/{data.lessons.length} คลิป
+                {isPreview ? `พรีวิวได้ทั้ง ${data.lessons.length} คลิป` : `${done}/${data.lessons.length} คลิป`}
               </span>
             </div>
-            <Progress value={progress} />
+            {!isPreview && <Progress value={progress} />}
           </div>
           <div className="max-h-[60vh] overflow-y-auto">
-            <LessonList slug={slug} lessons={data.lessons} units={data.units} enrolled activeId={lesson.id} compact />
+            <LessonList slug={slug} lessons={lessonsForList} units={data.units} enrolled activeId={lesson.id} compact />
           </div>
         </Card>
       </aside>

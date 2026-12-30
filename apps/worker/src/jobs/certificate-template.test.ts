@@ -98,6 +98,71 @@ describe("certificate artwork", () => {
     assert.ok(long.includes("font-size: 21pt"));
     assert.ok(long.includes("#4a2a9c"));
   });
+  it("renders 2 and 3 per-course co-signers with HTML escaping and skips entries without signature images", () => {
+    const dual = buildCertificateHtml(view, {
+      ...assets,
+      signers: [
+        { name: "ดร.ผู้อำนวยการ", title: "ผู้อำนวยการวิทยาลัยฯ", signatureUrl: "data:image/png;base64,SIG1" },
+        { name: "อ.วิทยากร <script>", title: "ผู้รับผิดชอบหลักสูตร", signatureUrl: "data:image/png;base64,SIG2" },
+        { name: "ไม่ควรแสดง", title: "ไม่มีรูปลายเซ็น", signatureUrl: "" },
+      ],
+    });
+    assert.ok(dual.includes("bottom-2"));
+    assert.ok(dual.includes("(ดร.ผู้อำนวยการ)"));
+    assert.ok(dual.includes("(อ.วิทยากร &lt;script&gt;)"));
+    assert.ok(dual.includes("data:image/png;base64,SIG1") && dual.includes("data:image/png;base64,SIG2"));
+    assert.ok(!dual.includes("ไม่ควรแสดง"));
+    assert.ok(!dual.includes("รับรองด้วยลายมือชื่อดิจิทัล"));
+
+    const triple = buildCertificateHtml(view, {
+      ...assets,
+      signers: [
+        { name: "ผู้ลงนาม ๑", title: "ผู้อำนวยการ", signatureUrl: "data:image/png;base64,S1" },
+        { name: "ผู้ลงนาม ๒", title: "รองผู้อำนวยการ", signatureUrl: "data:image/png;base64,S2" },
+        { name: "ผู้ลงนาม ๓", title: "วิทยากรหลักสูตร", signatureUrl: "data:image/png;base64,S3" },
+      ],
+    });
+    assert.ok(triple.includes("bottom-3"));
+    assert.ok(triple.includes("(ผู้ลงนาม ๑)") && triple.includes("(ผู้ลงนาม ๒)") && triple.includes("(ผู้ลงนาม ๓)"));
+  });
+
+  it("keeps Thai body wording natural top-to-bottom without repeating วุฒิบัตร or duplicating หลักสูตร", () => {
+    const html = buildCertificateHtml(view, assets);
+    assert.ok(html.includes("<h1>วุฒิบัตร</h1>"));
+    assert.ok(html.includes('<div class="present">ฉบับนี้ให้ไว้เพื่อแสดงว่า</div>'));
+    assert.ok(!html.includes("วุฒิบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า"));
+    assert.ok(html.indexOf("<h1>วุฒิบัตร</h1>") < html.indexOf("ฉบับนี้ให้ไว้เพื่อแสดงว่า"));
+    assert.ok(html.indexOf("ให้ไว้ ณ วันที่") < html.indexOf("Certificate of Training · Issued on 19 November 2026"));
+    assert.ok(!html.includes("หลักสูตร หลักสูตรทดสอบ"));
+    assert.ok(html.includes(">หลักสูตรทดสอบ<"));
+    assert.ok(!html.includes("This certificate is proudly presented to"));
+  });
+
+  it("renders all 6 distinct designs × 12 solid & gradient colour palettes, ceremonial blessing, and banknote security layers", () => {
+    const designs = ["wave", "ribbon", "prism", "heritage", "arch", "spotlight"] as const;
+    const colors = ["navy_solid", "jade_solid", "maroon_solid", "ivory_gold", "sapphire", "emerald", "violet", "crimson", "sunset", "ocean", "magenta", "obsidian"] as const;
+    const rendered = new Set<string>();
+    for (const d of designs) {
+      const html = buildCertificateHtml({ ...view, template: `${d}__navy_solid` }, assets);
+      assert.ok(html.includes(`data-design="${d}"`));
+      assert.ok(html.includes('data-finish="solid"'));
+      assert.ok(html.includes("#162d59"));
+      assert.ok(html.includes("ขออวยพรให้ประสบความสุข ความเจริญ และความสำเร็จในวิชาชีพสืบไป"));
+      assert.ok(html.includes('class="security-guilloche security-typographic-weave"'));
+      assert.ok(html.includes('id="typoWeaveLight"'));
+      assert.ok(html.includes('class="security-foil"'));
+      assert.ok(html.includes('class="security-microtext"'));
+      assert.ok(html.includes("ED25519 AUTHENTIC"));
+      rendered.add(html);
+    }
+    assert.equal(rendered.size, designs.length);
+    for (const c of colors) {
+      const html = buildCertificateHtml({ ...view, template: `arch__${c}` }, assets);
+      assert.ok(html.includes('data-design="arch"'));
+    }
+    const testDoc = buildCertificateHtml({ ...view, documentType: "development_test" }, assets);
+    assert.ok(!testDoc.includes("ขออวยพรให้ประสบความสุข"));
+  });
 });
 
 it("prints only approved course text and leaves test documents unchanged", () => {
